@@ -1,11 +1,14 @@
 import { expect, it } from 'vitest'
-import { inputKinds, inputWorkflow, type ReportTable } from '../src/features/studio/inputReport'
+import { canApprove, inputKinds, inputWorkflow, type ReportReview, type ReportTable } from '../src/features/studio/inputReport'
 import { executeCanvas, decideReview, initialRecord, execute, desksFor } from '../src/features/studio/operations'
 import { summaryDocument } from '../src/features/studio/summaryDocument'
 import { advance, count, starter, type Session } from '../src/features/studio/factory'
 import { readSource } from '../src/features/studio/readSource'
 
-const table:ReportTable={columns:['Vendor','Total'],rows:[{cells:['Cedar','12'],evidence:'<script>Cedar 12</script>'}],summary:'Cedar & Co',model:'test'}
+const proof:ReportReview={field_review_v2:true,reportRef:'report-1',revision:1,recordIds:['r1'],
+  requiresReview:false,canApprove:true,sourceKind:'text',findings:[]}
+const table:ReportTable={columns:['Vendor','Total'],rows:[{cells:['Cedar','12'],evidence:'<script>Cedar 12</script>'}],
+  summary:'Cedar & Co',model:'test',review:proof}
 let agent:Session={...starter,id:'receipt-test',kind:'agent',skills:['imageInput','textInput','tableReport']}
 for(let i=0;i<count;i++)agent=advance(agent,i+1)
 const desk=desksFor([agent])[0]
@@ -29,11 +32,34 @@ it('renders only escaped report values in a portable HTML table',()=>{
 })
 it.each([true,false])('publishes a gated report only on approval %s',approve=>{
   const gated=inputWorkflow(['imageInput','hitl'])
-  const {receipt,pendingReview}=executeCanvas(desk,state,gated,1,table)
+  const draft={...table,review:{...proof,requiresReview:true}}
+  const {receipt,pendingReview}=executeCanvas(desk,state,gated,1,draft)
   expect(receipt.status).toBe('REVIEW')
   expect(receipt.table).toBeUndefined()
   const result=decideReview([desk],{[desk.id]:{...state,pendingReview}},desk.id,pendingReview!.id,approve,2)
-  expect(result.records[desk.id].history[0].table).toEqual(approve?table:undefined)
+  expect(result.records[desk.id].history[0].table).toEqual(approve?draft:undefined)
+})
+it('blocks unresolved, missing and inconsistent evidence before running a report',()=>{
+  const suspect:ReportReview={...proof,findings:[{column:1,recordId:'r1',status:'uncertain',start:0,end:8,
+    reason:'possible_omission',excerpt:'Cedar 12',suggestion:'',canBlank:false,impact:'filter',decidedAt:null}]}
+  for(const review of [undefined,suspect,{...proof,recordIds:[]},{...proof,canApprove:false}]){
+    const draft={...table,review}
+    expect(canApprove(draft)).toBe(false)
+    const {receipt,result}=executeCanvas(desk,state,graph,1,draft)
+    expect(receipt.status).toBe('FAILED')
+    expect(receipt.table).toBeUndefined()
+    expect(result).toBeUndefined()
+  }
+})
+it('preserves decline for a restored legacy review and refuses approval',()=>{
+  const gated=inputWorkflow(['imageInput','hitl'])
+  const {pendingReview}=executeCanvas(desk,state,gated,1,{...table,review:{...proof,requiresReview:true}})
+  const old={...pendingReview!,table:{...table,review:undefined}}
+  const records={[desk.id]:{...state,pendingReview:old}}
+  expect(()=>decideReview([desk],records,desk.id,old.id,true,2)).toThrow()
+  const result=decideReview([desk],records,desk.id,old.id,false,2)
+  expect(result.records[desk.id].history[0].status).toBe('REJECTED')
+  expect(result.records[desk.id].history[0].table).toBeUndefined()
 })
 it('reads Vietnamese CSV and rejects binary, empty and fake image files',async()=>{
   const read=(value:string,image=false)=>readSource(new File([value],image?'test.png':'test.csv',{type:'image/png'}),image,new AbortController().signal,()=>{})

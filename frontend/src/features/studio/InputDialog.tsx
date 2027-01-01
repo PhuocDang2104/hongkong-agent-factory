@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowRight, FileUp, LoaderCircle, Table2, X } from 'lucide-react'
 import type { Desk } from './operations'
-import type { ReportRule, ReportTable } from './inputReport'
+import { canApprove, type CellDecision, type ReportRule, type ReportTable } from './inputReport'
+import { CellReview } from './CellReview'
 import { account } from './shared'
 import { useLanguage } from './language'
 import { readSource, UncertainScan } from './readSource'
@@ -16,20 +17,32 @@ export function InputDialog({desk,kinds,rules,close,finish}:Props) {
   const [text,setText]=useState('')
   const [uncertain,setUncertain]=useState('')
   const [error,setError]=useState('')
+  const [draft,setDraft]=useState<ReportTable|null>(null)
+  const [loading,setLoading]=useState(true)
+  const [expired,setExpired]=useState(false)
   const [progress,setProgress]=useState('')
   const [file,setFile]=useState('')
   const [image,setImage]=useState(kinds.includes('imageInput'))
   const [ready,review]=useState(false)
   const fields=desk.session.versions[desk.version-1].spec.fields
-  const busy=!!progress
+  const busy=!!progress||loading||expired
   const limit=text.length>6000
   const needsCorrection=!!uncertain && uncertain.replace(/\s/g,'')===text.replace(/\s/g,'')
   const blocked=busy||!text.trim()||limit||needsCorrection
   useEffect(()=>{
     const modal=dialog.current!
     modal.showModal()
+    const controller=active.current=new AbortController()
+    void account?.pendingReport(desk.id,controller.signal).then(table=>{
+      if(!controller.signal.aborted)setDraft(table)
+    }).catch(e=>{
+      if(controller.signal.aborted)return
+      setExpired(true)
+      setError(e.code===401?t('Phiên đã hết hạn. Đăng nhập lại.','Your session expired. Sign in again.'):
+        t('Không tải được bản kiểm tra. Đóng và mở lại.','Could not load the review. Close and reopen it.'))
+    }).finally(()=>{if(!controller.signal.aborted)setLoading(false)})
     return ()=>{active.current?.abort();modal.close()}
-  },[])
+  },[desk.id])
   function change(value:string){
     setText(value)
     setError('')
@@ -65,19 +78,58 @@ export function InputDialog({desk,kinds,rules,close,finish}:Props) {
     setProgress(t('Đang lập báo cáo…','Preparing report…'))
     setError('')
     try{
-      const table=await account.report(desk.id,desk.version,vi?'vi':'en',text.trim(),controller.signal,rules)
+      const table=await account.report(desk.id,desk.version,vi?'vi':'en',text,controller.signal,rules,image?'ocr':'text')
       if(controller.signal.aborted)return
+      if(!canApprove(table)){
+        if(table.review?.field_review_v2)setDraft(table)
+        else setError(t('Chưa có bằng chứng từ nguồn. Hãy chạy lại.','Missing source evidence. Run the report again.'))
+        return
+      }
       await finish(table)
     }catch(e){
       const code=(e as {code?:number}).code
-      setError(code===422?t('Chưa xác minh được từng dòng. Kiểm tra nội dung và các cột, chia nhỏ danh sách trên 20 dòng rồi thử lại.','Could not verify every row. Check the source and columns, split lists over 20 records, then retry.'):
+      if(code===401)setExpired(true)
+      setError(code===401?t('Phiên đã hết hạn. Đăng nhập lại.','Your session expired. Sign in again.'):
+        code===422?t('Chưa xác minh được từng dòng. Kiểm tra nội dung và các cột, chia nhỏ danh sách trên 20 dòng rồi thử lại.','Could not verify every row. Check the source and columns, split lists over 20 records, then retry.'):
         code===409?t('Phiên bản đã thay đổi. Mở lại Canvas.','Version changed. Reopen Canvas.'):
           t('Chưa tạo được báo cáo. Văn bản vẫn ở đây để bạn thử lại.','Report unavailable. Your text is here for another try.'))
     } finally {setProgress('')}
   }
+  async function decide(cell?:CellDecision){
+    if(!account||!draft?.review||busy)return
+    const controller=active.current=new AbortController()
+    setError('')
+    setProgress(cell?.action==='recheck'?t('Đang kiểm tra ô…','Rechecking cell…'):t('Đang lưu…','Saving…'))
+    try{
+      const result=await account.reportReview({desk:desk.id,reportRef:draft.review.reportRef,
+        baseRevision:draft.review.revision,decisions:cell?[cell]:[],decline:!cell},controller.signal)
+      if(controller.signal.aborted)return
+      setDraft(result)
+      if(!cell){
+        review(false)
+        if(!text)close()
+      }else if(cell.action==='recheck'&&!result?.review?.findings.some(f=>
+          f.recordId===cell.recordId&&f.column===cell.column&&f.suggestion)){
+        setError(t('Chưa tìm thấy giá trị có căn cứ. Hãy kiểm tra trích đoạn.',
+          'No supported value found. Check the excerpt.'))
+      }
+    }catch(e){
+      if(controller.signal.aborted)return
+      const code=(e as {code?:number}).code
+      if(code===401||code===409)setExpired(true)
+      setError(code===401?t('Phiên đã hết hạn. Đăng nhập lại.','Your session expired. Sign in again.'):
+        code===409?t('Báo cáo đã thay đổi. Đóng và mở lại để kiểm tra bản mới.',
+          'The report changed. Close and reopen it to review the latest version.'):
+        code===422?t('Hãy dùng đúng giá trị trong trích đoạn và kiểm tra định dạng.',
+          'Use an exact value from this excerpt and check the format.'):
+          t('Không lưu được quyết định. Hãy thử lại.','Could not save your decision. Try again.'))
+    }finally{setProgress('')}
+  }
   return createPortal(<dialog ref={dialog} aria-labelledby="report-heading" className="report-input" onCancel={close}>
-    <div className="report-heading"><span><Table2 size={21}/></span><div><small>{t('ĐẦU VÀO','RUN INPUT')}</small><h2 id="report-heading">{desk.title}</h2></div>
+    <div className="report-heading"><span><Table2 size={21}/></span><div><small>{draft?t('KIỂM TRA','REVIEW'):t('ĐẦU VÀO','RUN INPUT')}</small><h2 id="report-heading">{desk.title}</h2></div>
       <button onClick={close} aria-label={t('Đóng','Close')}><X size={19}/></button></div>
+    {draft?.review?<CellReview table={draft} progress={progress} disabled={busy} error={error}
+      decide={decide} finish={finish}/>:<>
     <div className="report-body">
       <div className="report-columns">{fields.map(f=><span key={f.name}>{f.name}</span>)}</div>
       {kinds.length>1&&<div className="report-switch" role="group" aria-label={t('Nguồn dữ liệu','Input type')}>{[true,false].map(img=><button key={String(img)} disabled={busy} aria-pressed={image===img}
@@ -107,6 +159,7 @@ export function InputDialog({desk,kinds,rules,close,finish}:Props) {
     </div>
     <div className="report-actions"><button onClick={close}>{t('Hủy','Cancel')}</button>
       <button disabled={blocked||!ready} onClick={()=>void submit()} aria-live="polite">
-        {busy?<><LoaderCircle size={17}/>{progress}</>:<>{t('Tạo báo cáo','Generate report')}<ArrowRight size={16}/></>}</button></div>
+        {loading||progress?<><LoaderCircle size={17}/>{progress||t('Đang tải…','Loading…')}</>:<>{t('Tạo báo cáo','Generate report')}<ArrowRight size={16}/></>}</button></div>
+    </>}
   </dialog>,document.body)
 }

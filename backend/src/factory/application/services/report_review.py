@@ -69,7 +69,8 @@ class ReportDraft(Model):
                     if x.recordId in ids and x.status in ("uncertain", "corrected")]
         output.review = ReportReview(
             field_review_v2=self.field_review_v2, reportRef=self.reportRef, revision=self.revision,
-            sourceKind=self.sourceKind, recordIds=ids, canApprove=not blocked, findings=findings,
+            sourceKind=self.sourceKind, recordIds=ids, canApprove=not blocked, requiresReview=self.gate,
+            findings=findings,
             outcome=Outcome(kind="needs_input", reasonCode="unverified", nextAction="review_cells")
             if blocked else None)
         return output
@@ -152,6 +153,22 @@ def _lines(table):
             for row in table.rows]
 
 
+def _check_gate(graph, node, rules):
+    kinds = {n["data"]["skill"]: n["id"] for n in graph["nodes"]}
+    sources = set(kinds) & {"textInput", "imageInput"}
+    if (len(kinds) != len(graph["nodes"]) or not sources or kinds.get("hitl") != node
+            or set(kinds) != sources | {"tableReport", "hitl", "output"}
+            or any(n["data"].get("recipe") for n in graph["nodes"])):
+        raise Conflict()
+    report = kinds["tableReport"]
+    table = next(n for n in graph["nodes"] if n["id"] == report)["data"]
+    expected = {(kinds[s], report) for s in sources} | {(report, node), (node, kinds["output"])}
+    if (len(expected) != len(graph["edges"])
+            or expected != {(e["source"], e["target"]) for e in graph["edges"]}
+            or (table.get("reportRules") or []) != [r.model_dump() for r in rules]):
+        raise Conflict()
+
+
 def authorize_receipt(items, desk, receipt, after, draft):
     """Called under the workspace lock. Return True only to consume a terminal draft."""
     before = (items.get("desk:" + desk) or {}).get("pendingReview")
@@ -175,12 +192,7 @@ def authorize_receipt(items, desk, receipt, after, draft):
                 or after["trigger"] != "Canvas" or after["context"] != _lines(table)
                 or after["rows"] != _lines(table)):
             raise Conflict()
-        graph = after["graph"]
-        gates = [n["id"] for n in graph["nodes"] if n["data"]["skill"] == "hitl"]
-        sources = [n["id"] for n in graph["nodes"] if n["data"]["skill"] == "tableReport"]
-        if (gates != [after["node"]] or len(sources) != 1
-                or not any(e["source"] == sources[0] and e["target"] == gates[0] for e in graph["edges"])):
-            raise Conflict()
+        _check_gate(after["graph"], after["node"], draft.rules)
         return False
     if (after or draft.gate != bool(before) or not can_approve(receipt.table, draft)
             or receipt.lines != _lines(receipt.table)
