@@ -7,6 +7,7 @@ from base64 import b64encode
 import httpx
 
 from .model_retry import current_attempt, generate, is_fallback
+from .verification_sol import SOL, verify_once
 
 from factory.application.telemetry import observe
 from factory.settings import secret
@@ -59,13 +60,24 @@ def profiles():
 
 
 def planning_model():
-    """Only the marked QA stack can opt into a measured route. Judges stay pinned."""
+    """Only the marked QA stack can opt into a measured planning route."""
     profile = os.getenv("ATOMS_QA_MODEL_PROFILE", "")
     if not profile or not re.fullmatch("[0-9a-f]{64}", os.getenv("ATOMS_QA_RELEASE", "")):
         return PLANNER
     if profile not in _QA_ROUTES:
         raise ModelConfigurationError("Unknown QA model profile")
     return _QA_ROUTES[profile]
+
+
+def verification_model():
+    """The independent verifier has its own opt-in on the isolated Recorder."""
+    name = os.getenv("ATOMS_QA_VERIFIER", "")
+    if (not name or os.getenv("ATOMS_LANGFUSE_ENVIRONMENT") != "test-8104"
+            or not re.fullmatch("[0-9a-f]{64}", os.getenv("ATOMS_QA_RELEASE", ""))):
+        return PLANNER
+    if name != "sol":
+        raise ModelConfigurationError("Unknown QA verifier")
+    return SOL
 
 
 def planning_options(model):
@@ -84,7 +96,9 @@ def planning_options(model):
 
 
 def key_for(model):
-    if model == REASONER:
+    if model == SOL and verification_model() == SOL:
+        name = "OPENAI_API_KEY"
+    elif model == REASONER:
         name = "SCNETAI_API_KEY"
     elif model in {ASR, LIVE, TTS, VISION, EMBEDDING, PLANNER, planning_model()}:
         name = "OPENROUTER_API_KEY"
@@ -294,6 +308,10 @@ def send(payload, timeout, path="responses"):
 def _send_once(payload, timeout, path):
     model = payload["model"]
     if path == "responses":
+        if model == SOL:
+            return verify_once(payload, key_for(model), timeout)
+        if model == PLANNER and verification_model() == SOL:
+            raise ModelConfigurationError("Helium is disabled on this QA Recorder")
         if model not in {REASONER, VISION, PLANNER, planning_model()}:
             raise ValueError("Unsupported chat model")
         inputs = payload["input"]

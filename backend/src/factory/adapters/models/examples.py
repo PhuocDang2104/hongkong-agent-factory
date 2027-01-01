@@ -8,7 +8,7 @@ from factory.application.ports.planning_errors import PlanningTimeout, Unavailab
 from factory.domain.acceptance import LINE_CONVENTIONS, LineSuite, SheetSuite
 from factory.domain.sheets import number
 from factory.domain.verification_contract import Expectations
-from .model_api import PLANNER, send
+from .model_api import send, verification_model
 from .model_retry import generate
 from .output_schema import InvalidModelOutput, ValidatedContract
 
@@ -76,7 +76,7 @@ class ExampleAuthor:
         tool = ValidatedContract(dict(type="function", name="identify_result",
             description="Identify testable requirements in advance.", parameters=Expectations.model_json_schema()),
             Expectations)
-        payload = dict(model=PLANNER, _example_author=True, instructions=CRITERIA,
+        payload = dict(model=verification_model(), _example_author=True, instructions=CRITERIA,
                        input=json.dumps(context, ensure_ascii=False), max_output_tokens=4096, store=False,
                        tools=[tool], parallel_tool_calls=False, tool_choice="required")
 
@@ -101,7 +101,7 @@ class ExampleAuthor:
         model = SheetSuite if sheet else LineSuite
         contract = ValidatedContract(dict(type="function", name="check_examples",
             description="Specify expected results for synthetic inputs.", parameters=model.model_json_schema()), model)
-        payload = dict(model=PLANNER, _example_author=True, instructions=AUTHOR + (SHEETS if sheet else LINES + "\n" + LINE_CONVENTIONS),
+        payload = dict(model=verification_model(), _example_author=True, instructions=AUTHOR + (SHEETS if sheet else LINES + "\n" + LINE_CONVENTIONS),
                        input=json.dumps(context, ensure_ascii=False), max_output_tokens=4096, store=False,
                        tools=[contract], parallel_tool_calls=False, tool_choice="required")
 

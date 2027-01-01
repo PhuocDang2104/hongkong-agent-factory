@@ -31,7 +31,7 @@ VALUES = {
                 "preview", "blocked", "clarify", "ready", "answer", "proposed", "intent_only", "unsupported",
                 "policy_denied", "needs_input", "conflict", "transient_error", "no_change", "stale", "verified"},
     "phase": {"CONFIRM", "PROPOSE", "BUILD", "TESTED", "BLOCKED", "APPROVED", "REVIEW"},
-    "provider": {"openrouter", "scnetai", "deepseek", "qwen", "kimi"},
+    "provider": {"openai", "openrouter", "scnetai", "deepseek", "qwen", "kimi"},
     "language": {"vi", "en"},
 }
 
@@ -77,7 +77,7 @@ class Observation:
                 if fields.get("served_model"):
                     from .models import model_api
                     if fields["served_model"] in (*model_api.profiles(), model_api.PLANNER, model_api.EMBEDDING,
-                                                  model_api.KIMI_FLASH, model_api.DEEPSEEK_FLASH):
+                                                  model_api.KIMI_FLASH, model_api.DEEPSEEK_FLASH, model_api.SOL):
                         result["served_model"] = fields["served_model"]
             self.span.update(**attrs)
         finally:
