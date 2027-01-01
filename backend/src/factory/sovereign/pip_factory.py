@@ -57,6 +57,7 @@ class ChatContext(TypedDict, total=False):
     extensions: object
     check_only: bool
     checked_plan: dict
+    source_scope: str
     device: Device
     request_recipes: list
     suggestion: dict
@@ -304,12 +305,12 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
         ctx = runtime.context
         body = ctx["body"]
 
-        def check_alternative(brief, catalog, effect="", *, decisions=None):
+        def check_alternative(brief, catalog, effect="", *, decisions=None, source_scope=""):
             request = dict(brief=brief, language=body.locale, input_reports=body.input_reports,
                            recipes=ctx.get("request_recipes", []), effect=effect,
                            intent={"decisions": decisions or {}})
             probe = dict(session=ctx["session"], extensions=ctx.get("extensions"), catalog=catalog,
-                         check_only=True, device=body.device)
+                         check_only=True, device=body.device, source_scope=source_scope)
             try:
                 with observe("factory.precheck", "agent", check_only=True, payload=request) as check:
                     result = isolated(factory_graph.invoke)({"request": request}, context=probe)["result"]

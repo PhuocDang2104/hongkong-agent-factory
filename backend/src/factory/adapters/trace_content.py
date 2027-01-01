@@ -15,6 +15,7 @@ PRIVATE = {
     "email", "phone", "otp", "cccd", "bankaccount", "accountnumber", "publickey", "previousresponseid",
     "references", "attachments", "file", "filedata", "filename", "fileid", "imageurl", "audio", "base64",
     "encryptedcontent", "providermessage", "reasoningcontent", "reasoningdetails", "thinking", "signature",
+    "sourceproof",
 }
 MEDIA = {"input_file", "input_image", "input_audio", "file", "image_url", "audio", "reasoning", "thinking"}
 CREDENTIAL = re.compile(

@@ -12,6 +12,7 @@ from factory.domain.table_partition import split_source
 from factory.domain.workflow import digest
 from factory.domain.verification_contract import build_contract, freeze_suite
 from factory.application.ports.planning_errors import Unavailable
+from . import source_proof
 from .verification_runner import pinned_suite, verify_candidate, verify_report
 
 
@@ -87,6 +88,7 @@ class BusinessChecks:
     mode: str = "0"
     report: Callable | None = None
     ocr_probe: Callable | None = None
+    report_profile: Callable | None = None
 
     def prepare(self, request, knowledge, capabilities, deadline, pinned):
         """Pin a semantic contract and hidden probes before proposing an implementation."""
@@ -193,17 +195,27 @@ class BusinessChecks:
         if pin and (not interface or interface["kind"] != pin["requirements"]["source"]):
             return prior, {"issue": "Keep the agreed input source. Unable to verify this execution path.",
                            "example": {"checks": ["source"], "status": "unverified"}}
+        scope = ""
         if pin and interface["kind"] == "report_rows":
             with observe("factory.source_test", "evaluator", attempt=state["attempt"]) as event:
+                if self.mode == "1" and self.report_profile:
+                    scope = source_proof.source_scope(state, compiled, catalog, runtime, self.report_profile())
+                proof = None
+                if (scope and pinned and runtime.get("checked_plan") is pinned
+                        and not runtime.get("check_only") and state["attempt"] == 1):
+                    checked_examples = pinned.get("_examples") or {}
+                    proof = checked_examples.get("_source_proof")
+                    scope = source_proof.bind_examples(scope, checked_examples)
                 result = verify_report(self.report, self.evaluate, plan, compiled["graph"],
                                        request["language"], pin["requirements"],
-                                       lambda: state["deadline"] - monotonic(), self.ocr_probe)
+                                       lambda: state["deadline"] - monotonic(), self.ocr_probe,
+                                       scope=scope, extraction_proof=proof)
                 coverage = result.summary()
                 if "browser_png_ocr" in result.checks:
                     coverage["untested"] = ["candidate_layout_ocr", "jpeg", "image_classification"]
                 if prior:
                     prior = prior | {"coverage": coverage}
-                event.update(outcome="passed" if result.passed else "failed",
+                event.update(outcome="passed" if result.passed else "failed", cached=result.cached,
                              criteria_checked=len(result.checks) - len(result.missing),
                              criteria_required=len(result.checks),
                              reason_code="verified" if result.passed else "unverified")
@@ -267,4 +279,7 @@ class BusinessChecks:
                     first["batch"], ", ".join(keys))
                 # Expose a single counterexample, retaining the other cases to catch overfitting.
                 return prior, {"issue": issue, "example": first | {"inputs": tests[first["batch"]-1].inputs}}
+        if scope and runtime.get("check_only") and not pinned:
+            scope = source_proof.bind_examples(scope, prior)
+            prior = prior | {"_source_proof": source_proof.issue(scope, result.evidence)}
         return prior, None

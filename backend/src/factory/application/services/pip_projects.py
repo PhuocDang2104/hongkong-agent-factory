@@ -15,6 +15,7 @@ from factory.domain.projects import BRIEF_LIMIT, PIP_EXCHANGES, PIP_REPLY_CHARS,
 from factory.domain.workflow import digest
 from factory.sovereign.recorder import Conflict
 from .skill_registry import graph_effects, registry
+from .source_proof import assessment_scope
 from .reviewed_examples import reviewed_example
 from .factory_context import protect
 from .workflow_assistant import CanvasOutline, Question, context, mask_brief
@@ -192,12 +193,12 @@ class PipProjects:
             return {"supported": True}
 
     def _start(self, session, identity, recipes, checked_plan, device, *, check_only=False, effect="", intent=None,
-               catalog=None):
+               catalog=None, source_scope=""):
         brief, language, input_reports = identity
         request = dict(brief=brief, language=language, input_reports=input_reports, recipes=recipes,
                        effect=(checked_plan or {}).get("effect", effect), intent=intent or {})
         ctx = {"session": session, "catalog": catalog if catalog is not None else self.learning.catalog(),
-               "extensions": self.extensions,
+               "extensions": self.extensions, "source_scope": source_scope,
                "checked_plan": checked_plan, "device": device, "check_only": check_only}
         with observe("factory.handoff", "chain", check_only=check_only, prechecked=bool(checked_plan),
                      payload={"request": request, "checked_plan": checked_plan}) as record:
@@ -223,7 +224,9 @@ class PipProjects:
                 if exact:
                     checked = {**checked, "id": exact}
                     checked.pop("contract")
-            result = self._start(session, identity, body.recipes, checked, body.device, intent=intent, catalog=catalog)
+            scope = assessment_scope(assessment.thread[1], assessment.references, assessment.intake)
+            result = self._start(session, identity, body.recipes, checked, body.device, intent=intent,
+                                 catalog=catalog, source_scope=scope)
             if "issue" in result:
                 raise Conflict
             if "clarify" in result:

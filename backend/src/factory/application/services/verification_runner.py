@@ -8,6 +8,7 @@ from factory.domain.sheets import COMPARISONS, execute
 from factory.domain.table_partition import split_source
 from factory.domain.verification_contract import VerificationContract, Expectations, freeze_suite
 from factory.domain.workflow import digest
+from . import source_proof
 
 
 @dataclass(frozen=True)
@@ -17,6 +18,7 @@ class VerificationReport:
     missing: tuple = ()
     evidence: str = ""
     diagnostic: str = ""
+    cached: bool = False
 
     @property
     def passed(self):
@@ -224,7 +226,8 @@ def _report_lines(report, fields, source, expected, language):
     return _format_rows(fields, actual)
 
 
-def verify_report(report, evaluate, plan, graph, language, requirements, remaining, ocr_probe=None):
+def verify_report(report, evaluate, plan, graph, language, requirements, remaining, ocr_probe=None,
+                  *, scope="", extraction_proof=None):
     """Check typed extraction independently of a clean, release-scoped PNG and its OCR rows."""
     kinds = {n["data"]["skill"] for n in graph["nodes"]}
     image = "imageInput" in kinds
@@ -254,6 +257,15 @@ def verify_report(report, evaluate, plan, graph, language, requirements, remaini
         if issue:
             return VerificationReport(checks, failed=("report_graph",), missing=checks[len(evidence):-1],
                                       diagnostic=issue)
+        # A successful extraction must have reproduced every synthetic line exactly.
+        # Rebuild its evidence from today's verified OCR, probes and actual graph run.
+        # Only the paid calls are reusable. Never cache inputs, rows or human approvals.
+        delivery = digest([graph, observed])
+        if scope and extraction_proof and remaining() > 0:
+            extracted = [digest([source, batch]) for (_, source, _), batch in zip(probes, batches, strict=True)]
+            expected_evidence = digest([*evidence, *extracted, delivery])
+            if source_proof.matches(extraction_proof, scope, expected_evidence):
+                return VerificationReport(checks, evidence=expected_evidence, cached=True)
         for (spec, source, expected), batch in zip(probes, batches, strict=True):
             if remaining() <= 0 or not (lines := _report_lines(report, spec, source, expected, language)):
                 break
@@ -262,7 +274,7 @@ def verify_report(report, evaluate, plan, graph, language, requirements, remaini
             evidence.append(digest([source, lines]))
         else:
             if remaining() > 0:
-                evidence.append(digest([graph, observed]))
+                evidence.append(delivery)
     except (ValueError, KeyError, TypeError):
         pass
     return VerificationReport(checks, missing=checks[len(evidence):], evidence=digest(evidence) if evidence else "")

@@ -21,6 +21,7 @@ from .business_checks import criteria_failure, unverified_parameters
 from .feasibility import check_feasibility, policy
 from .intake_decisions import DecisionCheck, Intake, bind_assessment, environment
 from .skill_registry import dag_skills
+from .source_proof import assessment_scope
 from .teaching import shareable, training_message
 from .workflow_assistant import mask, mask_brief
 
@@ -207,7 +208,9 @@ class Assessments:
                     try:
                         if not check_alternative:
                             raise PlanningTimeout
+                        binding = assessment_scope(body.thread, reference_key(data), intake)
                         checked = check_alternative(brief, catalog, effect if effect in INTERACTIVE else "",
+                                                    source_scope=binding,
                                                     decisions=facts["decisions"])
                     except (Busy, Unavailable):
                         # A retry can use these facts, but no old approval, plan or offer.
