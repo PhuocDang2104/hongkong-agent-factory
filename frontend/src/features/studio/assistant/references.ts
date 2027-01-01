@@ -1,29 +1,25 @@
 import {useEffect, useRef, useState} from 'react'
-import {request} from '../recorder/flow'
+import {readDocument,readerProblem,type Reader,type DocumentText} from '../documentTools'
 import type {Localize} from '../recorder/learn/contracts'
 import {maskLocal} from '../supplier/privacy'
 
 export const formats='.pdf,.docx,.xlsx,.pptx,.csv,.tsv,.txt,.md,.json,.png,.jpg,.jpeg'
-type Reference={id:string;name:string;text:string;clipped:boolean}
+type Reference=DocumentText&{id:string;name:string;reader:Reader}
 const maxText=60000
 const total=120000
 
-export async function readFile(file:File,signal:AbortSignal){
+export async function readFile(file:File,signal:AbortSignal,reader:Reader='default',t:Localize=(_vi,en)=>en){
   const suffix=file.name.toLowerCase().match(/\.[a-z]+$/)?.[0]??''
   if(!formats.split(',').includes(suffix)||file.name.length>180)throw Error('format')
   const image=['.png','.jpg','.jpeg'].includes(suffix)
-  if(!file.size||file.size>(image?5:3)*1024*1024)throw Error('size')
+  if(!file.size||file.size>(image?5:3)*1024*1024)throw Error(reader==='default'?'size':'document-size')
   const name=maskLocal(file.name)
-  if(image){
+  if(image&&reader==='default'){
     const {readSource}=await import('../readSource')
     const raw=await readSource(file,true,signal,()=>{})
     return {name,text:maskLocal(raw.slice(0,maxText)),clipped:raw.length>maxText}
   }
-  const bytes=new Uint8Array(await file.arrayBuffer())
-  signal.throwIfAborted()
-  let encoded=''
-  for(let i=0;i<bytes.length;i+=0x4000)encoded+=String.fromCharCode(...bytes.subarray(i,i+0x4000))
-  const value=await request<{text:string;clipped:boolean}>('learn/attachment',{name,data:btoa(encoded)},signal)
+  const value=await readDocument(file,name,signal,reader,t)
   return {name,...value}
 }
 
@@ -39,7 +35,7 @@ export function useReferences(scope:string,t:Localize){
     abort.current=undefined
     set({scope,items:[]})
   }
-  async function attach(files:File[]){
+  async function attach(files:File[],reader:Reader='default'){
     if(abort.current||!files.length)return
     if(files.length+items.length>5){
       set({scope,items,problem:t('Mỗi lượt dùng tối đa 5 tệp.','Use up to 5 files at once.')})
@@ -53,13 +49,18 @@ export function useReferences(scope:string,t:Localize){
       for(const file of files){
         set({scope,items:[...next],loading:file.name})
         try{
-          const ref=await readFile(file,controller.signal)
+          const ref=await readFile(file,controller.signal,reader,t)
           if(controller.signal.aborted)return
           if(next.reduce((n,x)=>n+x.text.length,0)+ref.text.length>total)throw Error('full')
-          next.push({...ref,id:crypto.randomUUID()})
+          next.push({...ref,id:crypto.randomUUID(),reader})
         }catch(e){
           if(controller.signal.aborted)return
           const reason=(e as Error).message
+          if(reason==='cancel')continue
+          if(reader!=='default'&&reason!=='full'){
+            issues.push(file.name+' · '+readerProblem(reason,t))
+            continue
+          }
           issues.push(file.name+' · '+(reason==='size'?t('Tệp rỗng hoặc quá lớn. Tối đa 3 MB, ảnh 5 MB.','Empty or too large. Limit 3 MB, images 5 MB.')
             :reason==='format'?t('Hỗ trợ PDF, DOCX, XLSX, PPTX, CSV, TSV, TXT, MD, JSON, PNG và JPEG.','Use PDF, DOCX, XLSX, PPTX, CSV, TSV, TXT, MD, JSON, PNG or JPEG.')
             :reason==='full'?t('Tổng nội dung vượt 120.000 ký tự. Hãy bỏ bớt tệp.','Over 120,000 characters. Remove a file first.')

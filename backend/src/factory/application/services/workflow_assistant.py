@@ -233,7 +233,8 @@ def context(question: Question, role: str, items: dict, *,
             "operation": record.get("settings", {}).get("action"),
         }
         if canvas := question.canvas:
-            workflow["catalog"] = [k for k in SKILLS if k not in {"textInput", "imageInput", "tableReport", "hitl"}]
+            workflow["catalog"] = [k for k in SKILLS if k not in {
+                "textInput", "imageInput", "documentInput", "tableReport", "hitl"}]
             indices = list(range(1, len(canvas.steps) + 1))
             ids = (canvas.ids or [str(i) for i in indices]) if question.proactive else indices
             workflow["visible_canvas"] = {

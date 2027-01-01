@@ -7,6 +7,7 @@ import { CellReview } from './CellReview'
 import { account } from './shared'
 import { useLanguage } from './language'
 import { readSource, UncertainScan } from './readSource'
+import { accepted, DocumentTools, DownloadConversion, readDocument, readerProblem, type Artifact, type Reader } from './documentTools'
 import './input-dialog.css'
 
 type Props={desk:Desk;kinds:string[];rules?:ReportRule[];close:()=>void;finish:(table:ReportTable)=>Promise<void>}
@@ -22,7 +23,14 @@ export function InputDialog({desk,kinds,rules,close,finish}:Props) {
   const [expired,setExpired]=useState(false)
   const [progress,setProgress]=useState('')
   const [file,setFile]=useState('')
-  const [image,setImage]=useState(kinds.includes('imageInput'))
+  const [kind,setKind]=useState(kinds[0])
+  const [reader,choose]=useState<Reader>('default')
+  const [artifact,setArtifact]=useState<Artifact>()
+  const [clipped,markClipped]=useState(false)
+  const image=kind==='imageInput'
+  const documentFile=kind==='documentInput'
+  const remote=reader!=='default'
+  const accept=remote||documentFile?accepted(reader,kind):image?'image/png,image/jpeg':'.txt,.csv'
   const [ready,review]=useState(false)
   const fields=desk.session.versions[desk.version-1].spec.fields
   const busy=!!progress||loading||expired
@@ -48,20 +56,42 @@ export function InputDialog({desk,kinds,rules,close,finish}:Props) {
     setError('')
     review(false)
   }
+  function reset(){
+    setFile('')
+    setUncertain('')
+    setArtifact(undefined)
+    markClipped(false)
+    change('')
+  }
   async function load(file?:File){
     if(!file||busy)return
     const controller=active.current=new AbortController()
     setProgress(image?t('Đang đọc ảnh…','Reading image…'):t('Đang đọc…','Reading…'))
-    setFile('')
-    setUncertain('')
-    change('')
     try{
+      if(remote||documentFile){
+        const extension=file.name.toLowerCase().match(/\.[a-z]+$/)?.[0]??''
+        if(!accept.split(',').includes(extension))throw Error('document-format')
+        const result=await readDocument(file,remote?file.name:'sample'+extension,controller.signal,reader,t)
+        if(controller.signal.aborted)return
+        reset()
+        setFile(file.name)
+        change(result.text)
+        setArtifact(result.artifact)
+        markClipped(result.clipped)
+        return
+      }
+      reset()
       const value=await readSource(file,image,controller.signal,n=>setProgress('OCR · '+n+'%'))
       if(controller.signal.aborted)return
       setFile(file.name)
       change(value)
     }catch(e){
       if(controller.signal.aborted)return
+      if(remote||documentFile){
+        const reason=(e as Error).message
+        if(reason!=='cancel'){reset();setError(readerProblem(reason,t))}
+        return
+      }
       if(e instanceof UncertainScan){
         setFile(file.name)
         setUncertain(e.text)
@@ -78,7 +108,7 @@ export function InputDialog({desk,kinds,rules,close,finish}:Props) {
     setProgress(t('Đang lập báo cáo…','Preparing report…'))
     setError('')
     try{
-      const table=await account.report(desk.id,desk.version,vi?'vi':'en',text,controller.signal,rules,image?'ocr':'text')
+      const table=await account.report(desk.id,desk.version,vi?'vi':'en',text,controller.signal,rules,image||remote?'ocr':'text')
       if(controller.signal.aborted)return
       if(!canApprove(table)){
         if(table.review?.field_review_v2)setDraft(table)
@@ -136,15 +166,20 @@ export function InputDialog({desk,kinds,rules,close,finish}:Props) {
       <div className="report-columns">{fields.map(f=><span key={f.name}>
         {f.name}{f.required&&t(' (bắt buộc)',' (required)')}
       </span>)}</div>
-      {kinds.length>1&&<div className="report-switch" role="group" aria-label={t('Nguồn dữ liệu','Input type')}>{[true,false].map(img=><button key={String(img)} disabled={busy} aria-pressed={image===img}
-        onClick={()=>{if(img!==image){setImage(img);change('');setFile('');setUncertain('')}}}>{img?t('Ảnh','Image'):t('Văn bản / CSV','Text / CSV')}</button>)}</div>}
+      {kinds.length>1&&<div className="report-switch" role="group" aria-label={t('Nguồn dữ liệu','Input type')}>{kinds.map(source=><button key={source} disabled={busy} aria-pressed={kind===source}
+        onClick={()=>{if(kind!==source){setKind(source);choose('default');reset()}}}>
+          {source==='imageInput'?t('Ảnh','Image'):source==='documentInput'?'PDF / Office':t('Văn bản / CSV','Text / CSV')}</button>)}</div>}
+      {(image||documentFile)&&<DocumentTools reader={reader} kind={kind} disabled={busy} change={value=>{choose(value);reset()}}/>}
       <label className="report-drop" onDrop={e=>{e.preventDefault();void load(e.dataTransfer.files[0])}} onDragOver={e=>e.preventDefault()}>
         <FileUp size={24}/>
         <strong>{file||(image?t('Mở hoặc thả ảnh','Choose or drop an image'):t('Mở hoặc thả tệp','Choose or drop a file'))}</strong>
-        <small>{image?'PNG, JPEG · 5 MB':'TXT, CSV · UTF-8'}</small>
-        <input type="file" accept={image?'image/png,image/jpeg':'.txt,.csv'} disabled={busy}
+        <small>{remote||documentFile?accept+' · 3 MB':image?'PNG, JPEG · 5 MB':'TXT, CSV · UTF-8'}</small>
+        <input type="file" accept={accept} disabled={busy}
           onChange={e=>{void load(e.target.files?.[0]);e.target.value=''}}/>
       </label>
+      {artifact&&<DownloadConversion artifact={artifact}/>}
+      {clipped&&<div className="invalid" role="alert">{t('Chỉ đọc được một phần tệp. Đối chiếu với bản gốc.',
+        'Only part of this file was read. Check against the original.')}</div>}
       <div className="review-label"><label htmlFor="review-text">{t('Kiểm tra văn bản','Review text')}</label>
         <span className={limit?'invalid':''}>{text.length} / 6000</span></div>
       {uncertain&&<div id="ocr-warning" className="invalid" role="alert">
@@ -157,8 +192,8 @@ export function InputDialog({desk,kinds,rules,close,finish}:Props) {
       {limit&&<small className="invalid">{t('Rút gọn văn bản trước khi chạy.','Shorten the text before running.')}</small>}
       <label className="report-consent"><input type="checkbox" disabled={blocked} checked={ready} onChange={e=>review(e.target.checked)}/>
         {t('Tôi đã kiểm tra và chỉ dùng dữ liệu giả lập.','I reviewed the text and used only synthetic data.')}</label>
-      <p>{t('Tệp ở lại trên máy. Văn bản được gửi tới nhà cung cấp AI. Báo cáo và trích dẫn lưu trong Hoạt động của tài khoản. Tối đa 20 dòng.',
-        'Files stay on this device. Reviewed text goes to the configured AI provider. Shared Activity saves the report and excerpts. Up to 20 rows.')}</p>
+      <p>{t('Văn bản đã kiểm tra được gửi tới nhà cung cấp AI. Báo cáo và trích dẫn lưu trong Hoạt động của tài khoản. Tối đa 20 dòng.',
+        'Reviewed text goes to the configured AI provider. Shared Activity saves the report and excerpts. Up to 20 rows.')}</p>
       {error&&<p className="invalid" role="alert">{error}</p>}
     </div>
     <div className="report-actions"><button onClick={close}>{t('Hủy','Cancel')}</button>

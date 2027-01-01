@@ -9,14 +9,14 @@ export class UncertainScan extends Error {
 // Keep newlines, identifiers and the spaces in Latin names. Tesseract adds
 // segmentation spaces between Han characters and inside CJK dates.
 function joinHan(text:string) {
-  return text.replace(/(\p{Script=Han})[ \t]+(?=\p{Script=Han})/gu,'$1')
-    .replace(/(\d)[ \t]+(?=[年月日])/g,'$1')
-    .replace(/([年月])[ \t]+(?=\d)/g,'$1')
+  return text.replace(/(\p{Script=Han}) +(?=\p{Script=Han})/gu,'$1')
+    .replace(/(\d) +(?=[年月日])/g,'$1')
+    .replace(/([年月]) +(?=\d)/g,'$1')
 }
 
 export function reviewedScan(scan: Scan) {
-  const text=joinHan(scan.text.trim())
-  if(!text)throw Error('ocr')
+  const text=joinHan(scan.text.replace(/^[ \r\n]+|[ \r\n]+$/g,''))
+  if(!text.trim())throw Error('ocr')
   // A confident page can still have a corrupted line or unreadable identifier.
   // Punctuation alone is often low-confidence even on a clean source.
   const weak=scan.blocks?.some(b=>b.paragraphs.some(p=>p.lines.some(line=>

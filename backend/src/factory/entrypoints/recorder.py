@@ -12,6 +12,8 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import Field
 
 from factory.application import telemetry
+from factory.application.ports.documents import DocumentRequest, catalog as document_catalog
+from factory.application.ports.recognition import NoText, RecognitionFailed
 from factory.entrypoints.runtime import router as runtime_router
 from factory.application.ports.live_voice import Hello, VoiceRequest
 from factory.application.ports.recorder import Turn
@@ -22,6 +24,7 @@ from factory.adapters.browser_package import PUBLIC_HOSTS, extension_archive
 from factory.adapters.references import read_reference
 from factory.application.services.teaching import training_message
 from factory.bootstrap import (
+    document_tools,
     recorder_tracing,
     browser_agents, execution_extensions, interactive_workspace, pa_conversation, pip_projects, recorder_services, saved_agents,
     automation_factory, direct_browser, requirement_assessments, teaching_service, voice_sessions,
@@ -66,6 +69,7 @@ app = FastAPI(openapi_url=None, lifespan=lifespan)
 app.include_router(runtime_router)
 workshops, assistant = recorder_services()
 learning = teaching_service()
+documents = document_tools()
 workspace = interactive_workspace(learning)
 supplier_demo = SupplierDemo(learning)
 live = voice_sessions(learning)
@@ -104,7 +108,8 @@ async def protect(request: Request, call_next):
     if request.method == "POST" and request.headers.get("content-type", "").split(";")[0] != "application/json":
         return JSONResponse({"detail": "JSON_REQUIRED"}, status_code=415)
     if request.method == "POST":
-        limit = {"/api/pa/learn/attachment": 4_300_000, "/api/pa/learn/browser/plan": 48000,
+        limit = {"/api/pa/learn/attachment": 4_300_000, "/api/pa/learn/document": 4_300_000,
+                 "/api/pa/learn/browser/plan": 48000,
                  "/api/pa/learn/chat": 2_000_000, "/api/pa/learn/project/chat": 2_000_000,
                  "/api/pa/learn/project/preview": 500_000, "/api/pa/learn/recommendation": 500_000,
                  "/api/pa/learn/execution/begin": 100_000, "/api/pa/learn/execution/step": 56_000,
@@ -322,6 +327,29 @@ def inspect_attachment(session: Session, body: Attachment):
         result = read_reference(body.name, body.data)
         text = training_message(result["text"], learning.catalog())
         return {"text": text[:60_000], "clipped": result["clipped"] or len(text) > 60_000}
+
+
+@app.get("/api/pa/learn/document-tools")
+def available_readers(session: Session):
+    return document_catalog(documents.enabled)
+
+
+@app.post("/api/pa/learn/document")
+async def read_document(session: Session, body: DocumentRequest):
+    # Media and signed assets do not enter chat, workspace state or run telemetry.
+    with learning.budget(session):
+        try:
+            result = await documents.read(body)
+        except PermissionError:
+            raise HTTPException(403, "DOCUMENT_TOOL_DISABLED") from None
+        except TimeoutError:
+            raise HTTPException(504, "DOCUMENT_TIMEOUT") from None
+        except NoText:
+            raise HTTPException(422, "DOCUMENT_NO_TEXT") from None
+        except RecognitionFailed:
+            raise HTTPException(502, "DOCUMENT_PROVIDER_ERROR") from None
+        text = training_message(result["text"], await asyncio.to_thread(learning.catalog))
+        return {**result, "text": text[:60_000], "clipped": result["clipped"] or len(text) > 60_000}
 
 
 def trace_summary(body, result):

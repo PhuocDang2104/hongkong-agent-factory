@@ -235,7 +235,7 @@ def verify_report(report, evaluate, plan, graph, language, requirements, remaini
     evidence = []
     try:
         fields = plan["spec"]["fields"]
-        if (not report or not (image or "textInput" in kinds) or "tableReport" not in kinds or
+        if (not report or not (image or "textInput" in kinds or "documentInput" in kinds) or "tableReport" not in kinds or
                 not set(requirements["outputs"]) <= {f["name"] for f in fields}):
             return VerificationReport(checks, missing=checks)
         probes = []

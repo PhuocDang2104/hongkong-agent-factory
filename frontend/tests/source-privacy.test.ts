@@ -16,6 +16,11 @@ it('keeps record boundaries and Latin names while joining OCR segmentation in tr
     .toBe('供應商 XY-518 : 香港科技有限公司\n到期日 : 2028年11月3日 , River Works')
 })
 
+it('preserves blank edge cells and tabs between Han table columns',()=>{
+  const text='\t甲\t乙\t\n\tA\tB\t'
+  expect(reviewedScan({text,confidence:95,blocks:null})).toBe(text)
+})
+
 it('holds an uncertain scan before it can be submitted for extraction',()=>{
   expect(()=>reviewedScan({text:'unreadable',confidence:42,blocks:null})).toThrow(UncertainScan)
   expect(()=>reviewedScan({text:'ID �',confidence:90,blocks:null})).toThrow(UncertainScan)

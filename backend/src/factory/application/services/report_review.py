@@ -7,6 +7,7 @@ from uuid import uuid4
 from pydantic import Field
 
 from factory.application import telemetry
+from factory.application.ports.documents import REPORT_SOURCES
 from factory.application.ports.studio import (
     CellFinding, Conflict, Key, Model, Outcome, ReportReview, ReportTable, ReviewCells,
 )
@@ -166,7 +167,7 @@ def _lines(table):
 
 def _check_gate(graph, node, rules):
     kinds = {n["data"]["skill"]: n["id"] for n in graph["nodes"]}
-    sources = set(kinds) & {"textInput", "imageInput"}
+    sources = set(kinds).intersection(REPORT_SOURCES)
     if (len(kinds) != len(graph["nodes"]) or not sources or kinds.get("hitl") != node
             or set(kinds) != sources | {"tableReport", "hitl", "output"}
             or any(n["data"].get("recipe") for n in graph["nodes"])):

@@ -17,6 +17,11 @@
 .pip-file-state {display:flex; gap:6px; justify-content:space-between; align-items:center; font-size:12px; line-height:1.45; margin:6px 4px 10px; color:var(--sub); overflow-wrap:anywhere}
 .pip-text-preview {margin:auto; width:min(640px,90vw); max-height:80dvh; border-radius:20px; padding:20px; border:1px solid var(--edge); background:var(--surface); color:var(--ink)}
 .pip-text-preview::backdrop {background:rgb(0 0 0 / .38)}
+.pip-text-preview.pip-readers {width:min(420px,90vw);box-sizing:border-box}
+.pip-text-preview.pip-readers .document-tools {display:grid;gap:8px;margin:18px 0}
+.pip-readers label, .pip-readers input {max-width:100%;font-size:14px}
+.pip-readers input {display:block;margin-top:8px}
+.pip-readers input::file-selector-button {background:#2454ec;color:white;border:0;border-radius:9px;padding:9px 12px;cursor:pointer}
 .pip-text-preview div {display:flex; align-items:center; justify-content:space-between; gap:8px; overflow-wrap:anywhere}
 .pip-text-preview p {font-size:13px; color:var(--sub); margin:4px 0 12px}
 .pip-text-preview pre {padding:12px; background:var(--surface2); border-radius:10px; font-size:13px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; max-height:52dvh; overflow:auto}

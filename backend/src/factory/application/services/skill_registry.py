@@ -2,6 +2,8 @@
 from typing import get_args
 
 from factory.adapters.business_skills import playbooks
+from factory.adapters.models.scnet_documents import provider_enabled
+from factory.application.ports.documents import REPORT_SOURCES, catalog as document_catalog
 from factory.application.ports.studio import Native
 from factory.domain.intent import manifests, summarize
 from factory.domain.sheets import OPERATORS
@@ -27,7 +29,9 @@ REPORT_PARAMETERS = {
 # Describe the operators implemented by Studio's pipeline.ts and aiSkills.ts.
 # In particular, a skill identifier like "analyze" alone suggests a much broader capability.
 SKILL_GUIDE = {
-    "imageInput": "manual Run, local OCR for one synthetic PNG/JPEG, review text before extraction",
+    "imageInput": "manual Run, PNG/JPEG with local OCR by default, review text before extraction",
+    "documentInput": "manual Run, ATOMS reads text PDF, DOCX, XLSX or PPTX. Optional document tools "
+                     "only with separate user confirmation per file. Review text before tableReport",
     "textInput": "manual Run, paste or read UTF-8 TXT / CSV and review up to 6000 characters",
     "tableReport": "extract reviewed text into a summary and source-linked rows with user-defined fields",
     "input": "pasted text lines", "x": "sample X posts", "facebook": "sample Facebook posts",
@@ -68,7 +72,7 @@ DEPENDENCIES = {
     "postBrief": ["apify"], "postTone": ["apify"], "verifyPosts": ["apify"],
     "callBrief": ["transcribe"], "callTone": ["transcribe"], "verifyCalls": ["transcribe"],
     "coaching": ["transcribe"], "transcribe": ["recordings"],
-    "model": ["analyze"], "textInput": ["tableReport"], "imageInput": ["tableReport"],
+    "model": ["analyze"], **{source: ["tableReport"] for source in REPORT_SOURCES},
 }
 ROW_BOUNDARIES = {
     "register_rows": {"default": "summary", "verified": "typed_rows", "identity": "saved row UUID",
@@ -89,10 +93,10 @@ def dag_skills(input_reports: bool):
     """Operations available to the planner and to the read-only intake check."""
     available = SKILL_GUIDE | {"unique": "dedup by stable post path or call ID for typed inputs, otherwise by normalized line"} | {k: v[2] for k, v in MODES.items()}
     if not input_reports:
-        for key in ("textInput", "imageInput", "tableReport"):
+        for key in (*REPORT_SOURCES, "tableReport"):
             available.pop(key)
     if input_reports:
-        available["tableReport"] = ("Manual Run chooses ONE allowed input per run, image PNG/JPEG or text/CSV. "
+        available["tableReport"] = ("Manual Run chooses ONE allowed image, document or text source per run. "
                                     "Review text first. Return up to 20 rows in source order. Verbatim cells, "
                                     "empty when unavailable, one 180-character source excerpt per row, summary.")
     available.update({
@@ -107,7 +111,7 @@ def dag_skills(input_reports: bool):
 
 def studio_skills(input_reports: bool):
     return {k: SKILL_GUIDE[k] for k in SKILLS
-            if input_reports or k not in ("imageInput", "textInput", "tableReport")}
+            if input_reports or k not in (*REPORT_SOURCES, "tableReport")}
 
 
 def execution_catalog(device=None):
@@ -139,6 +143,7 @@ def capabilities(catalog, input_reports=False, device=None):
     skills = registry(catalog, input_reports, device)
     return {"modes": skills["modes"], "row_boundaries": skills["row_boundaries"],
             "effects": manifests(dag_skills(input_reports)),
+            "document_tools": skills["execution"]["documents"],
             "tasks": [book["description"] for book in skills["business"].values()],
             "studio": dag_skills(input_reports), "connectors": skills["connectors"],
             "browser_operations": skills["execution"]["browser"],
@@ -182,7 +187,7 @@ def registry(catalog, input_reports=False, device=None):
                      if set(v["requires"]) <= sheet.keys() and set(v["sources"]) <= tables.keys()},
         "execution": {"studio": studio_skills(input_reports) | {
             name: entry for name, entry in dag_skills(input_reports).items() if name in MODES or name in COMMON
-        }, "sheet": sheet, **execution_catalog(device)},
+        }, "sheet": sheet, "documents": document_catalog(provider_enabled), **execution_catalog(device)},
         "sources": {k: t["fields"] for k, t in tables.items()},
         "connectors": {**{name: "read_connector: pinned synthetic lookup, read-only"
                           for name in execution_catalog()["connectors"]}, "apify": SKILL_GUIDE["apify"]},

@@ -77,7 +77,7 @@ const hintsVi: Record<Block['data']['skill'], string> = {
   merge: 'Gộp đầu vào', unique: 'Mỗi dòng chỉ xuất hiện một lần', filter: 'Khớp từ khóa', limit: 'Giới hạn số dòng',
   analyze: 'LLM mô phỏng', model: 'Mô hình mẫu', recipe: 'Quy tắc riêng', output: 'Kết quả workflow',
   hitl: 'Cần phê duyệt',
-  imageInput:'PNG · JPEG · OCR', textInput:'Dán hoặc mở tệp', tableReport:'Bảng kèm trích dẫn',
+  imageInput:'PNG · JPEG · OCR', documentInput:'PDF · Office', textInput:'Dán hoặc mở tệp', tableReport:'Bảng kèm trích dẫn',
   stt: 'Âm thanh → Văn bản', tts: 'Văn bản → Giọng nói', conversationSummary: 'STT + GenAI',
   ocr: 'Bản quét → Văn bản', informationExtraction: 'Trường dữ liệu', documentSummary: 'Bản tóm tắt',
   vnSocial: 'Chủ đề thịnh hành', sentiment: 'Nhãn cảm xúc',

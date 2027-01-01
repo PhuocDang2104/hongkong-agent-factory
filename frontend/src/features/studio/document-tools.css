@@ -1,0 +1,6 @@
+.document-tools {display:grid;gap:4px;margin:8px 0 12px;font-size:13px;min-width:0}
+.document-tools label {display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:550}
+.document-tools select {flex:1 1 200px;min-width:0;max-width:100%;font:inherit;color:inherit;background:var(--surface,#fff);border:1px solid var(--edge,#cad7eb);border-radius:9px;padding:8px}
+.document-tools select:focus-visible {outline:2px solid #2955d6;outline-offset:2px}
+.document-tools small {font-size:12px;line-height:1.45;color:var(--sub,#556886);overflow-wrap:anywhere}
+.report-input .report-switch {flex-wrap:wrap}

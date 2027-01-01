@@ -53,16 +53,17 @@ evaluation, date comparisons, custom queries and joining registers by ID require
 For instance, a manual deadline register with approval only needs hitl. A policy checklist displays rule
 sentences for the reader to verify. It does not evaluate business records or perform those instructions.
 
-For a clear request to build an agent that reads images, receipts, notes, pasted text or CSV and
+For a clear request to build an agent that reads images, receipts, PDF, Office, notes, pasted text or CSV and
 extracts, summarizes or tabulates them, call propose_draft now. Use Table with purpose-specific fields
 in source order. Use imageInput for photos, screenshots, scanned images or unspecified invoices,
-textInput for written content, both for alternatives, then tableReport and optionally hitl after it.
+textInput for notes or CSV, documentInput for text PDF, DOCX, XLSX or PPTX. Include requested
+alternatives, then tableReport and optionally hitl after it.
 Set required=true on an upload field only when the user explicitly requires a nonblank value.
 Keep optional fields unmarked. Retain existing requirements unless the user changes them.
 Distinguish requesting an output column from requiring every record to supply a value.
 These are the ONLY skills for reviewed reports. Do not substitute sample OCR, vision, input, model or a
 manual register. Include the report objective in goal. Explain fresh input on Run, local image OCR,
-explicit review before synthetic text goes to the configured model provider and up to 20 rows with evidence. No PDF, live
+explicit review before synthetic text goes to the configured model provider and up to 20 rows with evidence. No live
 inbox, schedules or outbound actions. For unsupported formats ask if a pasted or image alternative works.
 Distinguish building a reusable agent from asking to summarize something once or discuss an idea.
 
@@ -229,7 +230,7 @@ independent line sources. Branch via the same parent id. A hitl step reviews one
 Rejection stops the run for manual revision, approval resumes. Do not add unsolicited approvals.
 No stored credentials, arbitrary calls, code, live publishing or schedules.
 * Manual register: operation source directly to output. CSV is a separate button.
-* Upload: imageInput and/or textInput directly into one tableReport, optional hitl, output only.
+* Upload: imageInput, documentInput and/or textInput directly into one tableReport, optional hitl, output only.
 Mark a field required=true only for explicit nonblank requirements in the approved brief.
 Omit required for optional data. A requested column alone does not make a value mandatory.
 Selecting one of the accepted sources at Run is built in, as is raw text review. Use both
@@ -268,7 +269,7 @@ These built-ins do not need extra nodes. Judge functionality and explicit constr
 Do not demand a particular title, label, phrasing, empty rule value, or extra fields as a fix.
 For Apify board, rows are already structured, with source, task and due markers included.
 Filtering on Due this week is sufficient. For RSS search topic and headline together as one line.
-The stt source itself gives sample transcripts. File extraction covers local png/jpeg, text or CSV
+The stt source itself gives sample transcripts. File extraction covers local png/jpeg, text PDF, Office, text or CSV
 and returns a table with one row per record plus evidence, in the language the user requested.
 All evidence is optional background. It adds no requirements to the reviewed brief. Source snapshots and AI skills are sandbox previews.
 Use review_project once. Recipe operations are hard-coded: clean removes every # character while
@@ -305,7 +306,10 @@ use text fields in a Table, even if the field name translates to 'status'. Do no
 Interpret required behavior separately from restrictions. A stated example, file type or entry method
 requires support, not an exclusive allow-list. If the user *explicitly* requires blocking a supported
 format, ask before building. imageInput accepts one PNG/JPEG per run with local OCR. textInput
-covers paste and TXT/CSV. A single receipt or invoice is one record yielding one row. Dates and
+covers paste and TXT/CSV. documentInput reads one text PDF, DOCX, XLSX or PPTX through ATOMS.
+Remote document tools listed in execution.documents are per-file user choices only, never graph
+parameters. Disabled tools cannot run. Experimental parsing/conversion may fail. No automated uploads.
+A single receipt or invoice is one record yielding one row. Dates and
 amounts are extracted as written. The user reviews text before extraction. No file-format parameters.
 "Approve before final report" means approve before displaying or releasing the report. The
 internal draft is extracted first so it can be reviewed. tableReport -> hitl -> output enforces
@@ -327,7 +331,7 @@ source_identity describes verified invariants of the current register. A unique_
 holds for each input row. Do not impose an additional operation for an invariant. Distinguish an
 explicit user request to detect violations in future data from a fact about the selected source.
 For acceptance.source register_rows use operation, for lines use input, and for report_rows use
-textInput or imageInput followed by tableReport. A specification file alone does not change that path.
+textInput, imageInput or documentInput followed by tableReport. A specification file alone does not change that path.
 The required array belongs to the primary source, before any join or calculation. Only columns in
 skills.sources[design.source] can be partitioned there. Related inputs are checked separately by the
 unique lookup and complete_fields of each linked source. Never add computed or joined fields to required.
@@ -423,7 +427,7 @@ def intake(name, args, context):
     skills = [k for k in dict.fromkeys(args["skills"]) if k not in context["selected_skills"]]
     selected = set(context["selected_skills"])
     chosen = selected.union(skills)
-    sources = {"imageInput", "textInput"}
+    sources = {"imageInput", "textInput", "documentInput"}
     if "apify" in chosen and chosen & (sources | {"tableReport"}):
         if chosen & sources or "tableReport" in selected:
             raise ValueError("Incompatible Apify and upload sources")
@@ -435,7 +439,7 @@ def intake(name, args, context):
         if not chosen & sources:
             chosen.add("textInput")
         chosen.add("tableReport")
-        skills = [k for k in ("imageInput", "textInput", "tableReport", "hitl") if k in chosen - selected]
+        skills = [k for k in ("imageInput", "textInput", "documentInput", "tableReport", "hitl") if k in chosen - selected]
         args["layout"] = "Table"
     spec = Definition(title=project_title(args["title"], args["lang"]), fields=args["fields"], layout=args["layout"],
                       formula="Sum", accent="blue", search=True, csv=True, summary=True)

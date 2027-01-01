@@ -44,7 +44,7 @@ Name = Annotated[str, Field(min_length=1, max_length=80)]
 Content = Annotated[str, Field(max_length=65536)]
 Action = Literal["sourcing", "banking", "signals", "digest", "summary", "report", "package"]
 Native = Literal[
-    "imageInput", "textInput", "tableReport",
+    "imageInput", "textInput", "documentInput", "tableReport",
     "x", "facebook", "linkedin", "rss", "apify", "input", "extract", "parse", "merge", "filter", "unique",
     "limit", "vision", "analyze", "model", "stt", "tts", "conversationSummary", "ocr",
     "informationExtraction", "documentSummary", "vnSocial", "sentiment", "smartbotIn",

@@ -49,6 +49,12 @@ const skillGuides: Record<NativeSkill, { en: Guide; vi: Guide }> = {
     vi: guide('Đọc chữ trong ảnh', 'Lấy chữ từ ảnh hóa đơn hoặc biểu mẫu để bạn kiểm tra và chỉnh sửa.',
       'Khi chạy agent, bạn chọn ảnh PNG hoặc JPEG tối đa 5 MB. Nội dung trong ảnh sẽ hiện ra để bạn sửa những chỗ như số tiền hay ngày tháng trước khi lập báo cáo.'),
   },
+  documentInput: {
+    en: guide('Read a PDF or Office file', 'Review the text from a PDF, DOCX, XLSX or PPTX before extracting a table.',
+      'Choose one sample file up to 3 MB at Run. ATOMS reads embedded text. On enabled systems you can confirm a separate SCNet or Qwen request for that file.'),
+    vi: guide('Đọc tệp PDF hoặc Office', 'Kiểm tra nội dung PDF, DOCX, XLSX hoặc PPTX trước khi lập bảng.',
+      'Chọn một tệp mẫu tối đa 3 MB khi chạy. ATOMS đọc phần chữ có sẵn. Nếu hệ thống hỗ trợ, bạn có thể xác nhận gửi riêng tệp này cho SCNet hoặc Qwen.'),
+  },
   textInput: {
     en: guide('Read text and files', 'Give your agent notes, sales figures or a list of orders to work with.',
       'When you run the agent, paste your text or choose a TXT or CSV file. If an order shows the wrong quantity, you can correct it on screen. Your agent uses the corrected number in the next step.'),

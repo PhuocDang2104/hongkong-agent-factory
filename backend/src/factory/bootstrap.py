@@ -119,6 +119,13 @@ def ai_recognizers() -> dict[str, Recognizer]:
     return services
 
 
+def document_tools():
+    from .adapters.models.scnet_documents import SCNetDocuments, provider_enabled
+    from .application.services.document_tools import DocumentTools
+
+    return DocumentTools(SCNetDocuments(), DocumentReader(), provider_enabled)
+
+
 def workflow_advisor():
     from .adapters.models.workflow_assistant import WorkflowAdvisor
     return WorkflowAdvisor()

@@ -100,17 +100,19 @@ export function canApproveStep(table:ReportTable|undefined,graph:Graph) {
   if(!hasReport)return !table
   return !!table && canApprove(table) && !!table.review?.requiresReview
 }
+const reportSources=['imageInput','textInput','documentInput'] as const
+const reportSource=(s:unknown):s is typeof reportSources[number]=>reportSources.some(key=>s===key)
 export const needsInput = (skills:readonly unknown[] = []) =>
-  skills.some(s=>s==='imageInput'||s==='textInput'||s==='tableReport')
+  skills.some(s=>reportSource(s)||s==='tableReport')
 
 export function inputSkills(skills:readonly unknown[] = []) {
-  const inputs = (['imageInput','textInput'] as const).filter(s=>skills.includes(s))
+  const inputs = reportSources.filter(s=>skills.includes(s))
   if(!inputs.length) inputs.push('textInput')
   return [...inputs,'tableReport' as const,...(skills.includes('hitl')?['hitl' as const]:[])]
 }
 
 export function inputWorkflow(skills:readonly unknown[]):Graph {
-  const sources=inputSkills(skills).filter(s=>s==='imageInput'||s==='textInput')
+  const sources=inputSkills(skills).filter(reportSource)
   const review=skills.includes('hitl')
   return {
     nodes:[...sources.map((s,i)=>block(s,0,sources.length===1?120:20+i*200)),block('tableReport',240,120),
@@ -123,13 +125,13 @@ export function inputWorkflow(skills:readonly unknown[]):Graph {
 export function inputKinds(graph:Graph) {
   checkGraph(graph)
   const kinds=graph.nodes.map(n=>n.data.skill)
-  const sources=kinds.filter(s=>s==='imageInput'||s==='textInput')
+  const sources=kinds.filter(reportSource)
   const expected=inputWorkflow(kinds)
   const skill=(id:string)=>graph.nodes.find(n=>n.id===id)?.data.skill
   if(new Set(kinds).size!==kinds.length||expected.nodes.length!==kinds.length||
     expected.edges.length!==graph.edges.length||!expected.edges.every(({source,target})=>
       graph.edges.some(e=>skill(e.source)===source&&skill(e.target)===target)))
-    throw Error('Connect Image input or Text / CSV to Extract & summarize, then optional human review and one output.')
+    throw Error('Connect Image, Document or Text / CSV input to Extract & summarize, then optional human review and one output.')
   return sources
 }
 

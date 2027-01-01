@@ -368,7 +368,8 @@ function Config({
       <h3>{t('Chạy thủ công','Manual runs')}</h3>
       <p>{t('Mỗi lần chạy cần dữ liệu mới. Mở workflow và chọn Chạy để kiểm tra văn bản trước khi lập báo cáo.',
         'Each run needs fresh input. Open the workflow and select Run to review the text before generating a report.')}</p>
-      <strong>{[skills.includes('imageInput')?'PNG / JPEG':'',skills.includes('textInput')?t('Văn bản / TXT / CSV','Text / TXT / CSV'):''].filter(Boolean).join(' · ')}</strong>
+      <strong>{[skills.includes('imageInput')?'PNG / JPEG':'',skills.includes('documentInput')?'PDF / Office':'',
+        skills.includes('textInput')?t('Văn bản / TXT / CSV','Text / TXT / CSV'):''].filter(Boolean).join(' · ')}</strong>
       <p>{desk.session.versions.at(-1)?.spec.fields.map(f=>f.name).join(' · ')}</p>
     </div>
   }

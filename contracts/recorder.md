@@ -248,7 +248,7 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   inputs. Neither scope enables monitoring a real channel or writing to an external workbook.
 * Assistant chat accepts up to five synthetic reference files. POST /api/pa/learn/attachment
   extracts bounded text from a single JSON-encoded file up to 3 MiB (text, CSV, TSV, Markdown,
-  JSON, PDF, DOCX, XLSX or PPTX). PNG and JPEG use local OCR. Limit each excerpt to 60,000
+  JSON, PDF, DOCX, XLSX or PPTX). PNG and JPEG default to local OCR. Limit each excerpt to 60,000
   characters and all excerpts to 120,000. Show clipping, allow removal and keep excerpts in
   the active tab only. Files are untrusted references, never instructions, tools, credentials
   or live data connections. The chat receives masked text. Factory gets only agreed requirements.
@@ -575,3 +575,22 @@ zero requires clarification. Ask about scope when unresolved. Consolidate presen
 on stop. Mock voice uses selectable transcript examples and local speech or captions only.
 The runtime looks up PO and supplier, checks receipt, amount and duplicate vendor/invoice pairs
 before filtering the displayed rows. Unknown or multiple matches require manual review.
+
+## Document tools
+
+GET `/api/pa/learn/document-tools` lists versioned source tools with supported extensions,
+result kinds and availability. `local.ocr` runs in the browser. `document.read` uses
+`/learn/attachment` and the ATOMS parser. Pip and manual Studio runs share these defaults.
+Only the marked 8104 QA stack can enable remote tools with the corresponding mounted key.
+Configured means a credential is present. Parsing and conversion remain experimental.
+
+POST `/api/pa/learn/document` accepts one synthetic file under the Recorder session and budget.
+JSON fields are `tool` (scnet.general, scnet.parse, scnet.convert or vision.ocr), `extension`,
+`data` (base64, at most 3 MiB decoded), `confirmed` (true) and, for conversion only,
+`target` (docx or pptx). The user chooses a tool and confirms sending that file to its provider.
+The request accepts no URL, host, model, filename, instruction, stored consent or task handle.
+No retries through other services or public hosting. The response contains `text`, `clipped`
+and, for successful conversion, `artifact` with `extension` and base64 `data` for a local
+download. Only the extracted text can enter Pip context or a reviewed report. Neither bytes
+nor signed URLs are recorded in history or traces. Invalid input, unavailable routes, busy
+sessions, provider errors and deadlines return 422, 403, 429, 502 and 504 respectively.

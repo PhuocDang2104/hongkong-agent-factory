@@ -9,7 +9,8 @@ from .teaching import Busy, Unavailable, training_message
 
 PATHS = {"register": ("operation", "output"),
          "text": ("textInput", "tableReport", "output"),
-         "image": ("imageInput", "tableReport", "output")}
+         "image": ("imageInput", "tableReport", "output"),
+         "document": ("documentInput", "tableReport", "output")}
 
 
 def checked_modes(available):
@@ -41,7 +42,7 @@ def policy(capabilities, extensions, browser, protocol=0, shared=0):
             "generated_column": bool(extensions),
             "limits": "Register = type each field, separate CSV export. Manual Run summarizes or flags/filters "
                       "up to 500 rows by numeric threshold, keeping incomplete rows separate. No sending. "
-                      "text/image = review input, "
+                      "text/image/document = review input, "
                       "extract literal values and display rows. No access to the original app or workbook."}
 
 
@@ -155,8 +156,8 @@ def check_feasibility(report, discovery, question, facts, data, catalog, vi, che
     fields = ", ".join(columns)
     messages = {
         "live_access": explanation,
-        "report_input": t("Phiên này chưa hỗ trợ trích dữ liệu từ văn bản hoặc ảnh thành bảng khi chạy.",
-                          "This session can’t extract a table from text or images at run time."),
+        "report_input": t("Phiên này chưa hỗ trợ trích bảng từ văn bản, ảnh hoặc tài liệu khi chạy.",
+                          "This session can’t extract a table from text, images or documents at run time."),
         "unavailable": t("Studio chưa hỗ trợ đầy đủ thao tác này.", "Studio can’t perform that operation yet."),
         "choose_input": t("Bạn muốn nhập dữ liệu bằng cách nào?", "How would you like to enter the data?"),
     }

@@ -923,7 +923,7 @@ def test_factory_scopes_external_suggestions_before_any_preview(interview, repor
     assert any("Paste" in c for c in offer["choices"]) is reports
     assert "manual" in offer["choices"][-2]
     assert browser.get(BASE + "skills", params={"input_reports": reports}).json()["modes"] == (
-        ["register", "text", "image"] if reports else ["register"])
+        ["register", "text", "image", "document"] if reports else ["register"])
     body["history"] = [dict(user=body["message"], assistant=response["reply"], discovery=offer)]
     body["message"] = offer["choices"][-1]
     monkeypatch.setattr(assessments.model, "assess", lambda *_: pytest.fail("pause should not call a model"))

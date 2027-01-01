@@ -3,14 +3,15 @@ from collections import defaultdict
 from graphlib import TopologicalSorter
 import re
 
+from ..ports.documents import REPORT_SOURCES
 from ..ports.studio import Graph, Recipe
 from .factory_context import protect
 from .skill_registry import DEPENDENCIES, MODES
 
 
 SOURCES = {"operation", "input", "x", "facebook", "rss", "apify", "linkedin", "stt", "ocr", "vnSocial",
-           "smartbotIn", "textInput", "imageInput", "recordings", "model"}
-FILES = {"imageInput", "textInput"}
+           "smartbotIn", *REPORT_SOURCES, "recordings", "model"}
+FILES = set(REPORT_SOURCES)
 RANKS = {"rankSuppliers", "rankCalls"}
 
 

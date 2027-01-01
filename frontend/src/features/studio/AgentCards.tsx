@@ -44,7 +44,8 @@ function identity(session: Session, record: RecordState | undefined, vi: boolean
   if(table)return {from:ReceiptText,to:Table2,hue:164,description:session.versions.at(-1)!.request}
   const plan=session.versions.at(-1)?.policy
   if(needsInput(session.skills)){
-    const sources=[session.skills?.includes('imageInput')?'PNG/JPEG':'',session.skills?.includes('textInput')?'TXT/CSV':''].filter(Boolean).join(' · ')
+    const sources=[session.skills?.includes('imageInput')?'PNG/JPEG':'',session.skills?.includes('documentInput')?'PDF/Office':'',
+      session.skills?.includes('textInput')?'TXT/CSV':''].filter(Boolean).join(' · ')
     return {from:FileText,to:Table2,hue:219,description:sources+(vi
       ? ' · Kiểm tra văn bản và lập báo cáo kèm trích dẫn.'
       : ' · Review the text and generate a table with source excerpts.')}

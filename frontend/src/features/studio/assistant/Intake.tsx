@@ -1,5 +1,6 @@
-import {useRef} from 'react'
-import {Check,ChevronDown,FileSpreadsheet,FileText,Paperclip,X} from 'lucide-react'
+import {useRef,useState} from 'react'
+import {Check,ChevronDown,FileSpreadsheet,FileText,Paperclip,ScanText,X} from 'lucide-react'
+import {accepted,DocumentTools,DownloadConversion,readerName,type Reader} from '../documentTools'
 import {useLanguage} from '../language'
 import {formats,type useReferences} from './references'
 import './intake.css'
@@ -9,6 +10,9 @@ type FileProps={files:Files;disabled:boolean}
 
 export function Attach({files,disabled}:FileProps){
   const {t}=useLanguage()
+  const options=useRef<HTMLDialogElement>(null)
+  const [reader,choose]=useState<Reader>('default')
+  const [opened,show]=useState(false)
   return <>
     <input hidden ref={files.picker} type="file" multiple accept={formats}
       onChange={e=>{void files.attach(Array.from(e.target.files??[]));e.target.value=''}}/>
@@ -16,6 +20,23 @@ export function Attach({files,disabled}:FileProps){
       aria-label={t('Đính kèm tệp','Attach files')}
       title={t('Thêm tài liệu, bảng tính hoặc ảnh mẫu. Tối đa 5 tệp.','Attach up to 5 sample documents, spreadsheets or images.')}
       onClick={()=>files.picker.current?.click()}><Paperclip aria-hidden="true"/></button>
+    <button type="button" className="pip-attach" disabled={disabled||files.items.length>=5}
+      aria-label={t('Công cụ tài liệu','Document tools')} title={t('Chọn cách đọc tệp','Choose document reader')}
+      onClick={()=>{choose('default');show(true);options.current?.showModal()}}><ScanText aria-hidden="true"/></button>
+    <dialog ref={options} className="pip-text-preview pip-readers" aria-label={t('Công cụ tài liệu','Document tools')}
+      onClose={()=>show(false)}>
+      <div><strong>{t('Công cụ tài liệu','Document tools')}</strong>
+        <button type="button" aria-label={t('Đóng','Close')} onClick={()=>options.current?.close()}><X/></button></div>
+      {opened&&<DocumentTools kind="any" reader={reader} change={choose} disabled={disabled}/>}
+      {opened&&<label>{t('Chọn một tệp mẫu','Choose one sample file')}
+        <input type="file" disabled={disabled} accept={reader==='default'?formats:accepted(reader,'any')}
+          onChange={e=>{
+            const file=e.target.files?.[0]
+            e.target.value=''
+            if(file){options.current?.close();void files.attach([file],reader)}
+          }}/>
+      </label>}
+    </dialog>
   </>
 }
 
@@ -33,6 +54,8 @@ function ReferenceChip({files,item,disabled}:FileProps&{item:Files['items'][numb
         <button type="button" aria-label={t('Đóng','Close')} onClick={()=>dialog.current?.close()}><X/></button></div>
       <p>{item.clipped?t('Tệp thiếu nội dung hoặc vượt giới hạn 60.000 ký tự.','Some content is missing or exceeds the 60,000 character limit.'):
         t('Văn bản trích xuất dùng làm ngữ cảnh.','Extracted text used for context.')}</p>
+      {item.reader!=='default'&&<p>{readerName(item.reader)}</p>}
+      {item.artifact&&<DownloadConversion artifact={item.artifact}/>}
       <pre>{item.text}</pre>
     </dialog>
   </div>

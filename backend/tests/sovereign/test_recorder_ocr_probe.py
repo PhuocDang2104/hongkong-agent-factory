@@ -313,3 +313,9 @@ def test_matching_proof_cannot_rescue_failed_approval_or_synthetic_cases(prechec
         checks.evaluate = evaluate
         _, failure = checks.verify(state, compiled, {}, pinned, runtime=runtime)
         assert failure and len(runs) == faulty_run and len(calls) == 2
+
+
+def test_document_verification_covers_reviewed_rows_without_uploading_files():
+    (examples, failure), calls = run_probe(["documentInput"], lambda _: pytest.fail("Unexpected image probe"))
+    assert not failure and len(calls) == 1
+    assert examples["coverage"]["untested"] == ["candidate_document_layout", "remote_document_tools"]
