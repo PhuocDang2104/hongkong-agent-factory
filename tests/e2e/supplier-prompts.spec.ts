@@ -140,3 +140,48 @@ test('Supplier Status Tracker · 50 offline fallback questions and edits in one 
   expect(actions).toEqual([])
   expect(errors).toEqual([])
 })
+
+test('reopen a synchronized Tracker from its Canvas URL without creating or running anything',async({page,context})=>{
+  test.setTimeout(90000)
+  await context.setExtraHTTPHeaders({'X-Atoms-Sandbox':randomUUID()})
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto('/login?lang=en')
+  await page.locator('#sign-in button[type=submit]').press('Enter')
+  await page.waitForURL(/view=(agents|mirror-setup)/,{waitUntil:'commit'})
+  await page.goto('/?view=agents&mode=2d&lang=en')
+  await page.locator('.agent-card').filter({hasText:'Supplier Status Tracker'}).locator('.tool-info').press('Enter')
+  const graph=async(tab:typeof page)=>{
+    const board=tab.locator('.supplier-canvas')
+    const nodes=board.locator('[data-node]')
+    const edges=board.locator('.react-flow__edge')
+    await expect(nodes).toHaveCount(13,{timeout:18000})
+    await expect(edges).toHaveCount(12)
+    const ids=await nodes.evaluateAll(ns=>ns.map(n=>n.getAttribute('data-node')).sort())
+    const links=await edges.evaluateAll(es=>es.map(e=>e.getAttribute('data-id')).sort())
+    expect(links.every(Boolean)).toBe(true)
+    expect(new Set(links).size).toBe(links.length)
+    return {ids,links}
+  }
+  const initial=await graph(page)
+  const url=new URL(page.url())
+  expect(url.searchParams.get('project')).toBeTruthy()
+  const writes:string[]=[]
+  context.on('request',r=>{
+    const path=new URL(r.url()).pathname
+    if(r.method()==='POST'&&/\/(learn\/(chat|project(?:\/preview|\/run)?)|studio\/(tracker|run|report))$/.test(path))
+      writes.push(path)
+  })
+  await page.reload({waitUntil:'domcontentloaded'})
+  expect(await graph(page)).toEqual(initial)
+  const tab=await context.newPage()
+  url.searchParams.set('lang','vi')
+  await tab.goto(url.href)
+  expect(await graph(tab)).toEqual(initial)
+  url.searchParams.set('project',randomUUID())
+  await tab.goto(url.href)
+  await expect(tab.getByRole('alert')).toContainText('Không mở được dự án',{timeout:15000})
+  await expect(tab.locator('.flow-run')).toHaveCount(0)
+  await tab.getByRole('link',{name:'Về danh sách agent'}).press('Enter')
+  await tab.waitForURL(/view=agents/,{waitUntil:'commit'})
+  expect(writes).toEqual([])
+})
