@@ -871,6 +871,27 @@ def test_selected_offer_recompiles_the_same_plan_without_a_second_architect_call
     assert preview["ticket"] == preview["trace"]["job"]
 
 
+def test_v2_selected_offer_has_the_same_frozen_examples_and_one_architect(interview, monkeypatch):
+    from factory import bootstrap
+    from factory.adapters.models.examples import ExampleAuthor
+    from factory.entrypoints import recorder
+
+    criteria = []
+
+    def scope(self, context, deadline):
+        criteria.append(context["goal"])
+        return dict(source="register_rows", key="", scope="all", predicate="", missing="separate",
+                    duplicates="keep", evidence=["goal"], unit="", approvals=0,
+                    forbidden=["send"], rules=[], outputs=[])
+
+    monkeypatch.setenv("ATOMS_FACTORY_CONTRACT_V2", "1")
+    monkeypatch.setattr(ExampleAuthor, "criteria", scope)
+    service = bootstrap.pip_projects(learning, conversation, assessments, recorder.extensions, recorder.automation)
+    monkeypatch.setattr(recorder, "projects", service)
+    test_selected_offer_recompiles_the_same_plan_without_a_second_architect_call(interview, monkeypatch)
+    assert len(criteria) == len(set(criteria)) > 0
+
+
 def test_checked_choice_scoped_to_thread_and_mode(interview, monkeypatch):
     browser, body, report = interview
     report["feasibility"] = {"constraint": "live_access", "columns": ["SKU"]}
