@@ -30,6 +30,8 @@ For arithmetic check the sign. Do not add whitespace changes or transformations 
 LINES = """Each input and expected item is one text line. Use plain letters for sorting.
 'reviews' contains the full list of rows visible at EACH required human decision in time order.
 Use [] for no human approvals. 'expected' is the result after all required approvals.
+When supplied, criteria is the agreed result contract. Use its outputs and exactly criteria.approvals
+review snapshots per batch, including edge cases. Never add or omit a human decision.
 For report_rows the input already represents extracted rows including evidence. Test their delivery
 and approval only. Do not re-extract or summarize them. An empty line is an empty string.
 For report_rows and register_rows supply already valid, nonempty result rows with no padding.
@@ -107,6 +109,12 @@ class ExampleAuthor:
             data = send(body, min(12, remaining))[0]
             args = data["output"][0]["arguments"]
             suite = model.model_validate_json(args)
+            required = context.get("criteria", {}).get("approvals")
+            if not sheet and required is not None:
+                for index, case in enumerate(suite.cases):
+                    if len(case.reviews) != required:
+                        # Keep correction inside the existing format/transport retry budget.
+                        raise InvalidModelOutput("review_count_must_match_criteria", f"$.cases[{index}].reviews")
             if context["boundary"]["kind"] in {"report_rows", "register_rows"}:
                 # These inputs enter after extraction. Raw line inputs can legitimately
                 # contain whitespace. Reject invalid fixtures before running any graph.

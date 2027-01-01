@@ -132,8 +132,10 @@ class BusinessChecks:
                 raise ValueError("stale_examples")
             suite = previous["suite"]
         else:
-            with observe("factory.examples", "chain"):
-                suite = self.author(dict(brief=goal, decisions=decisions, boundary=interface), deadline)
+            with observe("factory.examples", "chain") as event:
+                suite = self.author(dict(brief=goal, decisions=decisions, boundary=interface,
+                                         criteria=requirements), deadline)
+                event.update(outcome="checked")
         cases = LineSuite.model_validate(suite).cases
         if any(len(c.reviews) != requirements["approvals"] for c in cases):
             raise ValueError("unverified_approval_count")

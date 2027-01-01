@@ -82,7 +82,7 @@ class StudioTelemetry:
             "model.generation", "model.embedding", "model.retry", "studio.decision", "studio.coverage",
             "pip.decision", "pip.assess", "pip.chat", "pip.recommendation", "factory.handoff",
             "factory.plan", "factory.retrieve", "factory.critique", "factory.refine", "factory.precheck",
-            "factory.test", "factory.criteria", "factory.verification", "factory.source_test",
+            "factory.test", "factory.criteria", "factory.examples", "factory.verification", "factory.source_test",
             "factory.business_test", "factory.sandbox_verification", "factory.return_to_pip",
             "factory.preview", "factory.build", "factory.run",
         }:

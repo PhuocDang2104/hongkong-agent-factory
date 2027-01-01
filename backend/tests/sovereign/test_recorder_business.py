@@ -197,6 +197,51 @@ def test_architecture_falls_back_only_on_transient_errors(monkeypatch):
     assert result["model"] == REASONER and result["reply"] == "Please clarify."
 
 
+@pytest.mark.parametrize("kind,required,reported", [("lines", 0, 1), ("report_rows", 2, 1), ("register_rows", 1, 0)])
+@pytest.mark.parametrize("recovers", [False, True])
+def test_examples_follow_predeclared_approvals_with_one_shared_retry(monkeypatch, kind, required, reported, recovers):
+    from factory.application.ports.planning_errors import Unavailable
+
+    calls = []
+
+    def answer(body, timeout):
+        calls.append(json.loads(body["input"]))
+        count = required if recovers and len(calls) == 2 else reported
+        cases = [dict(inputs=[v], expected=[v], reviews=[[v]] * count) for v in ["One", "Two"]]
+        return {"output": [{"arguments": json.dumps({"cases": cases})}]}, {}
+
+    monkeypatch.setattr("factory.adapters.models.examples.send", answer)
+    context = {"brief": "Deliver the batches", "boundary": {"kind": kind},
+               "criteria": {"approvals": required, "outputs": []}}
+    if not recovers:
+        with pytest.raises(Unavailable, match="ACCEPTANCE_EXAMPLES_UNAVAILABLE"):
+            ExampleAuthor()(context, monotonic() + 20)
+    else:
+        suite = ExampleAuthor()(context, monotonic() + 20)
+        assert all(len(c["reviews"]) == required for c in suite["cases"])
+    assert calls == [context, context]
+
+
+def test_criteria_reach_the_example_writer_before_planning():
+    captured = []
+    requirements = {"source": "report_rows", "approvals": 1, "outputs": ["Region"]}
+
+    class Author:
+        def criteria(self, scope, deadline):
+            return requirements
+
+        def __call__(self, data, deadline):
+            captured.append(data)
+            return {"cases": [dict(inputs=[v], expected=[v], reviews=[[v]]) for v in ["East", "West"]]}
+
+    checks = BusinessChecks(Author(), evaluate_studio, mode="1")
+    capabilities = {"skills": {"sources": {}}, "meanings": {}, "joins": []}
+    request = {"brief": "Review a region table", "language": "en"}
+    result = checks.prepare(request, {"edition": 1, "evidence": {}}, capabilities, monotonic() + 10, None)
+    assert result["verification"]["requirements"] == requirements
+    assert captured[0]["criteria"] == requirements
+
+
 @pytest.mark.parametrize("kind", ["report_rows", "register_rows", "lines"])
 @pytest.mark.parametrize("recover", [True, False])
 def test_only_pre_extracted_rows_require_canonical_example_inputs(monkeypatch, kind, recover):
