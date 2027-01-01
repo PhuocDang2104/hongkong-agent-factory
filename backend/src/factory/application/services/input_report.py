@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import Field
 
 from factory.application.ports.studio import Key, Model, ReportTable
-from factory.application.services.field_coverage import assess_source, evidenced_value
+from factory.application.services.field_coverage import assess_source, evidenced_value, locate
 from factory.application.services.report_records import evidence_records, records_for
 from factory.application.services.workflow_assistant import mask
 from factory.domain.links import hide
@@ -104,7 +104,7 @@ def _grounded(row, record, path, columns):
         # is already a direct copy of that parsed cell.
         if j in record.bindings:
             continue
-        if " ".join(value.split()) not in text:
+        if value.strip() and not locate(text, value):
             raise ReportMismatch("copy_exact_value_from_this_record", f"{path}[{j}]")
         if not value.strip() and columns:
             # Labelled fields can precede the record ID, outside a short evidence excerpt.

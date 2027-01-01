@@ -1,6 +1,6 @@
 // Query's closed set of data-only modules. Downloaded tools contain definitions only.
 export const types = ['text', 'number', 'date', 'status', 'email', 'note', 'priority'] as const
-export type Field = { name: string; type: (typeof types)[number] }
+export type Field = { name: string; type: (typeof types)[number]; required?:boolean }
 export const colors = {
   blue: '#2354df',
   teal: '#02766e',
@@ -117,7 +117,8 @@ export function template(prompt: string): Definition {
 export function issue(d: Definition) {
   if (!d.title.trim() || d.title.length > 64) return 'Choose a title of up to 64 characters.'
   if (!d.fields.length || d.fields.length > 14) return 'Choose between 1 and 14 fields.'
-  if (d.fields.some((f) => !f.name.trim() || f.name.length > 38 || !types.includes(f.type)))
+  if (d.fields.some((f) => !f.name.trim() || f.name.length > 38 || !types.includes(f.type) ||
+      (f.required!==undefined && typeof f.required!=='boolean')))
     return 'Give every field a valid name and type.'
   if (new Set(d.fields.map((f) => clean(f.name.trim()))).size !== d.fields.length)
     return 'Use a different name for each field.'

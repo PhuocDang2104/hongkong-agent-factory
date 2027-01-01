@@ -175,3 +175,43 @@ def test_review_api_checks_session_and_scope_again_before_storing_a_decision(mon
     assert client.post(path + "review", json=change).status_code == 409
     store.expired = True
     assert client.post(path + "review", json=change).status_code == 401
+
+
+def amount_draft(source, extracted):
+    fields = [dict(name="Ref", type="text"), dict(name="Amount", type="number")]
+    rule = dict(op="gt", field="Amount", kind="number", value="0", days=0, flag="")
+    items = {"session:district": {"skills": ["textInput", "tableReport"], "versions": [
+        dict(checkpoints=[1]*10, request="Review measurements", spec=dict(fields=fields))]}}
+    body = ReportRun(desk="district", version=1, lang="en", reviewed=True, reportRules=[rule], text=source)
+    view = prepare_report(items, body)
+    table = ReportTable(columns=view["columns"], model="test", summary="Measurements",
+                        rows=[dict(cells=["Q-1", extracted], evidence=source.splitlines()[-1])])
+    return stage_report(items, body, view, table)
+
+
+def test_signed_decimal_cannot_be_shortened_before_a_numeric_filter_or_during_review():
+    source = "Ref: Q-1; Amount: -12.50."
+    draft = amount_draft(source, "12")
+    assert not draft.result().review.canApprove
+    assert len(draft.result().rows) == 1
+    for value in ("12", "12.50", "-12", "50"):
+        with pytest.raises(ValueError):
+            review_cells(draft, decision(draft, value))
+    corrected = review_cells(draft, decision(draft, "-12.50"))
+    assert corrected.result().review.canApprove and corrected.result().rows == []
+    assert amount_draft(source, "-12.50").result().rows == []
+
+
+def test_bound_csv_correction_cannot_use_an_unmapped_neighbor():
+    source = 'Ref,Amount,Other\nQ-1,"USD -1,250.50",93'
+    draft = amount_draft(source, "USD -1,250.50")
+    assert not draft.result().review.canApprove
+    with pytest.raises(ValueError):
+        review_cells(draft, decision(draft, "93"))
+    checked = review_cells(draft, decision(draft, "", "recheck"), "93")
+    assert checked.result().review.findings[0].suggestion == ""
+    assert checked.result().review.findings[0].excerpt == "USD -1,250.50"
+    corrected = review_cells(draft, decision(draft, "-1,250.50"))
+    finding = corrected.findings[1]
+    assert source[finding.start:finding.end] == "-1,250.50"
+    assert corrected.result().review.canApprove and corrected.result().rows == []

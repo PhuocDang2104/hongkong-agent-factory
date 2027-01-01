@@ -26,7 +26,8 @@ def _scope(items, desk):
     skills = session.get("skills") or []
     gate = "hitl" in skills or any(n["data"]["skill"] == "hitl" for n in workflow.get("nodes", []))
     # Deliberately exclude chat, layout and unrelated workspace changes.
-    content = [len(versions), version, skills, workflow]
+    # Never reuse a draft checked under the old substring-based evidence rules.
+    content = ["typed-spans-v2", len(versions), version, skills, workflow]
     digest = sha256(json.dumps(content, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     return digest, gate
 
@@ -92,9 +93,9 @@ def stage_report(items, body, view, table, *, enabled=True):
             impact = "sort" if rule.op in SORT else "flag" if rule.flag else "filter"
             if finding.impact != "filter":
                 finding.impact = impact
-            if not rule.accepts(table.rows[index].cells[column]):
+            if finding.status != "uncertain" and not rule.accepts(table.rows[index].cells[column]):
                 finding.status, finding.reason = "uncertain", "invalid_format"
-                start, end, finding.excerpt = snippet(record, finding.start - record.start)
+                start, end, finding.excerpt = snippet(record, finding.start - record.start, column)
                 finding.start, finding.end = record.start + start, record.start + end
     _record(findings)
     if not enabled and any(x.status == "uncertain" for x in findings):

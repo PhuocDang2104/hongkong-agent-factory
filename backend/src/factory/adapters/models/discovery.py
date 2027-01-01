@@ -57,6 +57,9 @@ For a clear request to build an agent that reads images, receipts, notes, pasted
 extracts, summarizes or tabulates them, call propose_draft now. Use Table with purpose-specific fields
 in source order. Use imageInput for photos, screenshots, scanned images or unspecified invoices,
 textInput for written content, both for alternatives, then tableReport and optionally hitl after it.
+Set required=true on an upload field only when the user explicitly requires a nonblank value.
+Keep optional fields unmarked. Retain existing requirements unless the user changes them.
+Distinguish requesting an output column from requiring every record to supply a value.
 These are the ONLY skills for reviewed reports. Do not substitute sample OCR, vision, input, model or a
 manual register. Include the report objective in goal. Explain fresh input on Run, local image OCR,
 explicit review before synthetic text goes to the configured model provider and up to 20 rows with evidence. No PDF, live
@@ -93,6 +96,15 @@ def tool(name, description, **fields):
 
 
 STRING = {"type": "string"}
+_COLUMN = dict(name={"type": "string", "minLength": 1, "maxLength": 38},
+               type=choice(Column.model_json_schema()["properties"]["type"]["enum"]))
+# Each branch remains a closed strict object. Existing unmarked proposals are
+# still valid, while an explicit false can relax a previously required field.
+_REPORT_FIELD = {"anyOf": [
+    obj(required={"type": "boolean", "description": "Explicit nonblank requirement on an upload field."},
+        **_COLUMN),
+    obj(**_COLUMN),
+]}
 CONSULT = tool("consult_factory", "Consult relevant ATOMS departments once for a read-only design review.",
                departments=many(choice(DEPARTMENTS)), goal=STRING,
                pattern=choice([*CONTRACTS, "general"]), registers=many(STRING),
@@ -102,8 +114,7 @@ DRAFT = tool("propose_draft", "Offer a local draft for confirmation. Use 1-14 fi
              "Retain pending skills on revision unless requested otherwise. Describe only actual capabilities.",
              reply=STRING, lang=choice(["en", "vi"]), goal=STRING, title=STRING, layout=choice(["Table", "Board"]),
              fields={"type": "array", "minItems": 1, "maxItems": 14, "uniqueItems": True,
-                     "items": obj(name={"type": "string", "minLength": 1, "maxLength": 38},
-                                  type=choice(Column.model_json_schema()["properties"]["type"]["enum"]))},
+                     "items": _REPORT_FIELD},
              skills=many(choice(SKILLS)))
 POLICY = tool("plan_policy", "Clarify scope or propose an HTML policy brief. Use only workspace policy codes.",
               reply=STRING, lang=choice(["en", "vi"]), goal=STRING, codes=many(STRING),
@@ -219,6 +230,8 @@ Rejection stops the run for manual revision, approval resumes. Do not add unsoli
 No stored credentials, arbitrary calls, code, live publishing or schedules.
 * Manual register: operation source, then output unless processing requested. CSV is a separate button.
 * Upload: imageInput and/or textInput directly into one tableReport, optional hitl, output only.
+Mark a field required=true only for explicit nonblank requirements in the approved brief.
+Omit required for optional data. A requested column alone does not make a value mandatory.
 Selecting one of the accepted sources at Run is built in, as is raw text review. Use both
 imageInput and textInput into one tableReport when the user wants to choose. This is an either/or
 selector. It supports verbatim values, blank unknowns and a source excerpt per row. Table layout elsewhere doesn't need tableReport.
@@ -249,6 +262,7 @@ Board groups by status automatically. Table and Board always include manual Run,
 For file uploads, tableReport includes automatic text review before extraction, a short summary
 and linked evidence. "Show the table in Studio only" scopes delivery, not the built-in summary.
 Only flag this if the user explicitly prohibits a summary or evidence.
+Check explicit nonblank requirements against each field's required flag. Unmarked fields permit blanks.
 These built-ins do not need extra nodes. Judge functionality and explicit constraints only.
 Do not demand a particular title, label, phrasing, empty rule value, or extra fields as a fix.
 For Apify board, rows are already structured, with source, task and due markers included.
@@ -410,8 +424,12 @@ def intake(name, args, context):
         args["layout"] = "Table"
     spec = Definition(title=project_title(args["title"], args["lang"]), fields=args["fields"], layout=args["layout"],
                       formula="Sum", accent="blue", search=True, csv=True, summary=True)
+    required = {normalize(f["name"]) for f in context.get("pending", {}).get("fields", [])
+                if f.get("required") is True}
     for field in spec.fields:
         field.name = mask(field.name.strip())
+        if "required" not in field.model_fields_set and normalize(field.name) in required:
+            field.required = True
     keys = {normalize(f.name) for f in spec.fields}
     if (len(spec.title) > 64 or len(spec.fields) > 14 or len(keys) != len(spec.fields) or "" in keys
             or any(len(f.name) > 38 for f in spec.fields)

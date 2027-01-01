@@ -14,6 +14,20 @@ for(let i=0;i<count;i++)agent=advance(agent,i+1)
 const desk=desksFor([agent])[0]
 const state=initialRecord(desk)
 const graph=inputWorkflow(desk.session.skills!)
+it('keeps explicit nonblank declarations through the upload agent build',()=>{
+  const version=starter.versions[0]
+  const spec={...version.spec,fields:[
+    {name:'Code',type:'text' as const},
+    {name:'Units',type:'number' as const,required:true},
+    {name:'Region',type:'text' as const,required:false},
+  ]}
+  let created:Session={...agent,id:'mandatory-fields',versions:[{...version,spec,checkpoints:[]}]}
+  for(let i=0;i<count;i++)created=advance(created,i+1)
+  const revision=desksFor([created])[0].session.versions[0]
+  expect(revision.error).toBeFalsy()
+  expect(revision.checkpoints).toHaveLength(count)
+  expect(revision.spec.fields.map(field=>field.required)).toEqual([undefined,true,false])
+})
 it('accepts either input and never auto-runs placeholder data',()=>{
   expect(desk.version).toBe(1)
   expect(inputKinds(graph)).toEqual(['imageInput','textInput'])

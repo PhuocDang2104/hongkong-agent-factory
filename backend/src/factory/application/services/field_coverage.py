@@ -11,6 +11,11 @@ _DATE = re.compile(
     r"|[^\W\d_]{3,12}\s+\d{1,2},?\s+\d{4}|(?:mon|tues|wednes|thurs|fri|satur|sun)day"
     r"|today|tomorrow|yesterday|hôm nay|ngày mai)\b", re.I)
 _NUMBER = re.compile(r"(?<![\w-])[+-]?\d[\d.,]*(?!\w)")
+# Boundaries are more permissive than conversion: even a decimal/date in an
+# unsupported locale must not donate a parseable fragment to a comparison.
+_NUMERIC_TOKEN = re.compile(
+    r"(?:[+\-−＋－][ \t\u00a0\u202f]*)?(?:\d+|[.,]\d+)"
+    r"(?:[.,'’:/\-年月]\d+|[ \u00a0\u202f]\d{3}(?!\d))*(?:日|[Ee][+\-−]?\d+)?")
 _ABSENT = re.compile(r"(?:n/?a|null|unknown|unavailable|not (?:available|provided|specified|stated)"
                      r"|none|tbd|chưa (?:có|rõ)|không có|未定|不詳|未提供|[-–—])(?=$|[\s.,;。])", re.I)
 _MASK = re.compile(r"\[(?:secret|email|number|id|identity|hkid|masked)\]", re.I)
@@ -26,6 +31,12 @@ def _spec(spec, name):
     return entry
 
 
+def _interior(text):
+    """Character boundaries at which a slice would split a number or date."""
+    return {i for pattern in (_NUMERIC_TOKEN, _DATE) for m in pattern.finditer(text)
+            for i in range(m.start()+1, m.end())}
+
+
 def _locations(text, value):
     """Match a complete lexical unit, allowing only spacing changes."""
     parts = value.split()
@@ -37,7 +48,10 @@ def _locations(text, value):
         pattern = r"(?<![A-Za-z0-9])" + pattern
     if re.search(r"[A-Za-z0-9]$", value):
         pattern += r"(?![A-Za-z0-9])"
-    yield from re.finditer(pattern, text)
+    interior = _interior(text)
+    for match in re.finditer(pattern, text):
+        if match.start() not in interior and match.end() not in interior:
+            yield match
 
 
 def locate(text, value):
@@ -54,7 +68,13 @@ def _unassigned(record: Record, cells, columns):
     # Remove evidence already explained by a different field. This avoids
     # treating the year in an observed date as a missing monetary value.
     remaining = list(record.source)
-    for cell in sorted(filter(None, cells), key=len, reverse=True):
+    # A comma separates fields in CSV even when both neighbors are digits.
+    # Consume authoritative parser spans before checking unbound prose.
+    for start, end in record.spans.values():
+        if start >= 0:
+            remaining[start:end] = " " * (end - start)
+    unbound = (cell for j, cell in enumerate(cells) if cell and j not in record.bindings)
+    for cell in sorted(unbound, key=len, reverse=True):
         match = locate("".join(remaining), cell)
         if match:
             remaining[match.start():match.end()] = " " * len(match[0])
@@ -114,7 +134,10 @@ def _assess(record, name, column, value, residual, kind):
         if explicit:
             # If a label assigns another value, occurrence elsewhere in this
             # record cannot establish that it belongs to the requested field.
-            spans = [re.split(r"[;\n。]|[.,](?=\s|$)", text[m.end():], 1)[0] for m in explicit]
+            interior = _interior(text)
+            stops = [m.start() for m in re.finditer(r"[;\n。]|[.,](?=\s|$)", text)
+                     if m.start() not in interior]
+            spans = [text[m.end():next((s for s in stops if s >= m.end()), len(text))] for m in explicit]
             if not any(locate(s, value) for s in spans):
                 return "uncertain", "label_conflict", (explicit[0].end(), explicit[0].end())
             if len(set(spans)) > 1:
@@ -155,7 +178,7 @@ def assess_cells(records: list[Record], table: ReportTable, field_specs) -> list
                 status, reason = "uncertain", "required_missing"
             excerpt = ""
             if status == "uncertain":
-                start, end, excerpt = snippet(record, start)
+                start, end, excerpt = snippet(record, start, j)
             findings.append(CellFinding(
                 recordId=f"r{index}", column=j, status=status, reason=reason,
                 start=record.start + start, end=record.start + end, excerpt=excerpt,
@@ -163,10 +186,25 @@ def assess_cells(records: list[Record], table: ReportTable, field_specs) -> list
     return findings
 
 
-def snippet(record, position):
-    start = max(0, min(position - 60, len(record.source) - 180))
-    excerpt = record.source[start:start + 180]
-    return start, start + len(excerpt), excerpt
+def snippet(record, position, column):
+    # The same excerpt restricts both manual corrections and model suggestions.
+    # A binding can point into a group heading, before the current row.
+    if column in record.bindings:
+        start, end = record.spans[column]
+        text = record.bindings[column] if start < 0 else record.source[start:end]
+        offset = start
+        start = 0
+    else:
+        text, offset = record.source, 0
+        start = max(0, min(position - 60, len(text) - 180))
+    end = min(len(text), start + 180)
+    if start or end < len(text):
+        interior = _interior(text)
+        while start < end and start in interior:
+            start += 1
+        while end > start and end in interior:
+            end -= 1
+    return start + offset, end + offset, text[start:end]
 
 
 def assess_source(source: str, table: ReportTable, field_specs) -> list[CellFinding]:

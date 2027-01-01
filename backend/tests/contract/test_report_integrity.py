@@ -226,3 +226,33 @@ def test_recheck_does_not_silently_fill_from_another_record(monkeypatch):
             "field_specs": [{"name": "Lot"}, {"name": "Method"}]}
     table = workflow_assistant.WorkflowAdvisor().report(view)
     assert table.rows[0].cells == ["T-52", ""]
+
+
+@pytest.mark.parametrize(("literal", "fragment"), [
+    ("-12.50", "12"), ("+12.50", "12.50"), ("−12.50", "12.50"), ("-12.50", "-12"),
+    ("1,275", "275"), ("1.234,50", "1.234"), ("12\u202f345.67", "345.67"),
+    ("2040-09-03", "09"), ("08/09/2040", "2040"), ("2040年9月3日", "9"),
+    ("3 September 2040", "2040"), ("September 3, 2040", "3"),
+])
+def test_source_copies_require_complete_numeric_and_date_tokens(literal, fragment):
+    from factory.application.services.field_coverage import assess_source
+    text = f"Measurement: {literal}."
+    view = {"columns": ["Measurement"], "source": text}
+
+    def read(value):
+        return extract_report(view, "test", lambda _: reply([{"cells": [value], "evidence": text}]))
+
+    intact = read(literal)
+    assert intact.rows[0].cells == [literal]
+    assert assess_source(text, intact, [{"name": "Measurement"}])[0].status == "observed"
+    with pytest.raises(ReportMismatch, match="copy_exact_value"):
+        read(fragment)
+
+
+def test_adjacent_bound_numbers_are_not_grouped_into_an_unassigned_value():
+    from factory.application.services.field_coverage import assess_source
+    source = "Serial,Count,Distance\nH-29,1000,325\nH-34,850,15"
+    view = {"columns": ["Serial", "Count", "Distance", "Remark"], "source": source}
+    table = extract_report(view, "test", lambda _: reply({"r1": [""]*4, "r2": [""]*4}))
+    findings = assess_source(source, table, [{"name": c} for c in table.columns])
+    assert [x.status for x in findings][3::4] == ["missing", "missing"]
