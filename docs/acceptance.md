@@ -1,5 +1,9 @@
 # Nghiệm thu ATOMS
 
+## Pip · Giới hạn dùng chung trên production · 01/01/2027
+
+Đã kiểm tra trên phuoc-web-vm với cấu hình Compose công khai. Trong container QA không có mạng, 12 phiên dùng chung 600 lượt, lượt 601 nhận `HourlyLimit` và thời gian chờ 3.600 giây. Không dùng API model cho phép thử giới hạn. Kiểm tra cửa sổ trượt, khóa từng phiên, tối đa ba yêu cầu đồng thời và cấu hình không hợp lệ. `scripts/vnpt-gcp recorder-api` đạt Ruff, 374 bài kiểm thử và các kiểm tra nguồn REST, Sheets, Excel cùng đồ thị mẫu.
+
 ## Hong Kong · Tám ca P0 trên 8104 · 01/01/2027
 
 Nhánh `codex/hk-p0-reliability` từ `5955ae8`. Kiểm tra ảnh triển khai `2f0a81bb2a26253c` bằng Chromium, API và Langfuse trên các phiên QA tách biệt. Chỉ sử dụng dữ liệu tổng hợp. Không gửi thư. Bản production và cơ sở dữ liệu của 8104 giữ nguyên trong các lần chuyển phiên bản test.

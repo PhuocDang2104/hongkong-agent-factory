@@ -87,7 +87,11 @@ def validated(catalog: dict, suggestion: Suggestion, refs: dict, findings: dict,
 
 class Learning:
     """One process on the test stack. Never hold the workspace lock during any network I/O."""
-    def __init__(self, graph: Catalog, teacher: Teacher, voice: Voice, workshop: Workshop):
+    def __init__(self, graph: Catalog, teacher: Teacher, voice: Voice, workshop: Workshop,
+                 *, hourly_limit: int = 120):
+        if not 1 <= hourly_limit <= 3600:
+            raise ValueError("PA hourly limit must be between 1 and 3600")
+        self.hourly_limit = hourly_limit
         self.graph = graph
         self.teacher = teacher
         self.voice = voice
@@ -114,7 +118,7 @@ class Learning:
             now = monotonic()
             while self.spent and self.spent[0] < now - 3600:
                 self.spent.popleft()
-            if len(self.spent) >= 120:
+            if len(self.spent) >= self.hourly_limit:
                 raise HourlyLimit(int(self.spent[0] + 3600 - now) + 1)
             if session in self.inflight:
                 raise SessionBusy

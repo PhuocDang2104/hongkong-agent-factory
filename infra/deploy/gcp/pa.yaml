@@ -50,6 +50,7 @@ services:
       pa_graph: {condition: service_healthy}
     environment:
       PA_PUBLIC: "1"
+      ATOMS_PA_HOURLY_LIMIT: "${ATOMS_PA_HOURLY_LIMIT:-600}"
       OPENROUTER_API_KEY_FILE: /run/secrets/openrouter
       SCNETAI_API_KEY_FILE: /run/secrets/scnetai
       DEEPSEEK_API_KEY_FILE: /run/secrets/deepseek

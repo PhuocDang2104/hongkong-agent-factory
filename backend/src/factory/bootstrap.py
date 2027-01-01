@@ -157,7 +157,10 @@ def teaching_service():
     from .adapters.training_graph import GraphCatalog
     from .application.services.teaching import Learning
     from .sovereign.teaching import SheetWorkshop
-    return Learning(GraphCatalog(), StudioTeacher(), VoiceAdapter(), SheetWorkshop())
+    return Learning(
+        GraphCatalog(), StudioTeacher(), VoiceAdapter(), SheetWorkshop(),
+        hourly_limit=int(os.getenv("ATOMS_PA_HOURLY_LIMIT", "120")),
+    )
 
 
 def saved_agents(learning):
