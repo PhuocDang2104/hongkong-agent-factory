@@ -8,6 +8,9 @@ from threading import Lock
 from time import monotonic
 from uuid import uuid4
 
+from factory.application.ports.planning_errors import (
+    Busy as Busy, CapacityBusy, HourlyLimit, SessionBusy, Unavailable as Unavailable,
+)
 from factory.application.ports.teaching import (
     Audio, Catalog, Demo, Findings, Revision, Speech, Suggestion, Teacher, Voice, Workshop,
 )
@@ -15,39 +18,6 @@ from factory.domain.sheets import Program, compile_sheet, ensure, execute
 from factory.domain.training_graph import planner_context
 from factory.sovereign.knowledge_store import SECRET, mask
 from factory.sovereign.recorder import Conflict
-
-
-class Busy(Exception):
-    def __init__(self, retry_after: int = 5):
-        super().__init__()
-        self.retry_after = retry_after
-
-
-# Telemetry exports only the exception class. Preserve the public 429 contract.
-class SessionBusy(Busy):
-    pass
-
-
-class CapacityBusy(Busy):
-    pass
-
-
-class HourlyLimit(Busy):
-    pass
-
-
-class Unavailable(Exception):
-    pass
-
-
-class PlanningTimeout(Unavailable):
-    def __init__(self):
-        super().__init__("PLANNING_TIMEOUT")
-
-
-class InvalidModelOutput(Unavailable):
-    def __init__(self):
-        super().__init__("INVALID_MODEL_OUTPUT")
 
 
 @dataclass

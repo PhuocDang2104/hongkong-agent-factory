@@ -6,7 +6,7 @@ import httpx
 
 from factory.domain.projects import PIP_OUTPUT_TOKENS, PIP_REPLY_CHARS
 from .model_api import ModelConfigurationError, send
-from factory.application.services.teaching import CapacityBusy, InvalidModelOutput, PlanningTimeout
+from factory.application.ports.planning_errors import CapacityBusy, InvalidModelOutput, PlanningTimeout
 from factory.application.services.factory_context import effort
 from factory.application.telemetry import tool_call
 from factory.sovereign.model_config import ROUTES

@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Hong Kong · Tách phụ thuộc và bảo vệ lượt đọc khi thay bản · 01/01/2027
+
+Khi phát hành `df415c3`, khởi tạo Studio trong API công khai kéo theo thư viện lưu trữ chỉ có ở Recorder. Hệ thống đã tự quay về bản trước. Trong cửa sổ đo mỗi giây, 313 lượt mở trang đăng nhập đều trả 200, có lượt chờ gần 38 giây. API văn phòng trả 286 mã 200, 17 mã 502 và 10 mã 504. Trong lúc backend cũ dừng, Nginx cũ còn tiếp nhận yêu cầu.
+
+Đã tách ngoại lệ dùng chung và thêm kiểm tra khởi tạo các thành phần Studio từ chính image runtime không có mạng. Tái hiện lỗi ở image cũ và xác nhận khởi tạo thành công trên bản sửa. Hai lần diễn tập độc lập qua Caddy sau đó đều phục vụ đủ 8 lượt mở trang và 8 lượt đọc API qua hai socket. Tiến trình API tạm thời chỉ có quyền đọc, không nhận thông tin xác thực từ trình duyệt. Hai ca Chromium bổ sung với phản hồi 409 giả lập đều đạt khi sửa nội dung và bấm đúp.
+
 ## Hong Kong · Khôi phục khi Pip gặp lỗi và chuyển phiên bản · 01/01/2027
 
 Ứng viên từ `eb87087` đã qua Ruff, 298 bài Recorder, 10 bài về giao tiếp và lựa chọn model, ESLint, TypeScript, 469 bài Vitest và bản dựng web trên máy chủ dự án. Hai ca Chromium dùng phản hồi giả lập xác nhận người dùng giữ được yêu cầu sau lỗi 503 và cần kiểm tra lại, xác nhận lại sau lỗi 409. Ca 409 thử cả màn hình 390 px và xác nhận đúng một lần tạo thành công sau khi tải lại. Kiểm thử đơn vị kiểm tra gộp đề xuất trùng và thời gian chờ sau 429.

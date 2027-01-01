@@ -12,7 +12,7 @@ from factory.domain.links import hide
 
 from factory.application.services.factory_context import effort, protect, retrieve
 from factory.application.services.studio_dag import compile_plan, library_index
-from factory.application.services.teaching import PlanningTimeout, Unavailable
+from factory.application.ports.planning_errors import PlanningTimeout, Unavailable
 
 # A repair must leave time for a separate critic. Never accept a late, unreviewed repair.
 REVIEW_RESERVE_SECONDS = 8
