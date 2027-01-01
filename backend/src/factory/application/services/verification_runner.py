@@ -180,22 +180,58 @@ def report_probe(fields):
     return buf.getvalue().strip(), rows
 
 
-def verify_report(report, evaluate, plan, graph, language, requirements, remaining):
+@dataclass(frozen=True)
+class OCRProbe:
+    text: str
+    rows: tuple[tuple[str, str], ...]
+    evidence: str
+
+
+def _report_lines(report, fields, source, expected, language):
     from .field_coverage import assess_source
-    fields = plan["spec"]["fields"]
+
     columns = [f["name"] for f in fields]
-    if (not report or not any(n["data"]["skill"] == "textInput" for n in graph["nodes"]) or
-            not set(requirements["outputs"]) <= set(columns)):
-        return False
-    source, expected = report_probe(fields)
     table = report(dict(columns=columns, field_specs=fields, purpose="Copy the synthetic records without alteration.",
                         language=language, source=source))
     if table is None or table.columns != columns:
-        return False
+        return None
     findings = assess_source(source, table, fields)
     actual = [r.cells for r in table.rows]
-    if not verify_source(fields, expected, actual, sum(f.status == "uncertain" for f in findings)):
-        return False
-    lines = [" · ".join(f"{k}: {v}" for k, v in zip(columns, row, strict=True)) for row in actual]
-    return evaluate(graph, [lines], remaining()) == [
-        {"rows": lines, "reviews": [lines] * requirements["approvals"]}]
+    if not verify_source(fields, expected, actual, sum(f.status != "observed" for f in findings)):
+        return None
+    return [" · ".join(f"{k}: {v}" for k, v in zip(columns, row, strict=True)) for row in actual]
+
+
+def verify_report(report, evaluate, plan, graph, language, requirements, remaining, ocr_probe=None):
+    """Check typed extraction independently of a clean, release-scoped PNG and its OCR rows."""
+    kinds = {n["data"]["skill"] for n in graph["nodes"]}
+    image = "imageInput" in kinds
+    checks = (("browser_png_ocr", "ocr_source_cells") if image else ()) + ("typed_source_cells", "report_graph")
+    evidence = []
+    try:
+        fields = plan["spec"]["fields"]
+        if (not report or not (image or "textInput" in kinds) or "tableReport" not in kinds or
+                not set(requirements["outputs"]) <= {f["name"] for f in fields}):
+            return VerificationReport(checks, missing=checks)
+        probes = []
+        if image:
+            proof = ocr_probe() if ocr_probe else None
+            if not isinstance(proof, OCRProbe) or not proof.evidence:
+                return VerificationReport(checks, missing=checks)
+            evidence.append(proof.evidence)
+            probes.append(([dict(name="Color", type="text"), dict(name="Count", type="number")],
+                           proof.text, [list(row) for row in proof.rows]))
+        probes.append((fields, *report_probe(fields)))
+        batches = []
+        for spec, source, expected in probes:
+            if remaining() <= 0 or not (lines := _report_lines(report, spec, source, expected, language)):
+                break
+            batches.append(lines)
+            evidence.append(digest([source, lines]))
+        if len(batches) == len(probes) and remaining() > 0:
+            observed = evaluate(graph, batches, remaining())
+            if observed == [{"rows": rows, "reviews": [rows] * requirements["approvals"]} for rows in batches]:
+                evidence.append(digest([graph, observed]))
+    except (ValueError, KeyError, TypeError):
+        pass
+    return VerificationReport(checks, missing=checks[len(evidence):], evidence=digest(evidence) if evidence else "")
