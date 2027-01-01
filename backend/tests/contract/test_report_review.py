@@ -99,6 +99,16 @@ def test_pending_cannot_replace_approved_rules_or_bypass_the_result():
         authorize_receipt(state, revised.desk, receipt(status="REVIEW"), pending, revised)
 
 
+def test_pending_review_survives_layout_changes_only():
+    state, draft = sample()
+    graph = state["flow:district"]
+    graph["nodes"][1]["position"] = {"x": -5., "y": 420.}
+    assert draft.matches(state) and not draft.result().review.canApprove
+    assert graph["nodes"][1]["position"]["y"] == 420.
+    graph["nodes"][1]["data"]["reportRules"][0]["value"] = "Lower"
+    assert not draft.matches(state)
+
+
 def test_two_tabs_cannot_overwrite_and_a_replacement_needs_same_record_evidence():
     state, draft = sample(gate=False)
     for value in ("Lower", "invented", "[email]", "email", "D-1", "Upp"):

@@ -180,6 +180,18 @@ def evidence_records(source, table):
     if records:
         return records
     if len(table.rows) == 1:
+        lines = [s.strip() for s in source.splitlines() if s.strip()]
+        # A single answer is not evidence that several independent lines
+        # describe one entity. Allow a wrapped note with one labelled key,
+        # or a single form with distinct labelled fields.
+        if len(lines) > 1:
+            labels = [_label(m[1]) for line in lines if (m := _LABEL.match(line))]
+            form = len(labels) == len(lines) == len(set(labels))
+            anchored = (_LABEL.match(lines[0]) and _CODE.search(lines[0])
+                        and len(_CODE.findall(source)) == 1 and len(labels) == len(set(labels))
+                        and not any(_BULLET.match(line) for line in lines[1:]))
+            if not form and not anchored:
+                raise ValueError("Unverified source boundaries")
         return [Record(source)]
     # Free text has no indexed keys. Require non-overlapping, in-order quotes
     # from distinct lines/paragraphs. Never ground all rows on a single blob.

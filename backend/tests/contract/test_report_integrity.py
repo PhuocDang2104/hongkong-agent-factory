@@ -120,6 +120,45 @@ def test_unstructured_notes_preserve_context_and_reject_empty_raw_report():
         validate(reply([]))
 
 
+@pytest.mark.parametrize("district", ["East", "West"])
+def test_unindexed_people_cannot_be_merged_or_silently_omitted(district):
+    source = "Mira lives in West.\nNoor lives in East."
+    view = {"columns": ["Resident", "District"], "source": source}
+    with pytest.raises(ReportMismatch):
+        extract_report(view, "test", lambda _: reply([{"cells": ["Mira", district], "evidence": "Mira"}]))
+    rows = [{"cells": [name, area], "evidence": name} for name, area in (("Mira", "West"), ("Noor", "East"))]
+    table = extract_report(view, "test", lambda _: reply(rows))
+    assert [r.cells for r in table.rows] == [["Mira", "West"], ["Noor", "East"]]
+
+
+@pytest.mark.parametrize("description", [
+    "Amount: not provided; Balance: 150", "Amount: unknown Balance: 150", "No Amount; Balance: 150",
+    "Amount: 220 Balance: 150", "Amount: 220; Balance: 150",
+])
+def test_prose_values_must_be_supported_inside_their_own_label(description):
+    from factory.application.services.field_coverage import assess_source
+    source = "Ref: Q-1; " + description
+    view = {"columns": ["Ref", "Amount", "Balance"], "source": source}
+    rows = [{"cells": ["Q-1", "150", "150"], "evidence": "Q-1"}]
+    table = extract_report(view, "test", lambda _: reply(rows))
+    fields = [{"name": c} for c in table.columns]
+    findings = assess_source(source, table, fields)
+    assert [f.status for f in findings] == ["observed", "uncertain", "observed"]
+    assert "150" not in findings[1].excerpt
+    table.rows[0].cells[1] = "220" if "220" in source else ""
+    correct = assess_source(source, table, fields)[1]
+    assert correct.status == ("observed" if "220" in source else "missing")
+
+
+def test_repeated_literal_uses_the_correct_label_offsets():
+    from factory.application.services.field_coverage import assess_source
+    source = "Amount: 150; Balance: 150"
+    view = {"columns": ["Amount", "Balance"], "source": source}
+    table = extract_report(view, "test", lambda _: reply([{"cells": ["150", "150"], "evidence": source}]))
+    first, second = assess_source(source, table, [{"name": c} for c in table.columns])
+    assert first.start == source.index("150") and second.start == source.rindex("150")
+
+
 @pytest.mark.parametrize("source", [
     "Code,State\nabc,open\nxyz,closed,extra",
     "Code,State\n" + "\n".join(f"K{i},open" for i in range(21)),
