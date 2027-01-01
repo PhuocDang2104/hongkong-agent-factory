@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Langfuse cho lượt chạy agent · Production · 01/01/2027
+
+Đã gộp `codex/agent-runtime-traces` vào `main` bằng fast-forward tới `8a74eee`. [GitHub Actions](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/53125438513) và `atoms-main` trên phuoc-web-vm xác nhận phát hành thành công. Cây ứng dụng đang phục vụ là `02066a3679256884a1ce9482f900f218cb80d74e`, bản quay lui là `671ead8039c35927bcec0c7bf20cad6a28d72f3f`. Cấu hình riêng của Recorder bổ sung địa chỉ xem trace của project hiện có, giữ nguyên bộ nhận, khóa và chế độ ghi chi tiết. Sáu dịch vụ ở mỗi stack production và 8104 đều khỏe.
+
+Chromium mở lại agent Invoice Variance trong phiên khách với dữ liệu tổng hợp trên tên miền public. Một lần chạy trả về PO-008, HD-008 và chênh lệch +80.000 VND. Canvas, bảng kết quả và lịch sử sau tải lại trỏ cùng trace. Biên nhận cũ chưa có liên kết vẫn đọc được. API Langfuse xác nhận môi trường `production`, phiên bản đúng cây phát hành, đủ input/output của 6 bước và kết quả cuối khớp giao diện. Bằng chứng trên VM nằm trong `evidence/02066a3679256884a1ce9482f900f218cb80d74e/prod-run-links.XsmCiRIy`.
+
 ## Langfuse cho lượt chạy agent · 8104 · 01/01/2027
 
 Nhánh `codex/agent-runtime-traces` tách từ `main` tại `741ca35`. Bản thử SSH `77aac6845789bf5f` dùng cấu hình web public trên phuoc-web-vm và ghi vào môi trường `test-8104`. Cả sáu dịch vụ đều khỏe. Đối chiếu các mốc phát hành cùng ID container trước và sau khi triển khai cho thấy production, hai proxy Langfuse và PostgreSQL của stack test giữ nguyên. Xem [cách cấu hình và đọc trace](runbooks/langfuse-preview.md#theo-dõi-lượt-chạy-từ-studio).
