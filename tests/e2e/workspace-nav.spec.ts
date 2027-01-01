@@ -162,7 +162,7 @@ test('the personal chat launcher preserves history without changing the Query se
   expect(await saved(page, buildKey)).toContain('test inventory tool')
 })
 
-test('Archive opens the factory, lists workers and activity and keeps the selected build', async ({ page }) => {
+test('Archive opens run history, lists workers and activity and keeps the selected build', async ({ page }) => {
   const rail = page.locator('.rail')
   await expect(rail.locator('button')).toHaveCount(5)
   await expect(rail.locator('[aria-label="Archive"] + button')).toHaveAccessibleName('Settings')
@@ -177,7 +177,8 @@ test('Archive opens the factory, lists workers and activity and keeps the select
   await expect(rail.locator('[aria-label="Workers"],[aria-label="Activity"]')).toHaveCount(0)
   await button(page, 'Archive').click()
   await expect(page).toHaveURL(/view=archive/)
-  await expect(button(page,'Agentic Factory')).toHaveAttribute('aria-pressed','true')
+  await expect(button(page,process.env.ATOMS_PRIVATE ? 'Agentic Factory' : 'Activity')).toHaveAttribute('aria-pressed','true')
+  if (!process.env.ATOMS_PRIVATE) await expect(page.locator('.run-history')).toBeVisible()
   await button(page,'Workers').click()
   const session = page.getByLabel('Build session', { exact: true })
   await session.selectOption('industry-radar')

@@ -18,7 +18,9 @@ from factory.sovereign.recorder import Conflict
 
 
 class Busy(Exception):
-    pass
+    def __init__(self, retry_after: int = 5):
+        super().__init__()
+        self.retry_after = retry_after
 
 
 class Unavailable(Exception):
@@ -119,7 +121,9 @@ class Learning:
             now = monotonic()
             while self.spent and self.spent[0] < now - 3600:
                 self.spent.popleft()
-            if session in self.inflight or len(self.inflight) >= 3 or len(self.spent) >= 120:
+            if len(self.spent) >= 120:
+                raise Busy(int(self.spent[0] + 3600 - now) + 1)
+            if session in self.inflight or len(self.inflight) >= 3:
                 raise Busy
             self.spent.append(now)
             self.inflight.add(session)

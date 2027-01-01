@@ -5,6 +5,7 @@ import { plainClick } from './demoTab'
 import { useLanguage } from '../language'
 import { SharedAssistant } from '../SharedAssistant'
 import type { PipRequest } from './queryProject'
+import type { PromptDrafts } from './promptDrafts'
 import { Suggestions, type SuggestionProps } from './Suggestions'
 import { Pip } from '../recorder/workspace/Pip'
 import invoice from './invoice-demo.svg'
@@ -187,15 +188,15 @@ function Shortcuts({ openRecorder }: Actions) {
   </>
 }
 
-export function StudioAssistant({ dark, suggestions, feed, openPrompt, createAgent, ...actions }:
-  Actions & { dark: boolean; suggestions: boolean; feed: SuggestionProps; openPrompt: () => void; createAgent:(project:PipRequest)=>void }) {
+export function StudioAssistant({ drafts, dark, suggestions, feed, openPrompt, createAgent, ...actions }:
+  Actions & { drafts: PromptDrafts; dark: boolean; suggestions: boolean; feed: SuggestionProps; openPrompt: () => void; createAgent:(project:PipRequest)=>void }) {
   const { t } = useLanguage()
   return <section className="pa-shell" data-tab="home" data-theme={dark ? 'dark' : 'light'}
     aria-label={t('Trợ lý', 'Assistant')}>
     <div className="pa-desk">
       <SharedAssistant view={{page:'assistant', section:t('Trang trợ lý', 'Assistant home')}}
         context={t('Trợ lý', 'Assistant')} adopt={() => actions.openRecorder('proposal')}
-        hub={{createAgent, pip:mode => <Welcome mode={mode}/>, shortcuts:<Shortcuts {...actions}/>, tools:null, recent:null,
+        hub={{drafts, createAgent, pip:mode => <Welcome mode={mode}/>, shortcuts:<Shortcuts {...actions}/>, tools:null, recent:null,
           suggestions: suggestions ? (compose, busy) =>
             <Suggestions {...feed} busy={busy}
               automate={prompt => { if (compose(prompt)) openPrompt() }} /> : undefined}}/>

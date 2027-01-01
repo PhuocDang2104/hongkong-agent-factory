@@ -43,6 +43,7 @@ import { CanvasAssistant } from './SharedAssistant'
 import { paQueryEnabled, privateWorkspace, recorderEnabled, recorderWorkspaceEnabled } from './deployment'
 import { home } from './assistant/agents'
 import { StudioAssistant } from './assistant/StudioAssistant'
+import { usePromptDrafts } from './assistant/promptDrafts'
 import { stageStarter, type PipRequest } from './assistant/queryProject'
 import { flushSync } from 'react-dom'
 import './assistant/pipProject.css'
@@ -227,11 +228,13 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     history.replaceState(history.state, '', url)
   }, [arrival])
   const [view, change] = useState<View>(entry === 'agents' ? 'library' : entry === 'archive' ? 'floor' : 'building')
-  const [archiveView, setArchive] = useState<ArchiveView>('Factory')
+  const defaultArchive = privateWorkspace ? 'Factory' : 'Activity'
+  const [archiveView, setArchive] = useState<ArchiveView>(params.get('mode') === '3d' ? 'Factory' : defaultArchive)
   const [listView, setList] = useState<ListView>('Canvas')
   const [fromDesks, returnToDesks] = useState(false)
   const [lobby, setLobby] = useState(entry === 'lobby')
   const [pipVisit, newPipVisit] = useState(0)
+  const pipDrafts = usePromptDrafts()
   const [page, navigate] = useState<Page | 'Assistant' | 'Recorder'>(
     recorderEnabled && entry === 'recorder' ? 'Recorder'
       : paQueryEnabled && (entry === 'pa' || entry === 'assistant') ? 'Assistant'
@@ -257,7 +260,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     openAssistant(true)
   }
   const [flat, setFlat] = useState(entry === 'agents' ? params.get('mode') === '2d'
-    : page !== 'Archive' && (entry === 'canvas' || page !== 'Office'))
+    : page === 'Archive' ? archiveView !== 'Factory' : entry === 'canvas' || page !== 'Office')
   const sceneVisible = !flat && (page === 'Office' || page === 'Agents' || page === 'Archive')
   const visibleGraph = useRef<WorkflowDraft | undefined>(undefined)
   const work = useWorkshop(data, now, entry === 'canvas', visibleGraph)
@@ -414,6 +417,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     else url.searchParams.delete('starter')
     if (option === 'proposal') url.searchParams.set('tool', 'proposal')
     if (next === 'agents') url.searchParams.set('mode', three ? '3d' : '2d')
+    else if (next === 'archive' && three) url.searchParams.set('mode', '3d')
     else if (next === 'pa' && option === 'suggestions') url.searchParams.set('mode', 'suggestions')
     else url.searchParams.delete('mode')
     // The guide follows its own in-page transitions, including an asynchronous visit to Pip.
@@ -424,7 +428,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     navigate(next === 'library' ? 'Agents' : next === 'floor' ? 'Archive' : 'Office')
     if (next === 'floor') setArchive('Factory')
     setFlat(false)
-    route(next === 'floor' ? 'archive' : next === 'library' ? 'agents' : 'building', next === 'library', option)
+    route(next === 'floor' ? 'archive' : next === 'library' ? 'agents' : 'building', next !== 'building', option)
     show('')
     change(next)
     if (!option && sceneVisible && view === next) engine.current?.fit()
@@ -514,7 +518,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
       setList('Canvas')
       return overview('library', next === 'Home' ? 'arrival' : undefined)
     }
-    if (next === 'Archive') return archive('Factory')
+    if (next === 'Archive') return archive(defaultArchive)
     if (next === 'Office') return overview('building')
     if (next === 'Skills/Tools') { filterSkills(''); route('skills') }
     if (next === 'Settings') route('settings')
@@ -952,7 +956,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
             </Suspense>
           )}
           {page === 'Assistant' ? (
-            <StudioAssistant key={pipVisit} dark={evening} openRecorder={openRecorder} createAgent={createFromPip}
+            <StudioAssistant key={pipVisit} drafts={pipDrafts} dark={evening} openRecorder={openRecorder} createAgent={createFromPip}
               suggestions={suggestions} feed={inbox.feed}
               openPrompt={() => switchAssistant(false)} />
           ) : page === 'Recorder' ? (

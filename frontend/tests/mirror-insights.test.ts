@@ -17,6 +17,20 @@ describe('Proactive Assistant messages', () => {
     expect(canAutomate({ ...item, action: 'wait' })).toBe(false)
     expect(canAutomate({ ...item, prompt: '   ' })).toBe(false)
   })
+  it('offers a separate one-pass example only with text reports and preserves both originals', async () => {
+    for (const vi of [true, false]) {
+      const { analysis, report } = sampleReview(vi, true)
+      const [manual, ...originals] = analysis.suggestions
+      expect(originals).toEqual(sampleReview(vi).analysis.suggestions)
+      expect(manual.evidence).toEqual(['S1'])
+      expect(manual.prompt.length).toBeLessThan(messageLimit)
+      expect(manual.prompt).toContain(manual.reason)
+      expect(manual.prompt).toContain(vi ? 'Tôi tự cập nhật bảng tính gốc' : 'I update the original spreadsheet myself')
+      expect(manual.prompt).not.toMatch(/Zalo|Excel|https?:|monitor|theo dõi/i)
+      expect(await withContext(manual, report, vi)).toBe(manual.prompt)
+      expect(manual.open).toBeUndefined()
+    }
+  })
   // Acceptance contract from 4eb70c5. Keep separate from executable alternatives.
   it('provides a spoken example per suggestion and drafts only for supported transfers', () => {
     for (const vi of [true, false]) {

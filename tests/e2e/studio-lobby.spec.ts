@@ -35,6 +35,7 @@ test('the lobby holds the entrance, Home opens Agents and Escape returns to the 
   await shot(page, 'ai-tower')
   await expect(page.getByRole('button', { name: 'Lobby', exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Archive', exact:true }).click()
+  await page.getByRole('button', { name: 'Agentic Factory', exact: true }).click()
   await expect(scene).toHaveAttribute('data-view', 'floor', { timeout: 35000 })
   await settle()
   await page.locator('[data-anchor="product"]').click()

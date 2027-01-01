@@ -123,7 +123,7 @@ test('layout keyboard, cross-surface memory and isolated role',async({page:p})=>
   await p.route('https://accounts.google.com/gsi/client',r=>r.abort())
   await p.goto('/login?role=atm&lang=en')
   await p.getByLabel('Username',{exact:true}).fill('linh.nn@acb.example')
-  await tap(p,'Sign in')
+  await tap(p,'Try the demo')
   await p.waitForURL(/view=agents/,{timeout:20000})
   await p.goto('/?view=pa&lang=en')
   await ask(p,'Start fresh')

@@ -13,6 +13,7 @@ from factory.domain.links import hide
 from factory.domain.projects import BRIEF_LIMIT, PIP_EXCHANGES, PIP_REPLY_CHARS, TableApproval, TableRun
 from factory.domain.workflow import digest
 from factory.sovereign.recorder import Conflict
+from .reviewed_examples import reviewed_example
 from .skill_registry import registry
 from .factory_context import protect
 from .workflow_assistant import CanvasOutline, Question, context, mask_brief
@@ -149,24 +150,32 @@ class PipProjects:
             if (not body.device.protocol and not body.recipes
                     and digest([body.language, body.brief, body.description]) in MONITORING_EXAMPLES):
                 return refusal("continuous")
-            screen = self.assessments.audit(self.learning, {
-                "phase": "mirror", "prompt": hide(identity[0]), "description": protect(body.description),
-                "input_reports": body.input_reports,
-            })
-            if "restricted" in (screen.intent, screen.interaction):
-                return refusal("unsafe")
-            if screen.intent != "request":
-                return refusal("mismatch")
-            # A recurring goal can be discussed but cannot be authorized by the one-run planner.
-            # Keep its trigger intact, even when a connected browser could perform one pass.
-            if screen.continuous:
-                return refusal("continuous")
-            if screen.interaction == "observe":
-                return refusal("teach")
-            effect = "" if screen.interaction == "none" else screen.interaction
-            if effect and effect != "connector" and body.device.protocol != 2:
-                return refusal("extension")
-            result = self._start(session, identity, body.recipes, None, body.device, check_only=True, effect=effect)
+            template = reviewed_example(body)
+            if template is not None:
+                # Exact, source-reviewed examples still compile and preflight on this
+                # session's catalog. A failed check cannot create or pin a project.
+                result = self._start(session, identity, body.recipes, template, body.device, check_only=True)
+                if not result.get("checked_plan"):
+                    return refusal("unverified")
+            else:
+                screen = self.assessments.audit(self.learning, {
+                    "phase": "mirror", "prompt": hide(identity[0]), "description": protect(body.description),
+                    "input_reports": body.input_reports,
+                })
+                if "restricted" in (screen.intent, screen.interaction):
+                    return refusal("unsafe")
+                if screen.intent != "request":
+                    return refusal("mismatch")
+                # A recurring goal can be discussed but cannot be authorized by the one-run planner.
+                # Keep its trigger intact, even when a connected browser could perform one pass.
+                if screen.continuous:
+                    return refusal("continuous")
+                if screen.interaction == "observe":
+                    return refusal("teach")
+                effect = "" if screen.interaction == "none" else screen.interaction
+                if effect and effect != "connector" and body.device.protocol != 2:
+                    return refusal("extension")
+                result = self._start(session, identity, body.recipes, None, body.device, check_only=True, effect=effect)
             # Bind an unchanged starter to the reviewed design. This is not an approval.
             # Edits, files, another user or changed devices always require a fresh plan.
             plan = result.get("checked_plan")

@@ -31,6 +31,7 @@ test('review the cutaway, main tower and streets', async ({ page }) => {
   const go = (name: string) =>
     page.getByRole('button', { name, exact: true }).first().click({ timeout: 25000 })
   await go('Archive')
+  await page.getByRole('button', { name: 'Agentic Factory', exact: true }).click()
   await shot('floor')
   await expect(canvas).toHaveAttribute('data-structure', 'section')
   await page.keyboard.press('Escape')
@@ -40,6 +41,7 @@ test('review the cutaway, main tower and streets', async ({ page }) => {
   await expect(canvas).toHaveAttribute('data-elevation', '159', { timeout: 35000 })
   await shot('height')
   await go('Archive')
+  await page.getByRole('button', { name: 'Agentic Factory', exact: true }).click()
   await page.locator('.tag[data-anchor="engineering"]').click()
   await page.locator('.tag[data-anchor="mia"]').click()
   await shot('mia')

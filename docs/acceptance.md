@@ -1,5 +1,13 @@
 # Nghiệm thu ATOMS
 
+## Hong Kong · Kiểm tra lại HK-01 đến HK-06 · 01/01/2027
+
+Từ bản `26e5da6`, tách kết quả đối soát khỏi xác minh, gửi lại yêu cầu mới khi bấm Check again và giữ kết quả khi dịch vụ gián đoạn. Hai mẫu một lượt dùng kế hoạch đã duyệt trong mã cho đúng nội dung và ngữ cảnh, vẫn biên dịch và thử trong sandbox ở lần kiểm tra. Chỉ bước gửi đã được người dùng chọn mới sang khâu đánh giá yêu cầu. Mẫu theo dõi nền giữ nguyên cảnh báo.
+
+Nháp giữ theo tài khoản và cuộc trò chuyện trong bộ nhớ của màn hình Studio. Không ghi nội dung nháp vào bộ nhớ trình duyệt và không tự gửi. Đổi sang yêu cầu mới cần xác nhận khi có thể mất nội dung. Đăng xuất hoặc tải lại trang sẽ xóa nháp. Nút đăng nhập đổi theo hai ô thông tin. Archive công khai mở Activity, còn chế độ 3D có liên kết riêng.
+
+Đã kiểm tra bản ứng viên trên máy chủ dự án. Ruff và 180 bài Python trong bốn tệp kiểm tra Recorder, ESLint, 464 bài Vitest, TypeScript và bản dựng web atomix đều đạt. 11/11 ca Chromium đạt với tài nguyên web của bản ứng viên trong trình duyệt và phiên QA riêng, gồm màn hình 320, 390, 1366 và 1440 px. Bộ thử mô phỏng phản hồi xác minh, chat và giới hạn 429 ở từng ca để kiểm tra được cả lỗi, việc phục hồi và số yêu cầu gửi đi. Bài Python kiểm tra riêng quy trình biên dịch và chạy thử hai mẫu. Chưa dùng dữ liệu tài chính thật.
+
 ## Hong Kong · Thời gian mở Proactive Suggestions · 31/12/2026
 
 Trên bản `674f01e`, đo từ lúc bấm Proactive Suggestions trong Assistant đến lúc cả hai thẻ xuất hiện trên Chromium ở máy chủ dự án. Lượt đầu của phiên nhân viên mẫu mất 8,65 giây và phiên khách mất 14,99 giây. Hai lần chờ tiện ích chiếm khoảng 2,2 giây. Phần lớn thời gian còn lại là hai yêu cầu kiểm tra nội dung nối tiếp. Mỗi loại phiên chỉ đo một lượt đầu.

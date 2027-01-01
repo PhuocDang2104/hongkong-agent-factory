@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import { ArrowRight, ChevronDown } from 'lucide-react'
 import { useLanguage } from '../language'
 import { Pip } from '../recorder/workspace/Pip'
@@ -49,7 +49,7 @@ function Message({ item, review, sample, example, busy, automate }: Actions & {
     automate(prompt)
   }
   const id = useId()
-  const [activity, offer] = (sample && sampleMessage(item, report, vi)) || [item.reason, item.human]
+  const [activity, offer] = (sample && sampleMessage(item, report, vi)) || [example ? item.offer ?? item.reason : item.reason, item.human]
   return <article className="pa-incoming" aria-labelledby={id + '-title'}>
     <Pip motion="idle" />
     <div className="pa-bubble">
@@ -87,9 +87,13 @@ export function Suggestions({ review, tasks, sample, example, busy, automate, ch
   const label = t('Gợi ý chủ động', 'Proactive Suggestions')
   return <section className="pa-suggestions" aria-label={label}>
     <div role="log" aria-label={t('Tin nhắn từ Pip', 'Messages from Pip')}>
-      {review && tasks.map(item =>
-        <Message key={item.evidence.join()} item={item} review={review} sample={sample} example={example}
-          busy={busy} automate={automate} />)}
+      {review && tasks.map((item, index) =>
+        <Fragment key={item.evidence.join()}>
+          {example && item.continuous && !tasks[index - 1]?.continuous &&
+            <p className="pa-advanced">{t('Nâng cao · Theo dõi nền', 'Advanced · Background monitoring')}</p>}
+          <Message item={item} review={review} sample={sample} example={example}
+            busy={busy} automate={automate} />
+        </Fragment>)}
       {checking && <p>{t('Đang kiểm tra các cách thực hiện…', 'Checking available workflows…')}</p>}
       {retry && <button onClick={retry}>{t('Chưa kiểm tra được gợi ý. Thử lại', 'Couldn’t check suggestions. Retry')}</button>}
       {!checking && !retry && !tasks.length &&

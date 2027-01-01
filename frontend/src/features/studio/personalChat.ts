@@ -101,8 +101,8 @@ function respond(prompt: string, language: Language, turns: Turn[], intent?: Int
       : say('Bạn chưa chọn tên trong cuộc trò chuyện này.', 'You haven’t chosen a name in this conversation.')
   }
   if (intent === 'archive')
-    return say('Mở Kho lưu trữ để xem phân công. Trong Trợ lý workflow, mở Hoạt động rồi chọn một lần chạy để xem kết quả.',
-      'Open Archive to see factory assignments. In the workflow assistant, open Activity and select a run to see its results.')
+    return say('Mở Kho lưu trữ → Hoạt động rồi chọn một lần chạy để xem kết quả. Chọn Nhân sự để xem phân công.',
+      'Open Archive → Activity and select a run to see its results. Choose Workers to see assignments.')
   if (intent === 'skills')
     return say('Vào Kỹ năng và công cụ, chọn Tạo kỹ năng, nhập “Xóa trùng, lấy 3 dòng” rồi chọn Lưu kỹ năng. Mở kỹ năng vừa lưu trong nhóm Xử lý và chọn Dùng trong Query.',
       'Open Skills/Tools and pick a skill. Try Create skill with “Remove duplicates, then limit to 3” and select Save skill. Select Create skill set, choose skills, enter a name and select Save set. Open the set under Skill sets and select Use in Query.')
@@ -170,8 +170,8 @@ function respond(prompt: string, language: Language, turns: Turn[], intent?: Int
     return say('Mở Kỹ năng và công cụ → AI tools. Thêm Messaging · Nhận tin, chọn Zalo rồi thêm Messaging · Trả lời để xem trước tin nhắn. Bản demo không gửi tin thật.',
       'Open Skills/Tools → AI tools for speech, OCR, social feeds and chat. Add Messaging · Ingest, select Zalo and add Messaging · Reply to preview a response. File recognition is off in the public demo.')
   if (intent === 'office')
-    return say('Mở Kho lưu trữ để xem nhà máy 3D. Trong mục Agent, chọn 3D để xem các bàn làm việc. Nhấn logo ATOMS để về tòa nhà.',
-      'Open Archive for the 3D factory. In Agents, choose 3D to see the desks. Select the ATOMS logo to return to the building.')
+    return say('Mở Kho lưu trữ → Agentic Factory để xem nhà máy 3D. Trong mục Agent, chọn 3D để xem các bàn làm việc. Nhấn logo ATOMS để về tòa nhà.',
+      'Open Archive → Agentic Factory for the 3D factory. In Agents, choose 3D to see the desks. Select the ATOMS logo to return to the building.')
   if (intent === 'builder')
     return say('Mở Query, chọn Tạo agent và nhập “Tạo công cụ theo dõi chi phí”. Vào Canvas và chọn Chạy để kiểm tra. Trò chuyện ở đây không thay đổi agent.',
       'Open Query, choose New agent and enter “Build an expense tracker”. Open Canvas and select Run. This chat leaves your agents unchanged.')

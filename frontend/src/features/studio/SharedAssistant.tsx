@@ -8,6 +8,7 @@ import {ProjectBrief} from './assistant/ProjectBrief'
 import {ExecutionLibrary} from './assistant/ExecutionAgent'
 import {Attach, Decisions, ReferenceBar} from './assistant/Intake'
 import {projectUrl,takeStarter,type PipRequest} from './assistant/queryProject'
+import type {PromptDrafts} from './assistant/promptDrafts'
 import {ChatReply} from './ChatReply'
 import type {Bank} from './bank'
 import {messageLimit, useConversation, type AppView, type ChatTurn} from './conversation'
@@ -19,7 +20,7 @@ import {dismissDialog} from './factoryMotion'
 import './shared-assistant.css'
 
 type Talk=ReturnType<typeof useConversation>
-type HomeParts={greeting?:ReactNode;shortcuts:ReactNode;recent:ReactNode;tools:ReactNode;resume?:{draft:Revision;href:string;saved:boolean}
+type HomeParts={drafts?:PromptDrafts;greeting?:ReactNode;shortcuts:ReactNode;recent:ReactNode;tools:ReactNode;resume?:{draft:Revision;href:string;saved:boolean}
   createAgent?:(project:PipRequest)=>void
   pip?:(mode:'suggestions'|'welcome'|'chat')=>ReactNode
   suggestions?:(compose:(prompt:string)=>boolean,busy:boolean)=>ReactNode}
@@ -34,7 +35,7 @@ function Controls({chat,idle}:{chat:Talk;idle:boolean}){
   const trigger=useRef<HTMLButtonElement>(null)
   const menuId=useId()
   const label=t('Lịch sử trò chuyện','Chat history')
-  const title=(thread:Talk['thread'])=>thread.turns[0]?.user||t('Trò chuyện mới','New chat')
+  const title=(thread:Talk['thread'])=>thread.turns[0]?.user||t('Yêu cầu chưa gửi','Unsent prompt')
   useEffect(()=>{
     if(!open)return
     function outside(e:Event){
@@ -83,10 +84,10 @@ function Controls({chat,idle}:{chat:Talk;idle:boolean}){
         </button>
         {open&&<div className="pip-chat-history-menu" id={menuId} role="group" aria-label={label}>
           <strong>{label}</strong>
-          {lib.threads.filter(thread=>thread.turns.length).map((thread,index)=>{
+          {lib.threads.filter(thread=>thread.turns.length||chat.draftFor(thread)).map((thread,index)=>{
             const current=thread.id===lib.selected
             const Icon=thread.turns.length?MessageCircle:MessageCircleDashed
-            const preview=thread.turns.at(-1)?.reply.trim().slice(0,160).replace(/^#+\s*|\*\*|__|`/g,'')
+            const preview=chat.draftFor(thread)?t('Bản nháp','Draft'):thread.turns.at(-1)?.reply.trim().slice(0,160).replace(/^#+\s*|\*\*|__|`/g,'')
             const previewId=menuId+'-preview-'+index
             return <button type="button" key={thread.id} disabled={busy} aria-current={current}
               aria-label={title(thread)} aria-describedby={preview?previewId:undefined}
@@ -108,7 +109,7 @@ function Controls({chat,idle}:{chat:Talk;idle:boolean}){
           </section>}
         </div>}
       </div>
-      {!idle&&<button type="button" className="pip-chat-new" disabled={busy} onClick={chat.start}>
+      {!idle&&<button type="button" className="pip-chat-new" disabled={busy} onClick={()=>chat.start()}>
         <Plus/>{t('Phiên mới','New session')}
       </button>}
     </div>
@@ -162,7 +163,7 @@ function ToolUse({turn}:{turn:ChatTurn}){
 
 export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,intro,close,bank,hub}:Props){
   const {t,language}=useLanguage()
-  const chat=useConversation(language,t,hub?{...view,discovery:true}:view,adopt,lock,bank)
+  const chat=useConversation(language,t,hub?{...view,discovery:true}:view,adopt,lock,bank,hub?.drafts)
   const {thread,turns,problem,text,write,ask,pending,files}=chat
   const [dropping,setDropping]=useState(false)
   const busy=!!disabled||chat.busy||chat.stale
@@ -176,19 +177,19 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
     url.searchParams.delete('starter')
     url.searchParams.delete('new')
     history.replaceState(history.state,'',url)
-    chat.start()
-    if(starter)chat.write(starter)
+    chat.start(starter)
   },[chat])
   // Switching modes keeps the current conversation and unsent text in memory. Selecting
   // a suggestion starts a clean prompt, without sending it or mixing in prior chat turns.
   const lastSuggestion=useRef('')
   const compose=(prompt:string)=>{
     if(busy)return false
-    if(text.trim()&&text!==lastSuggestion.current&&text!==prompt&&!confirm(t(
+    if(!turns.length&&!problem&&text.trim()&&text!==lastSuggestion.current&&text!==prompt&&!confirm(t(
       'Thay yêu cầu bạn đang soạn bằng gợi ý này?', 'Replace your unsent prompt with this suggestion?')))return false
-    if(turns.length||problem)chat.start()
+    if(turns.length||problem){
+      if(!chat.start(prompt))return false
+    }else write(prompt)
     lastSuggestion.current=prompt
-    write(prompt)
     requestAnimationFrame(()=>chat.input.current?.focus())
     return true
   }

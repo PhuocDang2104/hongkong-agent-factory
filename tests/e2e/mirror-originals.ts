@@ -26,7 +26,9 @@ export async function submitOriginal(page: Page, example: Example, label: string
   page.on('response', observe)
   try {
     await page.getByRole('button', { name: 'Gợi ý chủ động', exact: true }).click()
-    const cards = inbox.getByRole('article')
+    const cards = inbox.getByRole('article').filter({ has: page.getByRole('heading', {
+      name: /Cập nhật tiến độ mua sắm|Nhập hóa đơn vào bảng thanh toán/,
+    }) })
     const retry = inbox.getByRole('button', { name: /Chưa kiểm tra được gợi ý/ })
     await expect(cards.nth(1).or(retry)).toBeVisible({ timeout: 135000 })
     await expect(retry).toHaveCount(0)

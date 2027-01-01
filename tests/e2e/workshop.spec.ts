@@ -204,7 +204,7 @@ test('Query makes versioned, usable offline software in private sessions', async
   await page.keyboard.press('Escape')
   await expect(page.locator('.query-body')).toHaveCount(0)
   expect(errors).toEqual([])
-  // Archive opens the 3D floor. Only its local static files may load here.
+  // Only local static files may load in Archive.
   if (process.env.ATOMIX_STANDALONE) {
     const origin = new URL(page.url()).origin
     for (const request of requests) {
