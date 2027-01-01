@@ -180,7 +180,7 @@ class VerifiedEdits:
         snapshot = _snapshot(username, token, view["version"], view["items"],
                              question.baseRevision, question.editVersion)
         prompt = mask(question.prompt)
-        source = digest({"form": edits} if question.formEdits else {"request": prompt})
+        source = digest({"request": prompt, "assignments": edits if question.formEdits else None})
         result = compile_batch(snapshot, source, edits)
         if isinstance(result, Outcome):
             return outcome_payload(result)
@@ -188,7 +188,7 @@ class VerifiedEdits:
             return outcome_payload(gap)
         ticket = self._signer.dumps({
             "binding": result.binding, "edits": edits, "source": source, "lang": question.lang,
-            "prompt": "" if question.formEdits else prompt[:420],
+            "prompt": prompt[:420],
         })
         return outcome_payload(Outcome(kind="proposed", reasonCode="parameters_verified", nextAction="confirm"),
                                editVersion=EDIT_VERSION, baseRevision=view["version"], proposalRef=ticket,

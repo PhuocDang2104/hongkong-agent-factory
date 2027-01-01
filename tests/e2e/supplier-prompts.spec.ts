@@ -2,6 +2,76 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import { supplierCases } from '../../frontend/tests/supplier-cases'
 
+for(const scenario of [
+  {prompt:'Filter from 30 days',field:'minDays',value:30,rows:2,drafts:1},
+  {prompt:'Remind from 14 days',field:'reminderDays',value:14,rows:10,drafts:5},
+]){
+  test('tracker edit survives reload · '+scenario.field,async({page})=>{
+    test.setTimeout(100000)
+    const actions:string[]=[]
+    page.on('request',r=>{
+      if(r.method()==='POST'&&r.url().endsWith('/api/v1/studio/tracker'))actions.push(r.postDataJSON().action)
+    })
+    await page.setExtraHTTPHeaders({'X-Atoms-Sandbox':randomUUID()})
+    await page.emulateMedia({reducedMotion:'reduce'})
+    await page.goto('/login?lang=en')
+    await page.locator('#sign-in button[type=submit]').press('Enter')
+    await page.waitForURL(/view=(agents|mirror-setup)/,{waitUntil:'commit'})
+    const studio='/?view=agents&mode=2d&lang=en'
+    const editor=page.locator('.supplier-editor')
+    const open=async()=>{
+      await page.goto(studio)
+      await page.locator('.agent-card').filter({hasText:'Supplier Status Tracker'}).locator('.tool-info').click()
+      await expect(editor).toBeVisible()
+    }
+    await open()
+    await editor.locator('.flow-chat-toggle').click()
+    const card=page.locator('.coach-card')
+    const send=async(text:string)=>{
+      const input=page.locator('.query-body .compose textarea')
+      await input.fill(text)
+      await input.press('Enter')
+    }
+    const apply=card.getByRole('button',{name:'Apply',exact:true})
+    for(const pair of [[8,23],[23,8]]){
+      await send('Limit to '+pair[0]+' and limit to '+pair[1])
+      await expect(card).toContainText('values conflict')
+      await expect(apply).toHaveCount(0)
+      await card.getByRole('button',{name:'Cancel'}).press('Enter')
+    }
+    await send(scenario.prompt)
+    await expect(card).toContainText('Rows 10 → '+scenario.rows)
+    await expect(card).toContainText('Drafts 6 → '+scenario.drafts)
+    await card.getByRole('button',{name:'Revise request'}).press('Enter')
+    await expect(page.locator('.query-body .compose textarea')).toHaveValue(scenario.prompt)
+    await send(scenario.prompt)
+    await apply.press('Enter')
+    await expect(card).toContainText('Draft saved and verified')
+    expect(actions).toEqual([])
+    await open()
+    const command=(action:string)=>page.waitForResponse(r=>r.url().endsWith('/api/v1/studio/tracker')&&
+      r.request().method()==='POST'&&r.request().postDataJSON().action===action).then(r=>r.json())
+    const preview=command('preview')
+    await editor.locator('.supplier-primary').click()
+    const state=await preview
+    expect(state.config[scenario.field]).toBe(scenario.value)
+    expect(state.rows).toHaveLength(scenario.rows)
+    expect(state.drafts).toHaveLength(0)
+    await editor.locator('[data-node="sheet"]').click()
+    const sheet=page.locator('.sd-sheet')
+    await expect(sheet.locator('tbody tr')).toHaveCount(scenario.rows)
+    await sheet.locator('.sd-blue').click()
+    await expect(editor.locator('.supplier-primary')).toHaveText('Review sheet')
+    await editor.locator('[data-node="sheet"]').click()
+    const review=command('review')
+    await sheet.locator('.sd-blue').click()
+    const checked=await review
+    expect(checked.drafts).toHaveLength(scenario.drafts)
+    expect(checked.drafts.every((item:{status:string})=>item.status==='pending')).toBe(true)
+    expect(actions).toEqual(['preview','run','review'])
+  })
+}
+
 test('Supplier Status Tracker · 50 offline fallback questions and edits in one isolated employee session', async ({page}) => {
   // This benchmark compares fixed strings. Live prose has a separate semantic smoke check.
   await page.route('**/studio/assist',route=>route.fulfill({json:{reply:null}}))

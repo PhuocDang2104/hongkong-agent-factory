@@ -14,6 +14,8 @@ import {useRecordingQuery} from './recorder/learn/useRecordingQuery'
 import { account, equal } from './shared'
 import { supplierId, defaults, type Config } from './supplier/types'
 import { supplierQuery } from './supplier/query'
+import { directParameters } from './supplier/queryEdits'
+import { describeChanges, toProposal, trackerMessage } from './supplier/verifiedEdits'
 import { cancelIntake, intakeChoices, policyRequest, policySpec, policyTurn, type Intake, type PolicyPlan } from './policyBrief'
 import { maskLocal } from './supplier/privacy'
 import { useLanguage } from './language'
@@ -188,6 +190,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
   const run = project(data, session, w.version, session.id === starter.id ? now : Date.now() / 1000, vi)
   const pending = w.sessions.some((s) => building(s.versions.at(-1)))
   const [thinking,wait]=useState<Record<string,string>>({})
+  const confirming=useRef(false)
   const answering=thinking[session.id]
   const pipBuild=projectEntry?.turn && projectEntry.id===session.id && !run.revision ? projectEntry : undefined
   const busy = (building(session.versions.at(-1)) && !run.demo) || !!answering || !!pipBuild
@@ -387,8 +390,24 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     return saved??Promise.resolve(true)
   }
   function applyDraft(change:ChangeSet,prompt:string,reply?:string){
-    if(busy)return Promise.resolve(false)
+    if(busy||change.notice||confirming.current)return Promise.resolve(false)
     const {before,after,text}=change
+    if(change.verified){
+      if(!account||!before.config||!equal(before,readCanvas()))return Promise.resolve(false)
+      confirming.current=true
+      wait(previous=>({...previous,[id]:t('Đang xác nhận…','Confirming…')}))
+      return account.confirmTracker(change.verified).then(result=>{
+        const current=readCanvas()??before
+        offer(previous=>({...previous,[id]:{
+          before:current,after:current,text:trackerMessage(result,vi),prompt:change.prompt,
+          notice:result==='verified'?'verified':'unverified',
+        }}))
+        return result==='verified'
+      }).finally(()=>{
+        confirming.current=false
+        wait(previous=>{const next={...previous};delete next[id];return next})
+      })
+    }
     clearOffer()
     try{
       if(!equal(before,readCanvas()))throw Error(stale)
@@ -433,6 +452,53 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
       remember(old=>({...old,[id]:{before:after,after:before,text,intent:trackIntent(intent,before,before)}}))
       return saved
     }catch(error){void recordTurn(prompt,(error as Error).message);return Promise.resolve(false)}
+  }
+  // Keep pending choices in memory. Recording a chat turn here would advance
+  // the workspace revision and invalidate the user's unconfirmed proposal.
+  async function askTracker(prompt:string,before:Canvas,focus=''){
+    const store=account
+    if(!store?.verifiedEdits||!before.config||busy)return
+    const safe=maskLocal(prompt.trim())
+    if(!safe)return
+    clearOffer()
+    draft(old=>({...old,[id]:''}))
+    wait(previous=>({...previous,[id]:safe}))
+    const present=(change:ChangeSet)=>offer(previous=>({...previous,[id]:{...change,prompt:safe}}))
+    const notice=(text:string)=>present({before,after:before,text,notice:'blocked'})
+    try{
+      const response=await store.assist(id,safe,vi?'vi':'en','ask',undefined,
+        focus?{focus,signal:new AbortController().signal}:undefined,directParameters(safe))
+      if(store!==account||!equal(before,readCanvas()))return notice(stale)
+      const outcome=response?.outcome
+      if(outcome?.kind==='proposed'){
+        const proposal=toProposal(response,before.config,store.revision)
+        if(!proposal)return notice(stale)
+        const config={...before.config,...Object.fromEntries(proposal.changes.map(c=>[c.field,c.after]))}
+        return present({before,after:{...before,config},verified:proposal,text:describeChanges(proposal.changes,vi)})
+      }
+      if(outcome?.kind==='intent_only'&&response.requirement&&safe.includes(response.requirement.detail)){
+        return present({before,after:before,requirement:response.requirement,
+          priorIntent:session.versions.at(-1)?.intent,text:response.requirement.detail})
+      }
+      if(outcome)return notice(trackerMessage(outcome.reasonCode,vi,outcome.field))
+      if(response?.edits?.length){
+        if(response.edits.some(e=>e.op==='remove_review'))return notice(trackerMessage('manual_action_required',vi))
+        if(response.edits.some(e=>e.op==='limit'))return notice(trackerMessage('edit_upgrade_required',vi))
+        const plan=compileEdits(before,response.edits,vi)
+        if(plan.edits?.every(e=>e.op==='focus_step'))return notice(plan.text)
+        return present(plan)
+      }
+      if(response?.reply){
+        if(!equal(store.read<Session>('session:'+id)?.messages,session.messages))return notice(stale)
+        await recordTurn(safe,response.reply)
+        return
+      }
+      notice(trackerMessage('advisor_unavailable',vi))
+    }catch{
+      notice(trackerMessage('advisor_unavailable',vi))
+    }finally{
+      wait(previous=>{const next={...previous};delete next[id];return next})
+    }
   }
   function undoEdit(prompt=t('Hoàn tác','Undo')){
     const change=undos[id]
@@ -501,6 +567,10 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     clearOffer()
     const before=run.revision?readCanvas():undefined
     if(before&&!session.intake){
+      if(before.config&&account?.verifiedEdits){
+        if(offers[id]&&/^(cancel|huy|bo qua)[.!]?$/.test(key))return
+        return askTracker(prompt,before)
+      }
       if(undos[id]&&/^(undo|hoan tac)[.!]?$/.test(key))return undoEdit(prompt)
       if(offers[id]&&/^(apply|apply changes|ap dung|dong y)[.!]?$/.test(key))return applyDraft(offers[id],prompt)
       const op=directEdit(prompt,!!before.config)
@@ -794,7 +864,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     run,
     busy,
     answering,
-    assistant:{readCanvas,applyDraft,undoEdit,clearOffer,offer:offers[id],undo:undos[id],recordTurn,updateIntent,manualEdit,
+    assistant:{readCanvas,applyDraft,askTracker,undoEdit,clearOffer,offer:offers[id],undo:undos[id],recordTurn,updateIntent,manualEdit,
       reviewBlocked:()=>canvas?.current?.id===id&&!!canvas.current.blocked,
       getView:undefined as (()=>AgentView|undefined)|undefined,
       travel:(redo:boolean)=>id===supplierId?account?.travelTracker(redo):

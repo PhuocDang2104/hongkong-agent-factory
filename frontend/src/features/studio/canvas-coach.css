@@ -17,6 +17,13 @@
 .studio .coach-card .coach-dismiss{position:absolute;right:4px;top:4px}
 .studio .coach-card div button{background:var(--primary);color:var(--surface);padding:6px 10px;flex:none}
 .studio .coach-card div button:hover{background:var(--primary);color:var(--surface);filter:brightness(1.09)}
+.coach-card span,.studio .coach-card .coach-impact{white-space:pre-line}
+.studio .coach-card .coach-impact{margin:6px 0;line-height:1.5}
+.coach-card .coach-request{display:block;margin-top:6px;color:var(--dim);overflow-wrap:anywhere;max-height:4.2em;overflow:auto}
+.studio .coach-card .coach-actions{flex-wrap:wrap;justify-content:flex-start;gap:4px}
+.studio .coach-card div .coach-quiet{background:transparent;color:var(--coach-ink)}
+.studio .coach-card button:disabled{opacity:.6;cursor:wait}
+.canvas-coach .coach-card{max-height:45dvh;overflow:auto}
 @media(prefers-reduced-motion:no-preference){
   .coach-card{animation:coach-show .24s ease-out}
   @keyframes coach-show {from{opacity:0;transform:translateY(-5px)}}

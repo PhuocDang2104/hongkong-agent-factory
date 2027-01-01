@@ -4,6 +4,7 @@ import type { Session } from './factory'
 import type { canvasOutline } from './agentGuide'
 import type { Receipt, Registry } from './operations'
 import { defaults, supplierId, type Tracker, type Command, type NodePositions, type Config } from './supplier/types'
+import { reconcileReceipt, type Proposal, type ProposalReply, type SaveResult } from './supplier/verifiedEdits'
 
 type Items = Record<string, unknown>
 type Snapshot = { version: number; items: Items; history: Record<string, Receipt[]>; editVersion?: number }
@@ -81,6 +82,7 @@ export class AccountStore {
   private pending: Pending[] = []
   private listeners = new Set<Listener>()
   private busy = false
+  private unverifiedTracker = false
   // Per-tab stacks contain only editable data. A drop or deletion can affect
   // both topology and coordinates and must be reversible in a single mutation.
   private past:TrackerDraft[]=[]
@@ -143,6 +145,7 @@ export class AccountStore {
   }
   get revision(){ return this.base.version }
   get verifiedEdits(){ return this.base.editVersion === 2 }
+  get trackerNeedsRefresh(){return this.unverifiedTracker}
   async deleteDesk(desk:string,base:number) {
     // Opening a dialog can coincide with a background refresh. Wait for it,
     // but only delete the exact revision the user confirmed.
@@ -169,7 +172,7 @@ export class AccountStore {
     }
   }
   async assist(desk:string,prompt:string,lang:'en'|'vi',mode:'ask'|'scope'|'suggest'|'discover',canvas?:ReturnType<typeof canvasOutline>,
-    partner?:{focus:string;signal:AbortSignal}) {
+    partner?:{focus:string;signal:AbortSignal}, formEdits?:ParameterEdit[]) {
     // The model reads the previous turns from this account's committed thread.
     if(mode==='discover') {
       const writes=this.pending.filter(p=>Object.hasOwn(p.items,'session:'+desk))
@@ -177,9 +180,9 @@ export class AccountStore {
     }
     const editing = this.verifiedEdits && (mode==='ask'||mode==='suggest') && (desk===supplierId||!!canvas)
     if(editing && this.pending.length && !(await this.waitForWrites()))throw Error('sync')
-    return this.request('assist','POST',JSON.stringify({desk,prompt,lang,mode,canvas,
+    return this.request('assist','POST',JSON.stringify({desk,prompt,lang,mode,canvas,formEdits,
       ...(editing?{editVersion:2,baseRevision:this.revision}:{}),
-      ...(partner?{proactive:true,focus:partner.focus}:{})}),partner?.signal) as Promise<{
+      ...(partner?{proactive:true,focus:partner.focus}:{})}),partner?.signal) as Promise<ProposalReply & {
       reply?:string|null; reason?:string; model?:string; edits?:import('./canvasEdits').Edit[]; codes?:string[]; depth?:'brief'|'detail'|'checklist'|null
       outcome?:Outcome; parameterEdits?:ParameterEdit[]; catalogVersion?:string
       clarification?:import('./canvasEdits').Edit
@@ -188,8 +191,49 @@ export class AccountStore {
       intake?:import('./policyBrief').Intake
     }>
   }
+  async confirmTracker(proposal:Proposal):Promise<SaveResult>{
+    // Never optimistically apply an executable edit or rebase it after a conflict.
+    for(let i=0;this.busy&&!this.pending.length&&i<25;i++)
+      await new Promise(resolve=>window.setTimeout(resolve,40))
+    if(this.pending.length||this.busy||this.state!=='saved'||!this.verifiedEdits||this.unverifiedTracker||
+      proposal.baseRevision!==this.revision)return 'stale'
+    this.busy=true
+    this.state='saving'
+    this.notify()
+    const body=JSON.stringify({id:proposal.id,base:proposal.baseRevision,items:{},
+      editVersion:2,proposalRef:proposal.proposalRef})
+    const checked=(status:SaveResult)=>{
+      this.unverifiedTracker=status==='unverified'
+      return status
+    }
+    try{
+      for(let attempt=0;attempt<2;attempt++){
+        let result
+        try{
+          result=await this.request('workspace','PUT',body)
+        }catch(error){
+          // A timeout could mean commit succeeded. Read before retrying the identical ID.
+          await this.fetchState()
+          if(error instanceof ApiError&&error.code<500)return 'stale'
+          if(this.revision!==proposal.baseRevision)return checked(reconcileReceipt(proposal,this.revision,this.base.items))
+          continue
+        }
+        await this.fetchState()
+        if(!result?.effectProof||result.version!==this.revision)return checked('unverified')
+        return checked(reconcileReceipt(proposal,this.revision,this.base.items,result.effectProof))
+      }
+      return checked('unverified')
+    }catch{
+      return checked('unverified')
+    }finally{
+      this.busy=false
+      this.state=this.pending.length?'saving':'saved'
+      this.notify()
+      if(this.pending.length)this.refresh()
+    }
+  }
   async tracker(command: Command, revision: number): Promise<Tracker> {
-    if (this.pending.length || this.state !== 'saved') throw Error('sync')
+    if (this.pending.length || this.state !== 'saved'||this.unverifiedTracker) throw Error('sync')
     const body = JSON.stringify({...command,revision,mutation:crypto.randomUUID()})
     try {
       const state:Tracker=await this.request('tracker','POST',body)
@@ -292,7 +336,8 @@ export class AccountStore {
       let attempts = 0
       while (this.pending.length) {
         const p = this.pending[0]
-        const body = JSON.stringify({id:p.id,base:this.base.version,items:p.items,runs:p.runs})
+        const body = JSON.stringify({id:p.id,base:this.base.version,items:p.items,runs:p.runs,
+          ...(this.verifiedEdits&&p.items.supplierConfig?{editVersion:2}:{})})
         try {
           const {version} = await this.request('workspace','PUT',body)
           this.base = {...apply(this.base,p),version}
@@ -339,6 +384,7 @@ export class AccountStore {
     return this.enqueue(changes,runs,false)
   }
   private enqueue(changes:Items,runs:RunEntry[],replaying:boolean){
+    if(this.unverifiedTracker&&changes.supplierConfig)return Promise.resolve(false)
     if(Object.keys(changes).some(key=>this.deleted(this.staged,key)))return Promise.resolve(false)
     const items = Object.fromEntries(Object.entries(changes).filter(([k,v])=>!equal(this.staged.items[k],v)))
     if (!Object.keys(items).length && !runs.length) return Promise.resolve(true)
