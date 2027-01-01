@@ -56,7 +56,9 @@ def discovery_context(question: Question, role: str, items: dict) -> dict:
         draft["goal"] = mask(prior["request"])
     if spec := prior.get("spec"):
         draft.update(title=mask(spec["title"]), layout=spec["layout"],
-                     fields=[{"name": mask(f["name"]), "type": f["type"]} for f in spec["fields"]])
+                     fields=[{"name": mask(f["name"]), "type": f["type"],
+                              **({"required": True} if f.get("required") is True else {})}
+                             for f in spec["fields"]])
     # The opening request stays whole. Later answers often refer back to one of its steps.
     messages = [(row, BRIEF if i == 0 and row["role"] == "You" else 1200)
                 for i, row in enumerate(session.get("messages", []))]

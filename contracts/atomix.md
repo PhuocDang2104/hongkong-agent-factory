@@ -104,6 +104,8 @@ The isolated gateway accepts explicitly approved synthetic audio and document in
 
 ## Reviewed input reports
 
+Both `propose_draft` and `build_project` accept a boolean `required` on a report field. Explicitly marked fields must contain a source-backed value. Unmarked fields allow a genuine blank. When revising an existing proposal, omit the flag to retain its current requirement or supply `false` to make it optional.
+
 In signed-in public Studio, imageInput and textInput collect fresh synthetic input on manual Run. A dedicated browser worker reads images with self-hosted Vietnamese, English and Traditional Chinese language packs. Users review the text and must correct uncertain scans before requesting extraction. Only the reviewed text reaches the API. These workflows run manually.
 
 POST /api/v1/studio/report accepts the active desk, built version, language and at most 6,000 reviewed characters. It uses the authenticated account and current field definitions. Only masked synthetic text and the report specification go to the configured model API document model. No tools or external actions are available. A tableReport returns a short summary and up to 20 rows of source-backed cells. Unavailable models, invalid evidence and stale versions fail closed. The normal workspace mutation saves the derived report and short excerpts in Activity or a manual review checkpoint, never the input file or a raw input field. Review controls release of the report, not the initial model request. Query never receives execution rows.

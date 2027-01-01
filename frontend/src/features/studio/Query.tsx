@@ -381,7 +381,7 @@ export function Query({ work, skills, returnToChat }: { work: Workshop; skills: 
                 {intake?.kind==='proposal' && intake.spec && m.role==='Query' && i===messages.length-1 &&
                   <div className="query-draft-preview">
                     <strong>{intake.spec.title} · {intake.spec.layout}</strong>
-                    <span>{intake.spec.fields.map(f=>f.name).join(' · ')}</span>
+                    <span>{intake.spec.fields.map(f=>f.name+(f.required?t(' (bắt buộc)',' (required)'):'')).join(' · ')}</span>
                     {!!intake.skills?.length && <span>{intake.skills.map(s=>libraryName(s,vi)).join(' → ')}</span>}
                   </div>}
                 {intake && m.role==='Query' && i===messages.length-1 && <div className="intake-actions" data-confirm={!!(intake.spec||intake.codes&&intake.depth)}>

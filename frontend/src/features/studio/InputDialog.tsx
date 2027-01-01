@@ -131,7 +131,9 @@ export function InputDialog({desk,kinds,rules,close,finish}:Props) {
     {draft?.review?<CellReview table={draft} progress={progress} disabled={busy} error={error}
       decide={decide} finish={finish}/>:<>
     <div className="report-body">
-      <div className="report-columns">{fields.map(f=><span key={f.name}>{f.name}</span>)}</div>
+      <div className="report-columns">{fields.map(f=><span key={f.name}>
+        {f.name}{f.required&&t(' (bắt buộc)',' (required)')}
+      </span>)}</div>
       {kinds.length>1&&<div className="report-switch" role="group" aria-label={t('Nguồn dữ liệu','Input type')}>{[true,false].map(img=><button key={String(img)} disabled={busy} aria-pressed={image===img}
         onClick={()=>{if(img!==image){setImage(img);change('');setFile('');setUncertain('')}}}>{img?t('Ảnh','Image'):t('Văn bản / CSV','Text / CSV')}</button>)}</div>}
       <label className="report-drop" onDrop={e=>{e.preventDefault();void load(e.dataTransfer.files[0])}} onDragOver={e=>e.preventDefault()}>
