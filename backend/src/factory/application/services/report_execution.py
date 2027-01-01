@@ -10,9 +10,15 @@ class ReportRun(ReportRequest):
     reportRules: ReportRules = Field(default_factory=list)
 
 
+def current_graph(items, desk):
+    versions = (items.get("session:" + desk) or {}).get("versions") or []
+    built = versions[-1].get("factory") if versions else None
+    return (items.get("flow:" + desk) or (items.get("desk:" + desk) or {}).get("workflow")
+            or (built or {}).get("graph") or {})
+
+
 def current_rules(items, request):
-    desk = request.desk
-    graph = items.get("flow:" + desk) or items.get("desk:" + desk, {}).get("workflow") or {}
+    graph = current_graph(items, request.desk)
     tables = [n["data"] for n in graph.get("nodes", []) if n["data"]["skill"] == "tableReport"]
     expected = [r.model_dump() for r in request.reportRules]
     if not tables:

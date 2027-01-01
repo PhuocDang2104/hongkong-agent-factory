@@ -26,18 +26,22 @@ def _spec(spec, name):
     return entry
 
 
-def locate(text, value):
+def _locations(text, value):
     """Match a complete lexical unit, allowing only spacing changes."""
     parts = value.split()
     if not parts:
-        return None
+        return
     pattern = r"\s+".join(map(re.escape, parts))
     # Han text need not use spaces. Avoid matching 7 inside 17 and Red inside Redder.
     if re.match(r"[A-Za-z0-9]", value[:1]):
         pattern = r"(?<![A-Za-z0-9])" + pattern
     if re.search(r"[A-Za-z0-9]$", value):
         pattern += r"(?![A-Za-z0-9])"
-    return re.search(pattern, text)
+    yield from re.finditer(pattern, text)
+
+
+def locate(text, value):
+    return next(_locations(text, value), None)
 
 
 @lru_cache(maxsize=256)
@@ -169,7 +173,16 @@ def assess_source(source: str, table: ReportTable, field_specs) -> list[CellFind
     return assess_cells(evidence_records(source, table), table, field_specs)
 
 
-def evidenced_value(finding, value):
+def evidenced_value(finding, value, findings):
     if not value.strip() or _MASK.search(value):
         return None
-    return locate(finding.excerpt, value.strip())
+    # A reviewer can choose any occurrence in this excerpt, but never inside
+    # a redaction marker or a span already assigned to a different field.
+    reserved = [m.span() for m in _MASK.finditer(finding.excerpt)]
+    reserved.extend((x.start - finding.start, x.end - finding.start) for x in findings
+                    if x.recordId == finding.recordId and x.column != finding.column
+                    and x.status in ("observed", "corrected") and x.reason != "confirmed_blank")
+    for match in _locations(finding.excerpt, value.strip()):
+        if not any(left < match.end() and right > match.start() for left, right in reserved):
+            return match
+    return None
