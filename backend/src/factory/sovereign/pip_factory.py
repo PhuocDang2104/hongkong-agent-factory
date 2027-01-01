@@ -14,6 +14,7 @@ from factory.domain.links import hide
 from factory.application.services.factory_context import effort, protect, retrieve
 from factory.application.services.skill_registry import graph_effects
 from factory.application.services.verification_attempts import route_attempt, to_pip
+from factory.application.services.verification_runner import normalize_flags
 from factory.domain.intent import manifests
 from factory.domain.projects import ProjectReview
 from factory.application.services.studio_dag import compile_plan, library_index
@@ -138,6 +139,9 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
             if example := state.get("counterexample"):
                 context["counterexample"] = example
         candidate = require_response(advisor.project(context, deadline=deadline))
+        if state.get("verification") and isinstance(candidate.get("design"), dict):
+            candidate = candidate | {"design": normalize_flags(candidate["design"],
+                                                                state["verification"].get("schema", {}))}
         return {"candidate": candidate, "attempt": state["attempt"] + 1, "reasoning": context["reasoning"]}
 
     def critique(state, runtime: Runtime[ChatContext]):

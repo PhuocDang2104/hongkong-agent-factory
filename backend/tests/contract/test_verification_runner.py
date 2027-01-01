@@ -57,6 +57,26 @@ def test_source_omission_cannot_hide_in_final_table():
     assert not verify_source(fields, source, [["A"], ["B"]], 1)
 
 
+def test_lower_logical_flags_to_supported_arithmetic_without_overwriting_an_alias():
+    from factory.application.services.verification_runner import normalize_flags
+    from factory.domain.sheets import execute
+    _, _, design, catalog = task()
+    catalog["tables"]["totals"]["rows"] = [
+        {"ref": "x", "spent": a, "budget": b} for a, b in [(1, 1), (0, 1), (1, 0), (0, 0)]]
+    def operation(args):
+        return {"skill": "compute", "args": args}
+    steps = [operation(["spent", ">", "0", "paid"]), operation(["budget", ">", "0", "budgeted"]),
+             operation(["paid", "or", "$budgeted", "either"]), operation(["paid", "and", "$budgeted", "both"])]
+    data = design.model_dump() | {"steps": steps}
+    plan = normalize_flags(data, catalog["tables"]["totals"]["fields"])
+    assert data["steps"] == steps and plan is not data
+    result = execute(catalog, TableDesign.model_validate(plan))
+    assert [(r["either"], r["both"]) for r in result.rows] == [(1, 1), (1, 0), (1, 0), (0, 0)]
+    # An unproven number must never be treated as a flag.
+    unknown = data | {"steps": [operation(["spent", "or", "$budget", "either"])]}
+    assert normalize_flags(unknown, catalog["tables"]["totals"]["fields"]) == unknown
+
+
 def test_joined_predicates_do_not_consume_the_output_threshold_or_break_foreign_keys():
     main = {"ref": "text", "tenant": "text", "load": "number", "state": "text"}
     related = {"code": "text", "level": "number", "owner": "text"}

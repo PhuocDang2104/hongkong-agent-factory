@@ -108,8 +108,8 @@ class BusinessChecks:
                     schema.update({target + "." + k: v for k, v in sources[target].items()})
             contract = build_contract(requirements, schema, scope | {"goal": fingerprint})
             frozen = freeze_suite(contract, seed)
-            return dict(fingerprint=fingerprint, requirements=requirements, summary=contract.summary(),
-                        schema=schema, seed=seed, suite_digest=frozen.digest)
+            return dict(fingerprint=fingerprint, requirements=contract.requirements.model_dump(),
+                        summary=contract.summary(), schema=contract.schema, seed=seed, suite_digest=frozen.digest)
         if source not in ("lines", "register_rows", "report_rows"):
             raise ValueError("unverified_source")
         interface = {"kind": source}

@@ -55,6 +55,7 @@ def test_exact_boundary_and_unverified_sources():
 
 def test_gather_binds_goal_and_version_before_planning_and_reuses_only_same_proof():
     from factory.application.services.business_checks import BusinessChecks
+    from factory.application.services.verification_runner import pinned_suite
 
     class Author:
         calls = 0
@@ -68,6 +69,7 @@ def test_gather_binds_goal_and_version_before_planning_and_reuses_only_same_proo
     caps = {"skills": {"sources": {"observations": SCHEMA}}, "joins": [], "meanings": {}}
     request = {"brief": "Keep all groups and compute differences."}
     v = checks.prepare(request, policy(), caps, 200, None)["verification"]
+    assert pinned_suite(v)[1].digest == v["suite_digest"]
     assert v["summary"]["scope"] == "all"
     pin = {"_verification": v}
     assert checks.prepare(request, policy(), caps, 200, pin)["verification"] == v
@@ -77,3 +79,11 @@ def test_gather_binds_goal_and_version_before_planning_and_reuses_only_same_proo
     checks.mode = "shadow"
     assert checks.prepare(request, policy(), caps, 200, None) == {}
     assert checks.author.calls == 2
+
+
+def test_short_related_field_requires_a_unique_binding():
+    choices = decision() | {"outputs": ["label", "owner", "flag"]}
+    fields = SCHEMA | {"office.owner": "text"}
+    assert build_contract(choices, fields, policy()).requirements.outputs == ["label", "office.owner", "flag"]
+    with pytest.raises(ValueError):
+        build_contract(choices, fields | {"region.owner": "text"}, policy())

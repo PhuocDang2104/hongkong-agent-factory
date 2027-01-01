@@ -77,8 +77,32 @@ def numeric(token):
     raise ValueError("unverified_constant")
 
 
+def _bind_fields(spec, fields):
+    names = set(fields) | {r.id for r in spec.rules}
+
+    def resolve(key):
+        if key in names or not key:
+            return key
+        stripped = key.removeprefix(spec.source + ".")
+        if stripped in fields:
+            return stripped
+        matches = [name for name in fields if name.endswith("." + key)]
+        if len(matches) != 1:
+            raise ValueError("unverified_column_binding")
+        return matches[0]
+
+    rules = []
+    for rule in spec.rules:
+        right = rule.right
+        if right.startswith("$"):
+            right = "$" + resolve(right[1:])
+        rules.append(rule.model_copy(update={"left": resolve(rule.left), "right": right}))
+    return spec.model_copy(update={"rules": rules, "outputs": [resolve(x) for x in spec.outputs],
+                                   "key": resolve(spec.key)})
+
+
 def build_contract(decisions, source_schema, policies):
-    spec = Expectations.model_validate(decisions)
+    spec = _bind_fields(Expectations.model_validate(decisions), source_schema)
     evidence = policies.get("evidence", {})
     if not set(spec.evidence) <= {"goal", *evidence} or not policies.get("edition"):
         raise ValueError("unverified_source")

@@ -59,7 +59,8 @@ Keep ties and duplicates unless asked. Set missing separate for unavailable oper
 Return all key fields and any requested comparisons as outputs, including the boolean flags if required.
 Rule IDs are new short ASCII column names. Left is a source field or earlier rule. Right is a numeric or
 text literal OR $ followed by a source field or earlier rule ID. Reference only permitted fields.
-Use signed differences in the required direction and strict or inclusive boundaries exactly as stated.
+Use qualified target.field names for joined fields. Use signed differences in the required direction
+and strict or inclusive boundaries exactly as stated. Distinguish review flags from human approval stops.
 For logical combinations of two flags use and/or. Dependent rules go last. Do not choose a skill.
 Use evidence ['goal'] plus the exact policy keys from evidence that supply applicable requirements.
 Never infer extra business rules, exceptions or permission from an application or project name.

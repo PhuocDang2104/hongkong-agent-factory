@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from io import StringIO
 from math import isclose
 
-from factory.domain.sheets import execute
+from factory.domain.sheets import COMPARISONS, execute
 from factory.domain.table_partition import split_source
 from factory.domain.verification_contract import VerificationContract, Expectations, freeze_suite
 from factory.domain.workflow import digest
@@ -29,6 +29,40 @@ class VerificationReport:
         return {"checks": [{"checkId": k, "status": "missing" if k in self.missing
                             else "failed" if k in self.failed else "passed", "evidenceRef": self.evidence}
                            for k in self.checks], "passed": self.passed}
+
+
+def normalize_flags(design, source_fields):
+    """Lower a logical expression on two proven binary flags to the sheet's existing operators."""
+    steps = design.get("steps", [])
+    if not isinstance(steps, list) or not all(isinstance(s, dict) for s in steps):
+        return design
+    taken = set(source_fields)
+    flags = set()
+    rewritten = []
+    for s in steps:
+        args = s.get("args")
+        if (s.get("skill") != "compute" or not isinstance(args, list) or len(args) != 4
+                or not all(isinstance(a, str) for a in args)):
+            rewritten.append(s)
+            continue
+        left, op, right, alias = args
+        if op in ("or", "and") and left in flags and right.startswith("$") and right[1:] in flags:
+            if op == "and":
+                rewritten.append({"skill": "compute", "args": [left, "*", right, alias]})
+            else:
+                temp = "flagSum"
+                while temp in taken or any(temp in step.get("args", []) for step in steps):
+                    temp += "X"
+                rewritten.append({"skill": "compute", "args": [left, "+", right, temp]})
+                rewritten.append({"skill": "compute", "args": [temp, ">", "0", alias]})
+                taken.add(temp)
+            flags.add(alias)
+        else:
+            if op in COMPARISONS:
+                flags.add(alias)
+            rewritten.append(s)
+        taken.add(alias)
+    return design | {"steps": rewritten}
 
 
 def pinned_suite(pin):
@@ -145,7 +179,7 @@ def verify_report(report, evaluate, plan, graph, language, requirements, remaini
             not set(requirements["outputs"]) <= set(columns)):
         return False
     source, expected = report_probe(fields)
-    table = report(dict(columns=columns, purpose="Copy the synthetic records without alteration.",
+    table = report(dict(columns=columns, field_specs=fields, purpose="Copy the synthetic records without alteration.",
                         language=language, source=source))
     if table is None or table.columns != columns:
         return False
