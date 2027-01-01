@@ -97,6 +97,81 @@ def program(source, *operations):
     return Program(source=source, steps=[{"skill": op, "args": list(args)} for op, *args in operations])
 
 
+def test_register_identity_is_visible_only_for_unambiguous_records(catalog):
+    from factory.domain.training_graph import planner_context
+
+    def metadata():
+        return planner_context(catalog, "en", ["services"])["tables"]["services"]
+
+    assert metadata()["unique_record_key"] == "code"
+    rows = catalog["tables"]["services"]["rows"]
+    original = rows[0]["code"]
+    rows[0]["code"] = rows[1]["code"]
+    assert "unique_record_key" not in metadata()
+    rows[0]["code"] = " "
+    assert "unique_record_key" not in metadata()
+    rows[0]["code"] = original
+
+
+def test_factory_register_checks_run_on_both_editions(catalog):
+    from factory.domain.projects import TableDesign
+    from factory.sovereign.table_projects import TableProject
+
+    def verified(plan, required):
+        design = TableDesign(**plan.model_dump(), required=required, business="table-analysis", title="Report")
+        return TableProject.prepare(catalog, design, "Check the sample records", "en").check()
+
+    reconciliation = verified(program(
+        "batches",
+        ("filter", "rows", "!=", "$expectedRows", "or", "amount", "!=", "$declared"),
+        ("compute", "rows", "-", "$expectedRows", "missingOrExtra"),
+        ("compute", "amount", "-", "$declared", "difference"),
+        ("select", "code", "missingOrExtra", "difference"),
+    ), ["rows", "expectedRows", "amount", "declared"])
+    assert reconciliation["passed"]
+    assert [(r["code"], r["missingOrExtra"], r["difference"]) for r in reconciliation["rows"]] == [
+        ("LO-2612-02", -1, 0), ("LO-2612-03", 0, -1), ("LO-2612-04", 1, 8_000_000)]
+    changed = reconciliation["inputs"]["changed"]["rows"]
+    assert reconciliation["changed"] == [
+        dict(code=r["code"], missingOrExtra=r["rows"]-r["expectedRows"], difference=r["amount"]-r["declared"])
+        for r in changed if r["rows"] != r["expectedRows"] or r["amount"] != r["declared"]]
+
+    incidents = verified(program(
+        "incidents",
+        ("join", "service", "services"),
+        ("filter", "services.tier", "=", "1"),
+        ("filter", "impact", "=", "outage"),
+        ("compute", "acknowledged", ">", "15", "late"),
+        ("select", "code", "acknowledged", "late"),
+    ), ["acknowledged"])
+    assert incidents["passed"]
+    assert [(r["code"], r["acknowledged"], r["late"]) for r in incidents["rows"]] == [
+        ("INC-001", 17, 1), ("INC-003", 10, 0), ("INC-006", 15, 0)]
+
+
+def test_numeric_flags_and_compound_filters_are_generic(catalog):
+    condition = program("services",
+                        ("filter", "title", "contains", "vault", "OR", "recovery", "<=", "$lag"),
+                        ("compute", "recovery", ">=", "$lag", "atLeast"),
+                        ("select", "code", "atLeast"))
+    catalog["tables"]["services"]["rows"] = [
+        {"code": "A", "title": "Backup VAULT", "recovery": 4, "lag": 0},
+        {"code": "B", "title": "Fallback", "recovery": 0, "lag": 4},
+        {"code": "C", "title": "Primary", "recovery": 0, "lag": 0},
+        {"code": "D", "title": "Other", "recovery": 5, "lag": 4}]
+    assert execute(catalog, condition).rows == [
+        {"code": "A", "atLeast": 1}, {"code": "B", "atLeast": 0}, {"code": "C", "atLeast": 1}]
+
+
+@pytest.mark.parametrize("clause", [
+    ("or", "unknown", "=", "x"), ("if", "tier", "=", "1"), ("or", "tier", "=", "$owner"),
+    ("or", "tier", ">", "4", "or"), ("or", "tier", "contains", "1"),
+])
+def test_all_filter_clauses_must_validate_even_after_true(catalog, clause):
+    with pytest.raises(ValueError):
+        execute(catalog, program("services", ("filter", "tier", ">=", "0", *clause)))
+
+
 @pytest.fixture
 def isolated_worker(tmp_path):
     import json

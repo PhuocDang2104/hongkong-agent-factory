@@ -7,6 +7,7 @@ import httpx
 from factory.domain.projects import PIP_OUTPUT_TOKENS, PIP_REPLY_CHARS
 from .model_api import PLANNER, ModelConfigurationError, send
 from .model_retry import generate
+from .report_editor import edit_report
 from . import vertex_proactive
 from .proactive import review as review_canvas
 from factory.application.ports.planning_errors import CapacityBusy, InvalidModelOutput as InvalidPlan, PlanningTimeout
@@ -303,12 +304,23 @@ class WorkflowAdvisor:
             self.slots.release()
 
     def report(self, view):
-        from factory.application.services.input_report import extract_report
+        from factory.application.services.input_report import ReportMismatch, report_plan
+        from .output_schema import InvalidModelOutput
 
         if not self.slots.acquire(blocking=False):
             return None
         try:
-            return extract_report(view, ROUTES["document"], _response)
+            payload, validate = report_plan(view, ROUTES["document"])
+
+            def request(body, remaining):
+                result = _response(body, min(remaining, 25))
+                try:
+                    return validate(result)
+                except ReportMismatch as error:
+                    raise InvalidModelOutput(error.code, error.path) from None
+
+            # Format, record coverage, evidence and transport share one two-attempt budget.
+            return generate(request, payload, 50)
         except (KeyError, OSError, TypeError, AttributeError, httpx.HTTPError):
             return None
         finally:
@@ -388,6 +400,8 @@ class WorkflowAdvisor:
                 return None
             if suggest:
                 return review_canvas(context, vertex_proactive.MODEL, _response)
+            if proactive and "report_rules" in workflow and "table_plan" not in workflow:
+                return edit_report(context, _response)
             instructions = SCOPE if scope else INSTRUCTIONS
             if "table_plan" in workflow:
                 instructions = ("You are Pip. Explain the tested read-only table workflow in the user's language. "

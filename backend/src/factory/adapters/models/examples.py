@@ -32,6 +32,9 @@ Use [] for no human approvals. 'expected' is the result after all required appro
 For report_rows the input already represents extracted rows including evidence. Test their delivery
 and approval only. Do not re-extract or summarize them. An empty line is an empty string.
 For report_rows and register_rows supply already valid, nonempty result rows with no padding.
+Serialize these rows like the UI, as a sequence of labelled cells, e.g. "key: A · owner: —".
+Use — inside the formatted row for a missing cell, even at the beginning or end. Do not use padded
+delimiters or placeholders outside the row. Use identical formatting in reviews and final delivery.
 Do not invent source sentences or extra processing for these boundaries."""
 SHEETS = """Return rows as positional arrays. Use the exact input and output column orders given.
 Supply one string per column. Encode numbers as plain decimal strings, for example "-42".

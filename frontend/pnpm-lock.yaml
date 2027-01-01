@@ -20,6 +20,9 @@ importers:
       '@fontsource/noto-sans-tc':
         specifier: 5.2.8
         version: 5.2.8
+      '@tesseract.js-data/chi_tra':
+        specifier: 1.0.0
+        version: 1.0.0
       '@tesseract.js-data/eng':
         specifier: 1.0.0
         version: 1.0.0
@@ -602,6 +605,9 @@ packages:
 
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
+
+  '@tesseract.js-data/chi_tra@1.0.0':
+    resolution: {integrity: sha512-uz0gqF7ncrJS4UTHGCkPntZXpoyo+mIg0Zs8QhF0TH3uzj2HkJpYmi8u1Pdwt2NW65UWJ51hzILWWy838da5dw==}
 
   '@tesseract.js-data/eng@1.0.0':
     resolution: {integrity: sha512-mbTumm6KQPUHyzTPQaF3ObXYnx0SqqfV2nabqFVQBwD6Kl7PhGSLSzOlfFTWy0P3BjghaSKA2W9GB19Jk+ZcTg==}
@@ -2353,6 +2359,8 @@ snapshots:
     optional: true
 
   '@standard-schema/spec@1.1.0': {}
+
+  '@tesseract.js-data/chi_tra@1.0.0': {}
 
   '@tesseract.js-data/eng@1.0.0': {}
 

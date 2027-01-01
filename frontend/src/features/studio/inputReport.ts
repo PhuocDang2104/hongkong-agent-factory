@@ -1,5 +1,32 @@
 import { block, checkGraph, wire, type Graph } from './pipeline'
 
+export type ReportRule = {
+  op:'asc'|'desc'|'eq'|'ne'|'gt'|'ge'|'lt'|'le'|'within'|'limit'
+  field:string
+  kind:'number'|'text'|'date'
+  value:string
+  days:number
+  flag:string
+}
+
+export const reportRules=(graph:Graph)=>graph.nodes.find(n=>n.data.skill==='tableReport')?.data.reportRules??[]
+
+export function ruleText(rule:ReportRule,vi:boolean){
+  const {op,field,value,days,flag}=rule
+  if(op==='limit')return vi?'Giữ '+value+' dòng đầu':'First '+value+' rows'
+  if(op==='asc'||op==='desc')return field+' '+(op==='asc'?(vi?'tăng dần':'ascending'):(vi?'giảm dần':'descending'))
+  const predicate=op==='within'?(vi?'trong '+days+' ngày từ ':'within '+days+' days from ')+value
+    :({eq:'=',ne:'≠',gt:'>',ge:'≥',lt:'<',le:'≤'})[op]+' '+value
+  return (flag?(vi?'Đánh dấu “':'Flag “')+flag+'” '+(vi?'khi ':'when '):(vi?'Giữ dòng có ':'Keep '))+field+' '+predicate
+}
+
+export function configureReport(graph:Graph,rules:ReportRule[],vi:boolean){
+  inputKinds(graph)
+  const nodes=graph.nodes.map(n=>n.data.skill==='tableReport'?{...n,data:{...n.data,reportRules:rules}}:n)
+  const text=rules.length?rules.map(r=>ruleText(r,vi)).join(' · '):(vi?'Bỏ các quy tắc xử lý bảng':'Clear table rules')
+  return {before:{graph},after:{graph:{nodes,edges:graph.edges}},text}
+}
+
 export type ReportTable = {
   columns:string[]
   rows:{cells:string[];evidence:string}[]

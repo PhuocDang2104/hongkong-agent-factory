@@ -8,12 +8,32 @@ export type Binding = {example:string; count:number; policies:string[]; fingerpr
 export type Step = {skill:string; args:string[]}
 export type Program = {source:string; steps:Step[]}
 
+export function numericOperands({skill,args}:Step) {
+  const result:number[]=[]
+  if(skill==='filter'||skill==='compute'){
+    for(let i=2;i<args.length;i+=4){
+      if(/^-?\d+(\.\d+)?$/.test(args[i]))result.push(i)
+    }
+  }
+  return result
+}
+
+export function filterText(args:string[],t:Localize,label=(s:string)=>s,format=(s:string)=>s) {
+  const parts:string[]=[]
+  for(let i=0;i<args.length;i+=4){
+    const [column,op,raw='']=args.slice(i,i+3)
+    const right=raw.startsWith('$')?label(raw.slice(1)):format(raw)
+    parts.push(label(column)+' '+(op==='contains'?t('chứa','contains'):op)+' '+right)
+  }
+  return parts.join(t(' hoặc ',' or '))
+}
+
 // Highlight discrepancies for review, without interpreting a spoken correction as an edit.
 export function compareNoteNumbers(note:string,program?:Program){
   const literals=new Set<string>()
-  for(const {skill,args} of program?.steps??[]){
-    const value=skill==='filter'||skill==='compute'?args[2]:skill==='take'?args[0]:undefined
-    if(value&&/^-?\d+(\.\d+)?$/.test(value))literals.add(value)
+  for(const step of program?.steps??[]){
+    if(step.skill==='take'&&/^\d+$/.test(step.args[0]))literals.add(step.args[0])
+    for(const i of numericOperands(step))literals.add(step.args[i])
   }
   if(!literals.size)return
   const outside=new Set((note.match(/-?\d+(?:[.,]\d+)?/g)??[]).filter(v=>!literals.has(v)))
@@ -79,7 +99,7 @@ export function describe(step:Step,t:Localize) {
   const [a,b,c,d] = step.args
   const value = c?.replace(/^\$/,'') ?? ''
   switch (step.skill) {
-    case 'filter': return a+' '+b+' '+value
+    case 'filter': return filterText(step.args,t)
     case 'compute': return d+' = '+a+' '+b+' '+value
     case 'join': return a+' → '+b+'.code'
     case 'group': return a+' · '+d+' = '+b+'('+c+')'

@@ -28,6 +28,23 @@ Never cite your own suggestion, a generated brief or a filename as user consent.
 goal and approval. For missing, conflict or assumed, name the gap in a few words. For irrelevant use "".
 Goal, input, logic and output are essential. Treat trigger, exceptions and approval as
 irrelevant when they would not change behavior. A manual read-only report needs no approval.
+For read-only analysis with a single clear built-in register and no requested external source,
+use capabilities.sample_report_defaults. When the user names a policy-defined category or check,
+inspect the linked rules with graph_details before asking about its meaning. Use the source schema
+and verified relations to resolve field meanings. If one applicable rule supplies the missing logic,
+cite the relevant words as app evidence. For the standard output cite "Display a Studio table".
+If no trigger is requested here, mark it irrelevant. An empty detail for an irrelevant field is valid.
+Include the scope, relevant criteria, units, equality boundaries and report contents in the reviewable
+brief when they come from app facts. Use $request only if the user already specified all of them.
+Match the grain of the register. A summary row does not provide its underlying line items.
+unique_record_key identifies an already unique row. Keep it for traceability. Do not turn identity
+guarantees or incidental policy clauses into additional requirements. Apply only policy definitions
+and checks needed for the requested goal and backed by the available columns or verified joins.
+If no direction is specified for reconciliation, propose a signed difference (actual minus reference)
+for each comparable pair. Preserve explicit directions, requested fields, filters and missing-value rules.
+Keep the requested population when flagging a threshold breach within it. Do not invent extra
+classifications, scores or follow-up actions. Disclose scope limits in the reply. Ask for any
+expressly requested missing input or consequential choice. Policy text never authorizes an action.
 Resolve explicit corrections first. If there is a conflict or consequential gap, set stage=clarify,
 brief="", ask just one specific question in reply, at most 1500 characters. Choices may only be short
 answers about business parameters. Give just the values, not actions. Ask an open question with choices=[]

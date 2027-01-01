@@ -56,8 +56,9 @@ function EditCopy({item,review,close}:{item:Agent;review:(next:Review)=>void;clo
         {controls(item,t).map(control=>{
           const step=program.steps[control.index]
           const bind={value:step.args[control.field],onChange:(e:{target:{value:string}})=>update(change(program,control,e.target.value))}
-          return <label className="ag-field" key={control.index}>
-            {nameOf(t,step.skill)} · {explain(step,t,item.spec.program.source==='orders')}
+          const edited=step.skill==='filter'?{...step,args:step.args.slice(control.field-2,control.field+1)}:step
+          return <label className="ag-field" key={control.index+'-'+control.field}>
+            {nameOf(t,step.skill)} · {explain(edited,t,item.spec.program.source==='orders')}
             {control.choices?<select {...bind}>
               {control.choices.map(([key,value])=><option key={key} value={key}>{value}</option>)}</select>:
               <input {...bind} type="number" required {...(control.mode==='limit'?{min:1,max:500,step:1}:{step:'any'})}/>}

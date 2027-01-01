@@ -93,7 +93,9 @@ def checked_table(catalog: dict, program: Program):
     rows = catalog["tables"]["orders"]["rows"]
     for step in program.steps:
         ensure(step.skill in {"filter", "sort", "compute", "take", "select"}, "INVALID_STEP")
-        if step.skill == "filter" and len(step.args) == 3:
+        if step.skill == "filter":
+            # A Workspace demonstration records a single comparison per filter.
+            ensure(len(step.args) == 3, "BAD_FILTER")
             key, _, value = step.args
             if key not in {"amount", "billed", "delta"}:
                 ensure(any(row.get(key) == value for row in rows), "UNKNOWN_SAMPLE")

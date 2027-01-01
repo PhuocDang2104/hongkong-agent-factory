@@ -12,7 +12,7 @@
     "contracts":"openapi-typescript ../contracts/openapi.json -o src/shared/generated/api.ts && json2ts -i ../contracts/events/event.json -o src/shared/generated/events.ts"
   },
   "dependencies":{
-    "@tesseract.js-data/eng":"1.0.0","@tesseract.js-data/vie":"1.0.0",
+    "@tesseract.js-data/chi_tra":"1.0.0","@tesseract.js-data/eng":"1.0.0","@tesseract.js-data/vie":"1.0.0",
     "tesseract.js":"6.0.1","tesseract.js-core":"6.0.0",
     "@fontsource-variable/inter":"5.2.8","@fontsource/dm-mono":"5.2.7","@fontsource/google-sans":"5.3.5","@fontsource/noto-sans-tc":"5.2.8",
     "@xyflow/react":"12.10.0","lucide-react":"0.562.0",

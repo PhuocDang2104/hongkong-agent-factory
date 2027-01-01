@@ -167,6 +167,7 @@ with a short ASCII ID, minimal inputs, and exact semantics including units and b
 Give 3–6 independent small synthetic tests including boundaries and at least two distinct expected
 results. Values are plain strings, numbers without separators. Verify arithmetic. Never provide code.
 The new or reused column is computed AFTER missing-field partitioning, BEFORE the design.steps.
+It sees only the current row. Never propose or request a per-row extension to inspect other records.
 Only specify the remaining steps there, usually select with original columns and the new column.
 complete_fields lists source columns present and nonblank on EVERY row of this sample.
 Partitioning on those columns removes no sample rows, including zeros. Preserve this guard
@@ -177,6 +178,11 @@ A separate sandbox and human approval are required. Never claim permission, acce
 For a typed table, required is an array of original field IDs, not booleans or computed columns.
 The compiler partitions rows lacking these inputs. A sheet filter compares columns numerically or by
 text equality. This is distinct from a Studio keyword filter. Do not use text recipes for calculations.
+For every numeric compute include its source operand fields in required. Use compute with a comparison
+operator for a 1/0 flag without dropping rows. Apply it after a join when it needs a related field.
+Use one filter with ["a","!=","$b","or","c","!=","$d"] for either mismatch, never sequential
+filters (AND) or a combined numeric difference that might cancel. For a join, pass [localKey, relatedTable]
+and refer to the resulting fields as relatedTable.column. Required may only name source fields.
 """
 
 TABLE_REVIEW = """For a candidate with design, check the table contract, not the Studio node format.

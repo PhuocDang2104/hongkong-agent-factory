@@ -1,0 +1,32 @@
+"""Run the approved node configuration after the complete source table has been verified."""
+from pydantic import Field
+
+from factory.application.ports.studio import ReportRow, ReportTable
+from factory.application.services.input_report import ReportRequest
+from factory.domain.report_rules import ReportRules, transform
+
+
+class ReportRun(ReportRequest):
+    reportRules: ReportRules = Field(default_factory=list)
+
+
+def current_rules(items, request):
+    desk = request.desk
+    graph = items.get("flow:" + desk) or items.get("desk:" + desk, {}).get("workflow") or {}
+    tables = [n["data"] for n in graph.get("nodes", []) if n["data"]["skill"] == "tableReport"]
+    expected = [r.model_dump() for r in request.reportRules]
+    if not tables:
+        return not expected
+    return len(tables) == 1 and (tables[0].get("reportRules") or []) == expected
+
+
+def execute_rules(table: ReportTable, request: ReportRun):
+    if not request.reportRules:
+        return table
+    labels, selected = transform(table.columns, [r.cells for r in table.rows], request.reportRules)
+    # Recompute the summary. The original summary can disclose rows removed by a filter.
+    n, count = len(selected), len(table.rows)
+    summary = (f"Kết quả sau khi xử lý bảng · {n}/{count} dòng" if request.lang == "vi"
+               else f"After applying table rules · {n}/{count} rows")
+    return ReportTable(columns=labels, summary=summary, model=table.model,
+                       rows=[ReportRow(cells=cells, evidence=table.rows[i].evidence) for i, cells in selected])

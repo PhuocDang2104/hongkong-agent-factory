@@ -22,10 +22,15 @@ LINKS = {"service": ("USES", "services"), "request": ("FOR_CASE", "requests"),
 BINDINGS = {"join": ("Skill:join@1", "Tool:join.keys@1"),
             "output": ("Skill:output@1", "Tool:results.show@1")}
 MEANINGS = {
-    "incidents": "acknowledged = minutes to acknowledge (thời gian xác nhận, phút), impact = outage or degraded",
+    "incidents": "acknowledged = minutes to acknowledge (thời gian xác nhận, phút), impact = outage "
+                 "(complete service interruption) or degraded (partial), service references services.code",
     "services": "tier = service tier, owner = responsible team, recovery = recovery time in minutes (RTO), "
                 "lag = replica delay in minutes (RPO)",
-    "batches": "amount = actual total in VND, declared = declared total in VND, rows = actual record count",
+    "batches": "One summary per transaction batch. Each summary already pairs actual figures with the "
+               "declaration. amount = actual VND total, declared = reference VND total, rows = actual "
+               "record count, expectedRows = reference count. code identifies the summary and valueDate "
+               "is its single date. "
+               "There are no transaction-level entries or separate reference dates in this register.",
     "requests": "amount = requested gross spend in VND, budget = available budget in VND",
     "orders": "billed = invoice total in VND, amount = PO total in VND",
     "vendors": "review = verification status, validTo = expiry date",
@@ -97,12 +102,22 @@ def project(sources: dict, registry: dict) -> dict:
                       "asOf": sources["as_of"]}
 
 
+def record_key(table):
+    """Expose verified register identity separately from fields available for comparison."""
+    rows = table.get("rows", [])
+    if rows and "code" in table["fields"]:
+        codes = {r.get("code") for r in rows}
+        if len(codes) == len(rows) and all(isinstance(code, str) and code.strip() for code in codes):
+            return {"unique_record_key": "code"}
+    return {}
+
+
 def planner_context(catalog: dict, locale: str, hint: list[str]) -> dict:
     # The observer's shortlist controls policy expansion. Keep all allowed schemas for corrections.
     selected = [catalog["tables"][s] for s in hint if s in catalog["tables"]]
     policies = sorted({p for table in selected or catalog["tables"].values() for p in table["binding"]["policies"]})
     return {
-        "tables": {k: {"columns": t["fields"], "example": t["rows"][0], "rows": len(t["rows"]),
+        "tables": {k: {"columns": t["fields"], "example": t["rows"][0], "rows": len(t["rows"]), **record_key(t),
                        "meaning": MEANINGS[k], "linked_rules": t["binding"]["policies"]}
                    for k, t in catalog["tables"].items()},
         "lookup_paths": [{k: p[k] for k in ("from", "key", "relation", "to")} for p in catalog["paths"]],

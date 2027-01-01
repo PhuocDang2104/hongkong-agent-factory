@@ -10,7 +10,7 @@ const full = process.env.BUILD_OFFICE_3D === 'true'
 const ocrFiles = new Map([
   ['worker.min.js','tesseract.js/dist/worker.min.js'],
   ['tesseract-core-lstm.wasm.js','tesseract.js-core/tesseract-core-lstm.wasm.js'],
-  ...['vie','eng'].map(lang=>[lang+'.traineddata.gz','@tesseract.js-data/'+lang+'/4.0.0_best_int/'+lang+'.traineddata.gz'] as const),
+  ...['vie','eng','chi_tra'].map(lang=>[lang+'.traineddata.gz','@tesseract.js-data/'+lang+'/4.0.0_best_int/'+lang+'.traineddata.gz'] as const),
 ])
 
 // Only the private loopback server adds the gateway credential. No client define or bundle secret.

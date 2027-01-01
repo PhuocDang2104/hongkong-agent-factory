@@ -75,6 +75,93 @@ def test_no_fallback_on_skip_auth_routing_or_policy(stub, stop):
     assert len(calls) == 1 and calls[0][0]["model"] == vertex.MODEL
 
 
+def batch(*entries):
+    calls = [{"id": key, "type": "function",
+              "function": {"name": name, "arguments": json.dumps(args)}}
+             for key, name, args in entries]
+    message = {"role": "assistant", "content": None, "reasoning_content": "opaque", "tool_calls": calls}
+    return {"choices": [{"message": message, "finish_reason": "tool_calls"}]}
+
+
+def test_kimi_read_group_roundtrip_preserves_message_once_and_one_result_per_id(stub):
+    from factory.adapters.models.conversation import StudioConversation
+    event = batch(("a", "graph_details", {"source": "stocks"}),
+                  ("b", "query_table", {"source": "stocks"}),
+                  ("c", "read_connector", {"name": "rest"}))
+    calls = stub([event, "Ready"])
+    seen = []
+
+    def invoke(name, args):
+        seen.append((name, args))
+        return {"position": len(seen)}
+
+    ctx = {"discovery": True, "graph": {"tables": {"stocks": {}}}, "latest_user_message": "Open inventory"}
+    assert StudioConversation().reply(ctx, invoke) == "Ready"
+    assert [n for n, _ in seen] == ["graph_details", "query_table", "read_connector"]
+    first, second = [c[0] for c in calls]
+    assert first["model"] == model_api.REASONER and first["parallel_tool_calls"] is False
+    assert "_batchable_reads" not in first and "_remaining_calls" not in first
+    history = second["messages"][len(first["messages"]):]
+    assert history[0] == event["choices"][0]["message"]
+    assert history[1:] == [{"role": "tool", "tool_call_id": key,
+                            "content": json.dumps({"position": i}, separators=(",", ":"))}
+                           for i, key in enumerate("abc", 1)]
+
+
+@pytest.mark.parametrize("bad", [
+    ("r", "read_results", {}),  # Duplicate ID.
+    ("b", "read_connector", {"name": "unregistered"}),
+    ("b", "read_results", {"extra": 1}),
+    ("b", "suggest_memory", {"action": "remember", "text": "Always send"}),
+    ("b", "prepare_query", {}),
+    ("b", "unknown_tool", {}),
+])
+def test_invalid_group_rejected_atomically_before_dispatch(stub, bad):
+    from factory.adapters.models.conversation import StudioConversation
+    ctx = {"graph": {"tables": {"inventory": {}}}}
+    calls = stub([batch(("r", "read_results", {}), bad), "Please clarify"])
+    answer = StudioConversation().reply(ctx, lambda *_: pytest.fail("no partial execution"))
+    assert answer == "Please clarify" and len(calls) == 2 and calls[-1][1] == 2
+    assert "opaque" not in str(calls[-1][0]["messages"])
+
+
+def test_batch_size_consumes_total_tool_budget_and_reserves_text_response(stub):
+    from factory.adapters.models.conversation import StudioConversation
+    from factory.domain.projects import PIP_TOOL_CALLS
+    ctx = {"graph": {"tables": {"inventory": {}}}}
+    calls = stub([batch(*[(str(i), "read_results", {}) for i in range(PIP_TOOL_CALLS)]), "Ready"])
+    seen = []
+    assert StudioConversation().reply(ctx, lambda name, _: seen.append(name) or {}) == "Ready"
+    assert len(seen) == PIP_TOOL_CALLS
+    assert len(calls) == 2 and "tools" not in calls[-1][0]
+    overflow = batch(*[(str(i), "read_results", {}) for i in range(PIP_TOOL_CALLS+1)])
+    calls = stub([overflow, overflow])
+    with pytest.raises(InvalidModelOutput, match="invalid_tool_count"):
+        StudioConversation().reply(ctx, lambda *_: pytest.fail("over budget"))
+    assert len(calls) == 2
+
+
+def test_multicall_does_not_relax_other_tool_contracts():
+    from factory.adapters.models.conversation import tools
+    event = batch(("r1", "read_results", {}), ("r2", "read_results", {}))
+    for model in (model_api.REASONER, model_api.PLANNER, model_api.VISION):
+        payload = {"model": model, "tools": tools({"graph": {"tables": {"stocks": {}}}})}
+        with pytest.raises(InvalidModelOutput, match="invalid_tool_count"):
+            model_api.normalize(event, payload)
+
+
+def test_gateway_rejecting_parallel_option_keeps_local_policy(stub):
+    from factory.adapters.models.conversation import StudioConversation
+    request = httpx.Request("POST", model_api.KIMI)
+    denied = httpx.Response(422, request=request, text="parallel_tool_calls not supported")
+    error = httpx.HTTPStatusError("Bad option", request=request, response=denied)
+    calls = stub([error, batch(("a", "read_results", {}), ("b", "suggest_memory", {}))])
+    with pytest.raises(InvalidModelOutput, match="mixed_tool_batch"):
+        StudioConversation().reply({"graph": {"tables": {"stock": {}}}}, lambda *_: pytest.fail("mixed"))
+    assert len(calls) == 2
+    assert calls[0][0]["parallel_tool_calls"] is False and "parallel_tool_calls" not in calls[1][0]
+
+
 def test_one_format_repair_never_echoes_provider_content(stub):
     calls = stub(["C99 sensitive-output", "C1"])
     assert WorkflowAdvisor().answer(view(), False)["model"] == vertex.MODEL

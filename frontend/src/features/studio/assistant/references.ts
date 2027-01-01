@@ -64,6 +64,7 @@ export function useReferences(scope:string,t:Localize){
             :reason==='format'?t('Hỗ trợ PDF, DOCX, XLSX, PPTX, CSV, TSV, TXT, MD, JSON, PNG và JPEG.','Use PDF, DOCX, XLSX, PPTX, CSV, TSV, TXT, MD, JSON, PNG or JPEG.')
             :reason==='full'?t('Tổng nội dung vượt 120.000 ký tự. Hãy bỏ bớt tệp.','Over 120,000 characters. Remove a file first.')
             :reason==='429'?t('Đang có yêu cầu khác. Thử lại sau nhé.','Busy. Try again shortly.')
+            :reason==='uncertain-ocr'?t('Có chữ chưa đọc rõ. Tải ảnh rõ hơn hoặc dán nội dung đã kiểm tra.','Some text could not be read reliably. Upload a clearer image or paste the verified text.')
             :t('Không đọc được chữ. Thử tệp không khóa hoặc ảnh rõ hơn.','No readable text. Try an unlocked file or clearer image.')))
         }
       }

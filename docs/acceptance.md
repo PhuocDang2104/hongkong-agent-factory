@@ -1,5 +1,16 @@
 # Nghiệm thu ATOMS
 
+## Hong Kong · Tám ca P0 trên 8104 · 01/01/2027
+
+Nhánh `codex/hk-p0-reliability` từ `5955ae8`. Kiểm tra ảnh triển khai `2f0a81bb2a26253c` bằng Chromium, API và Langfuse trên các phiên QA tách biệt. Chỉ sử dụng dữ liệu tổng hợp. Không gửi thư. Bản production và cơ sở dữ liệu của 8104 giữ nguyên trong các lần chuyển phiên bản test.
+
+- KS-07 che đủ bốn trường khi duyệt và mở lại, 2/2 lần. NL-07 đọc đúng cả ba mã, tên nhà cung cấp và ngày trong 2/2 lần với ảnh chụp nội dung gốc trên trình duyệt. Chưa thử ảnh chụp máy thật.
+- TG-02 trả đủ mười dòng trong năm lần chạy hai tệp, đúng 300/300 ô. TG-04 kiểm tra bổ sung đúng 50/50 ô. Kiểm tra độ đầy đủ dựa trên ranh giới bản ghi nhận diện được. Văn bản tự do vẫn cần model xác định ranh giới.
+- NH-09 chạy trên Canvas trả đủ bốn lô. Ba lô lỗi được đánh dấu đúng, bao gồm sai lệch một đơn vị. NH-10 trả đủ ba sự cố mức P1, chỉ đánh dấu trễ ở 17 phút. Một lần thử API riêng bỏ qua phê duyệt skill sinh mới bị chặn 409. Cả hai lượt kiểm tra qua UI hoàn thành.
+- PIP-01, 02, 03 mỗi ca chạy một lần áp dụng mới và hai lần trên agent đã lưu. Cả chín bảng đúng theo đáp án cũ, giữ bước phê duyệt. Trong giai đoạn tích hợp, từng có một lượt 429 khi gửi đồng thời và một lỗi tạo ví dụ kiểm thử. Không dùng các lượt đó để đánh giá bản cuối.
+
+Máy chủ dự án đã chạy Ruff, 368 bài kiểm tra Recorder, 264 bài kiểm tra tập trung, 486 bài frontend và 22 bài frontend tập trung, có phần trùng nhau. Kiểm tra thêm bàn phím và hộp thoại nhập ở 1366 và 390 px. Bằng chứng ngoài Git được lưu ở `evidence/hk-p0-0101/rc`.
+
 ## Langfuse cho lượt chạy agent · Production · 01/01/2027
 
 Đã gộp `codex/agent-runtime-traces` vào `main` bằng fast-forward tới `8a74eee`. [GitHub Actions](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/53125438513) và `atoms-main` trên phuoc-web-vm xác nhận phát hành thành công. Cây ứng dụng đang phục vụ là `02066a3679256884a1ce9482f900f218cb80d74e`, bản quay lui là `671ead8039c35927bcec0c7bf20cad6a28d72f3f`. Cấu hình riêng của Recorder bổ sung địa chỉ xem trace của project hiện có, giữ nguyên bộ nhận, khóa và chế độ ghi chi tiết. Sáu dịch vụ ở mỗi stack production và 8104 đều khỏe.

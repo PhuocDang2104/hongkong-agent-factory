@@ -7,6 +7,7 @@ from typing import Annotated, Literal, Protocol
 from uuid import UUID
 
 from factory.domain.intent import Intent
+from factory.domain.report_rules import ReportRules
 from factory.domain.projects import BRIEF_LIMIT, TableApproval
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
@@ -49,6 +50,7 @@ NodeSkill = Native | Literal["operation", "output", "recipe", "context", "tableS
 
 class NodeData(Model):
     skill: NodeSkill
+    reportRules: ReportRules = Field(default_factory=list)
     recipe: Recipe | None = None
     label: str | None = None
     text: Content | None = None
@@ -183,6 +185,8 @@ class Graph(Model):
 
     @model_validator(mode="after")
     def connected_ids(self):
+        if any(n.data.reportRules and n.data.skill != "tableReport" for n in self.nodes):
+            raise ValueError("Report rules require a table")
         ids = {n.id for n in self.nodes}
         if len(ids) != len(self.nodes) or any(e.source not in ids or e.target not in ids for e in self.edges):
             raise ValueError("Unknown node")
@@ -284,7 +288,7 @@ class ReportRow(Model):
 
 class ReportTable(Model):
     columns: list[Name] = Field(min_length=1, max_length=14)
-    rows: list[ReportRow] = Field(min_length=1, max_length=20)
+    rows: list[ReportRow] = Field(max_length=20)
     summary: str = Field(min_length=1, max_length=600)
     model: Name
 

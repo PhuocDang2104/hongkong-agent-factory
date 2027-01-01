@@ -104,9 +104,13 @@ The isolated gateway accepts explicitly approved synthetic audio and document in
 
 ## Reviewed input reports
 
-In signed-in public Studio, imageInput and textInput collect fresh synthetic input on manual Run. Image OCR uses the self-hosted Vietnamese and English language packs in a dedicated browser worker. Images and files never enter the API. Users can correct text before explicitly requesting extraction. No background schedules or handoffs for these workflows.
+In signed-in public Studio, imageInput and textInput collect fresh synthetic input on manual Run. A dedicated browser worker reads images with self-hosted Vietnamese, English and Traditional Chinese language packs. Users review the text and must correct uncertain scans before requesting extraction. Only the reviewed text reaches the API. These workflows run manually.
 
 POST /api/v1/studio/report accepts the active desk, built version, language and at most 6,000 reviewed characters. It uses the authenticated account and current field definitions. Only masked synthetic text and the report specification go to the configured model API document model. No tools or external actions are available. A tableReport returns a short summary and up to 20 rows of source-backed cells. Unavailable models, invalid evidence and stale versions fail closed. The normal workspace mutation saves the derived report and short excerpts in Activity or a manual review checkpoint, never the input file or a raw input field. Review controls release of the report, not the initial model request. Query never receives execution rows.
+
+For repeated records and recognized CSV layouts, the extractor binds a result to each source record and checks each cell against its own record. A missing record or invalid evidence triggers a bounded retry before the request fails. Unstructured prose without reliable boundaries still depends on the model to identify the records.
+
+Pip can propose a complete replacement for the ordered `reportRules` on a tableReport node. Only Apply saves it. The report request carries the same rules as the visible draft. The server rejects a mismatch with the stored configuration. It applies typed sorts, comparisons, flags and limits after validating the source table and before review, retaining source evidence for each result. Date windows include both endpoints. Blank cells sort last and never satisfy a comparison. A filter can legitimately produce zero matches. The approval boundary remains in place.
 
 ## Workflow editor
 

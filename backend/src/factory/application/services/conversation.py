@@ -18,7 +18,7 @@ from factory.domain.conversation import Chat, Note, Preview, QueryTurn, View
 from factory.domain.links import Links
 from factory.domain.requirements import Evaluation
 from factory.domain.sheets import OPERATORS, Program, ensure, execute
-from factory.domain.training_graph import MEANINGS, planner_context
+from factory.domain.training_graph import MEANINGS, planner_context, record_key
 from factory.domain.workflow import digest
 from factory.sovereign.knowledge_store import mask
 from factory.sovereign.recorder import Conflict
@@ -91,7 +91,8 @@ def context(request: Chat, catalog, draft, job, visible, links: Links):
                                  "program": job["spec"]["program"]} if job else None,
                       "result": {k: v for k, v in visible.items() if k != "rows"},
                       "row_count": len(visible["rows"]) if "rows" in visible else None},
-        "graph": {"tables": {k: {"columns": list(t["fields"]), "meaning": MEANINGS.get(k, k)}
+        "graph": {"tables": {k: {"columns": list(t["fields"]), "meaning": MEANINGS.get(k, k), **record_key(t),
+                                 "linked_rules": t.get("binding", {}).get("policies", [])}
                              for k, t in catalog["tables"].items()},
                   **({} if view.discovery else {"operators": {k: v for k, v in OPERATORS.items()
                                                             if k in catalog["skills"]}}),

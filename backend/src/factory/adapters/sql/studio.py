@@ -10,7 +10,7 @@ from sqlalchemy import Engine, text
 from factory.application.ports.studio import (
     PROCUREMENT, SESSION, SUPPLIER, Capacity, Change, Conflict, Expired, SupplierConfig, SupplierInsights, TrackerCommand,
 )
-from factory.application.services.supplier import advance, due, idle
+from factory.application.services.supplier import advance, due, idle, protect_saved_drafts
 
 
 def fingerprint(value: str) -> str:
@@ -92,6 +92,8 @@ class PgStudio:
                   AND key NOT IN ('session:acb-sourcing', 'desk:acb-sourcing', 'flow:acb-sourcing')
                 ORDER BY key
             """), params).all())
+            if "tracker" in items:
+                protect_saved_drafts(items["tracker"])
             history = {}
             for desk, receipt in db.execute(text("""
                 SELECT desk,body FROM shared.run WHERE account=:account ORDER BY id DESC
@@ -224,9 +226,10 @@ class PgStudio:
 
     @staticmethod
     def _state(db, account):
-        return db.scalar(text("""
+        state = db.scalar(text("""
             SELECT body FROM shared.item WHERE account=:account AND key='tracker'
         """), {"account": account}) or idle()
+        return protect_saved_drafts(state)
 
     def tracker(self, username: str, token: str, command: TrackerCommand | None = None):
         if username != PROCUREMENT:

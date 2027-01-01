@@ -6,6 +6,7 @@ import re
 from uuid import uuid4
 
 from factory.application.ports.studio import Conflict, SupplierConfig, TrackerCommand, every_day
+from factory.domain.privacy import mask_identity
 from factory.domain.runs import HKT
 from factory.domain.supplier import execution_order, reconcile, reminder
 
@@ -52,9 +53,16 @@ def next_check(state):
 
 
 def protect(body):
-    masked = re.sub(r"[^\s@]+@[^\s@]+", "[email]", body)
+    masked = re.sub(r"[^\s@]+@[^\s@]+", "[email]", mask_identity(body))
     masked = re.sub(r"(?i)((?:password|mật khẩu|secret|api[_ -]?key|token)\s*[:=]\s*)\S+", r"\1[masked]", masked)
     return re.sub(r"\+?(?:\d[ .()-]?){7,}\d", "[masked]", masked).strip()
+
+
+def protect_saved_drafts(state):
+    """Also protect old, already approved drafts on reads and before release."""
+    for draft in state.get("drafts", []):
+        draft["body"] = mask_identity(draft["body"])
+    return state
 
 
 def record_draft(state, cmd):
@@ -72,8 +80,7 @@ def record_draft(state, cmd):
     elif cmd.action == "reject" and target["status"] in {"pending", "approved"}:
         target["status"] = "rejected"
     elif cmd.action == "approve" and target["status"] == "pending":
-        if cmd.body is not None:
-            target["body"] = protect(cmd.body)
+        target["body"] = protect(cmd.body if cmd.body is not None else target["body"])
         # Send-only review combines the content lock and release at Send.
         # A distinct manual send command is still required for the internal outbox.
         target["status"] = "approved"

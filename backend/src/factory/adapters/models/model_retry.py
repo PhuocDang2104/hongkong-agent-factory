@@ -70,13 +70,26 @@ def _next(exc, payload, remaining, fallback_model=None):
     if isinstance(exc, (InvalidModelOutput, ValidationError)):
         detail = f"{exc.code} at {exc.path}" if isinstance(exc, InvalidModelOutput) else "invalid_combination"
         hint = f"Invalid output. Correct {detail}. Return only the requested format."
+        if isinstance(exc, InvalidModelOutput) and exc.code == "expected_nonempty_unpadded_rows":
+            hint += (" Begin each result row with a field label and end with a value or an em dash. "
+                     "Remove whitespace at both ends of each row in inputs, expected and reviews.")
         if isinstance(exc, InvalidModelOutput) and exc.code == "context_echo":
             hint = ("Answer the user's latest request directly or call the appropriate tool. "
                     "Do not copy the input JSON, internal state, or the previous invalid reply.")
+        elif isinstance(exc, InvalidModelOutput) and exc.code in (
+            "invalid_tool_count", "duplicate_tool_id", "mixed_tool_batch",
+        ):
+            hint = ("No tool from your last response was executed. Call exactly one tool now. "
+                    "Wait for its result before requesting another tool.")
         return _repair(payload, hint), 0, False, "format"
     if _unsupported_schema(exc, payload):
         # No change to the contract validated locally.
         return {**payload, "_json_mode_only": True}, 0, False, "compatibility"
+    if (payload.get("parallel_tool_calls") is False and isinstance(exc, httpx.HTTPStatusError)
+            and exc.response.status_code in (400, 422)
+            and "parallel_tool_calls" in exc.response.text[:1024].lower()):
+        # Some compatible gateways reject this option. The local batch contract still applies.
+        return {k: v for k, v in payload.items() if k != "parallel_tool_calls"}, 0, False, "compatibility"
     delay = _delay(exc)
     if delay is None:
         return None

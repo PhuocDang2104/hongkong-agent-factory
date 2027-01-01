@@ -9,7 +9,8 @@ from factory.adapters.models.supplier import SupplierModel
 from factory.application.ports.studio import (
     PROCUREMENT, SUPPLIER, Change, Conflict, SupplierConfig, TrackerCommand,
 )
-from factory.application.services.supplier import advance, due, idle
+from factory.application.services.supplier import advance, due, idle, protect_saved_drafts
+from factory.domain.privacy import mask_identity
 from factory.domain.supplier import documents
 from factory.entrypoints.atomix import app
 
@@ -140,6 +141,32 @@ def test_supplier_register_is_a_direct_lookup():
     assert set(documents(True, False)) and all(key.startswith("EM-") for key in documents(True, False))
     assert all(key.startswith("AR-") for key in documents(False))
     assert documents(False, False) == {}
+
+
+@pytest.mark.parametrize(("value", "expected"), [
+    ("Contact HKID A123456(7)", "Contact HKID [masked]"),
+    ("(xy 001234 ( a ))", "([masked])"),
+    ("身分證號碼：QZ-654321（0）收件", "身分證號碼：[masked]收件"),
+    ("HKID No. ab123456a", "HKID No. [masked]"),
+    ("香港身份證號：T6543210", "香港身份證號：[masked]"),
+    ("AB123456A / INV123456(5) / AX-123456", "AB123456A / INV123456(5) / AX-123456"),
+])
+def test_identity_redaction_is_idempotent_and_preserves_unrelated_references(value, expected):
+    assert mask_identity(value) == mask_identity(expected) == expected
+
+
+def test_supplier_masks_identity_before_approval_and_on_old_draft_reads():
+    state = step(step(preview(), "run"), "review")
+    first, second = state["drafts"][:2]
+    approved = step(state, "approve", id=first["id"],
+                    body="Contact test@example.com, +852 5123 4567, HKID R901234(6), password: abc123")
+    body = approved["drafts"][0]["body"]
+    assert body == "Contact [email] [masked], HKID [masked], password: [masked]"
+    # Omitting the command body must still protect an existing draft.
+    second["body"] = "ID XY901234(A)"
+    assert step(state, "approve", id=second["id"])["drafts"][1]["body"] == "ID [masked]"
+    first["status"], first["body"] = "approved", "ID P043219(1)"
+    assert protect_saved_drafts(state)["drafts"][0]["body"] == "ID [masked]"
 
 
 def test_only_separate_per_draft_actions_can_deliver():

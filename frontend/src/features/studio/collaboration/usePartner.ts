@@ -4,6 +4,7 @@ import { projectAnswer } from '../assistant/pipProject'
 import { canvasOutline } from '../agentGuide'
 import { clean } from '../composer'
 import { compileEdits, type ChangeSet } from '../canvasEdits'
+import { configureReport, reportRules } from '../inputReport'
 import type { Workshop } from '../useWorkshop'
 import { maskLocal } from '../supplier/privacy'
 import { useLanguage } from '../language'
@@ -125,6 +126,17 @@ export function usePartner(work:Workshop,on:boolean,proposal:ChangeSet|undefined
           const outline=before.graph?canvasOutline(assistant.getView?.(),id,vi,true):undefined
           const response=await projectAnswer(work.run.session,id,prompt,vi?'vi':'en','ask',outline,{signal:active.signal,focus:target??''})
           if(!current())return
+          if(response?.reportRules && before.graph){
+            const rules=response.reportRules
+            if(equal(reportRules(before.graph),rules)){
+              void assistant.recordTurn(prompt,t('Bảng đã dùng các quy tắc này.','These table rules are already active.'))
+              return finish()
+            }
+            const update=configureReport(before.graph,rules,vi)
+            assistant.propose(update)
+            void assistant.recordTurn(prompt,t('Áp dụng để dùng quy tắc này sau khi trích xuất và trước khi duyệt.','Apply to update how the extracted rows are processed before review.')+'\n\n'+update.text)
+            return finish()
+          }
           if(response?.requirement){
             const requirement=response.requirement
             if(!prompt.includes(requirement.detail))return finish(stale)

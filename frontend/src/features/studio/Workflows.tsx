@@ -7,7 +7,7 @@ import { AgentSchedule } from './AgentSchedule'
 import { CanvasStart } from './CanvasStart'
 import { RunViewer } from './RunDocument'
 import { InputDialog } from './InputDialog'
-import { inputKinds, needsInput, type ReportTable } from './inputReport'
+import { inputKinds, needsInput, reportRules, ruleText, type ReportTable } from './inputReport'
 import type { Receipt } from './operations'
 import { systemCopy } from './systemCopy'
 import { builtInLabel } from './presets'
@@ -679,7 +679,7 @@ function Editor({
       canvas={
         <>
           {intake && equal(intake.graph,snapshot(graph)) && desk.version===intake.version &&
-            <InputDialog desk={desk} kinds={intake.kinds} close={()=>setIntake(undefined)} finish={runGraph}/>}
+            <InputDialog desk={desk} kinds={intake.kinds} rules={reportRules(intake.graph)} close={()=>setIntake(undefined)} finish={runGraph}/>}
           <Assembly request={work.assembly} desk={desk.id} version={desk.version} links={edges} stage={stage}/>
           <ReactFlow<Block, Edge>
             key={vertical ? 'portrait' : 'wide'}
@@ -839,6 +839,9 @@ function Editor({
                       <Glyph skill={current.data.skill} />
                       {title(current)}
                     </h2>
+                    {!!current.data.reportRules?.length&&<ol>
+                      {current.data.reportRules.map((rule,index)=><li key={index}>{ruleText(rule,vi)}</li>)}
+                    </ol>}
                     <p>{current.data.skill==='apify' ? t('Chọn nguồn bài đăng cho bước này.', 'Select a feed for this step.')
                       : current.data.text==='@verify-posts' ? t('Đối chiếu mã và liên kết nguồn. Dừng nếu có nội dung mâu thuẫn.', 'Check post IDs and links. Stop on conflicting evidence.')
                       : current.data.text==='@verify-calls' ? t('Kiểm tra mã, định dạng và lời thoại từng cuộc gọi.', 'Verify each call ID, format and transcript.')

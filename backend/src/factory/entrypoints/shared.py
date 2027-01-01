@@ -16,7 +16,8 @@ from factory.application.ports.studio import (
 )
 from factory.application.services.workflow_assistant import Question, context
 from factory.application.services.discovery import discovery_context
-from factory.application.services.input_report import ReportRequest, prepare_report
+from factory.application.services.input_report import prepare_report
+from factory.application.services.report_execution import ReportRun, current_rules, execute_rules
 from factory.application.services.mirror import MirrorRequest, Wording
 from factory.domain.supplier import excerpt
 
@@ -147,16 +148,18 @@ def mirror(body: MirrorRequest, request: Request, db: StudioStore = Depends(stor
 
 
 @router.post("/report")
-def report(body: ReportRequest, request: Request, db: StudioStore = Depends(store), auth=Depends(identity)):
+def report(body: ReportRun, request: Request, db: StudioStore = Depends(store), auth=Depends(identity)):
     snapshot = db.read(*auth, -1)
     if not snapshot:
         raise HTTPException(403)
     view = prepare_report(snapshot["items"], body)
-    if not view:
+    if not view or not current_rules(snapshot["items"], body):
         raise HTTPException(409)
     advisor = getattr(request.app.state, "advisor", None)
     try:
         result = advisor.report(view) if advisor else None
+        if result and body.reportRules:
+            result = execute_rules(result, body)
     except ValueError:
         raise HTTPException(422, detail="Check the source text and fields.") from None
     if not result:

@@ -100,7 +100,11 @@ def _messages(payload):
             messages.append({"role": "tool", "tool_call_id": item["call_id"], "content": item["output"]})
         elif kind == "function_call":
             if "provider_message" in item and payload["model"] == REASONER:
-                messages.append(item["provider_message"])
+                # Kimi requires the original assistant message (including opaque reasoning).
+                # It owns the whole batch and must appear once, followed by one result per ID.
+                original = item["provider_message"]
+                if item["call_id"] == original["tool_calls"][0]["id"]:
+                    messages.append(original)
                 continue
             call = {"id": item["call_id"], "type": "function",
                     "function": {"name": item["name"], "arguments": item["arguments"]}}
@@ -169,7 +173,7 @@ def chat_request(payload):
             body["tool_choice"] = {"type": "function", "function": {"name": name}}
         else:
             body["tool_choice"] = choice
-        if model == VISION:
+        if model == VISION or (model == REASONER and payload.get("parallel_tool_calls") is False):
             body["parallel_tool_calls"] = False
     if response_format := _response_format(payload):
         body["response_format"] = response_format
@@ -193,18 +197,28 @@ def normalize(data, payload):
     if calls is None:
         calls = []
     required = payload.get("tool_choice") == "required" or choice["finish_reason"] == "tool_calls"
-    if not isinstance(calls, list) or len(calls) > 1 or (required and not calls):
+    # Only an explicitly opted-in read loop may receive a batch. All other endpoints
+    # retain their single-action contracts, even if the provider ignores the wire flag.
+    batchable = payload.get("_batchable_reads", ()) if payload["model"] == REASONER else ()
+    limit = payload.get("_remaining_calls", 1) if batchable else 1
+    if not isinstance(calls, list) or len(calls) > limit or (required and not calls):
         raise InvalidModelOutput("invalid_tool_count")
     allowed = {t["name"]: t for t in payload.get("tools", [])}
     output = []
+    call_ids = set()
     for item in calls:
         if (not isinstance(item, dict) or item.get("type", "function") != "function"
                 or not isinstance(item.get("id"), str) or not item["id"].strip()):
             raise InvalidModelOutput("invalid_tool_call")
+        if item["id"] in call_ids:
+            raise InvalidModelOutput("duplicate_tool_id")
+        call_ids.add(item["id"])
         fn = item.get("function")
         if (not isinstance(fn, dict) or not isinstance(fn.get("name"), str)
                 or fn["name"] not in allowed or payload.get("tool_choice") == "none"):
             raise InvalidModelOutput("unknown_tool")
+        if len(calls) > 1 and fn["name"] not in batchable:
+            raise InvalidModelOutput("mixed_tool_batch")
         args = validate_json(fn.get("arguments"), allowed[fn["name"]], tool=True)
         for field in ("reply", "brief"):
             check_visible_reply(args.get(field), payload.get("_context_keys"))

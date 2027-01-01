@@ -18,9 +18,11 @@ COMPARISONS = {"=": operator.eq, "!=": operator.ne, ">": operator.gt, "<": opera
                ">=": operator.ge, "<=": operator.le}
 ARITHMETIC = {"+": operator.add, "-": operator.sub, "*": operator.mul, "/": operator.truediv}
 OPERATORS = {
-    "filter": "[column, =|!=|>|>=|<|<=|contains, literal or $otherColumn]. Keep matching rows.",
+    "filter": "[column, =|!=|>|>=|<|<=|contains, literal or $otherColumn]. For any of up to four "
+              "conditions, separate triples with 'or' in the same list. Separate filter steps mean AND.",
     "join": "[key column, related table]. Lookup its unique code via a graph edge. Adds table.column fields.",
-    "compute": "[left numeric column, +|-|*|/, $otherColumn or number, new_name]. Per row, in that order.",
+    "compute": "[left numeric column, operator, $otherColumn or number, new_name]. Per row use +|-|*|/ "
+               "for arithmetic, or =|!=|>|>=|<|<= for a numeric flag (1 true, 0 false).",
     "group": "[key column, sum|count|avg|min|max, numeric column or * for count, new_name]. Only key and new_name remain.",
     "sort": "[column, asc|desc]. Stable sort.",
     "take": "[positive integer]. Keep the first N in current order.",
@@ -105,6 +107,16 @@ def operand(value: str, fields: dict, kind: str):
     return lambda row: constant
 
 
+def _condition(fields, key, op, value):
+    ensure(key in fields, "UNKNOWN_COLUMN")
+    right = operand(value, fields, fields[key])
+    if op == "contains":
+        ensure(fields[key] == "text", "TEXT_REQUIRED")
+        return lambda row: right(row).casefold() in row[key].casefold()
+    ensure(op in COMPARISONS, "UNKNOWN_COMPARISON")
+    return lambda row: COMPARISONS[op](row[key], right(row))
+
+
 def column_name(name: str, fields: dict):
     ensure(re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", name) and name not in fields
            and name not in {"constructor", "prototype"}, "INVALID_ALIAS")
@@ -133,14 +145,11 @@ def apply_step(catalog: dict, source: str, sheet: Sheet, step: Operation, batch:
         return Sheet(fields, rows[:int(key)])
     ensure(key in fields, "UNKNOWN_COLUMN")
     if name == "filter":
-        ensure(len(args) == 3, "BAD_FILTER")
-        _, op, value = args
-        right = operand(value, fields, fields[key])
-        if op == "contains":
-            ensure(fields[key] == "text", "TEXT_REQUIRED")
-            return Sheet(fields, [row for row in rows if right(row).casefold() in row[key].casefold()])
-        ensure(op in COMPARISONS, "UNKNOWN_COMPARISON")
-        return Sheet(fields, [row for row in rows if COMPARISONS[op](row[key], right(row))])
+        ensure(len(args) % 4 == 3 and all(x.lower() == "or" for x in args[3::4]), "BAD_FILTER")
+        # Validate every clause before looking at any row. Short-circuiting must never
+        # hide an unknown field or incompatible comparison in a later clause.
+        checks = [_condition(fields, *args[i:i+3]) for i in range(0, len(args), 4)]
+        return Sheet(fields, [row for row in rows if any(check(row) for check in checks)])
     if name == "join":
         ensure(len(args) == 2, "BAD_JOIN")
         target = args[1]
@@ -154,8 +163,11 @@ def apply_step(catalog: dict, source: str, sheet: Sheet, step: Operation, batch:
     if name == "compute":
         ensure(len(args) == 4 and fields[key] == "number", "NUMERIC_FORMULA_REQUIRED")
         _, op, value, alias = args
-        ensure(op in ARITHMETIC, "UNKNOWN_OPERATOR")
         column_name(alias, fields)
+        if op in COMPARISONS:
+            matches = _condition(fields, key, op, value)
+            return Sheet(fields | {alias: "number"}, [r | {alias: int(matches(r))} for r in rows])
+        ensure(op in ARITHMETIC, "UNKNOWN_OPERATOR")
         right = operand(value, fields, "number")
         ensure(op != "/" or all(right(r) != 0 for r in rows), "ZERO_DIVISOR")
         calculated = [r | {alias: number(ARITHMETIC[op](r[key], right(r)))} for r in rows]

@@ -6,7 +6,9 @@ from factory.domain.links import LINK, hide, swap, tidy
 from factory.domain.intent import (
     Intent, TRACKER_TRANSFORMS, TRANSFORMS, available_edits, manifests, review_boundaries, summarize,
 )
+from factory.domain.privacy import mask_identity
 from factory.domain.projects import BRIEF_LIMIT, PIP_EXCHANGES, PIP_REPLY_CHARS
+from factory.domain.report_rules import ReportRules
 from pydantic import Field, model_validator
 
 from factory.application.ports.studio import SUPPLIER, Key, Model, NodeSkill, SupplierConfig
@@ -19,6 +21,7 @@ Caption = Annotated[str, Field(max_length=240)]
 
 
 class CanvasOutline(Model):
+    reportRules: ReportRules = Field(default_factory=list)
     purpose: Caption
     source: Caption
     output: Caption
@@ -76,6 +79,7 @@ def mask(text: str) -> str:
 
 
 def _mask_words(text: str) -> str:
+    text = mask_identity(text)
     text = re.sub(r"(?i)\b(password|token|secret|api[_ -]?key|mật khẩu)\s*[:=]\s*\S+", "[secret]", text)
     return re.sub(r"[\w.+-]+@[\w.-]+\.\w+", "[email]", text)
 
@@ -224,6 +228,12 @@ def context(question: Question, role: str, items: dict):
             }
             visible = workflow["visible_canvas"]
             if canvas.skills:
+                if "tableReport" in canvas.skills:
+                    workflow["report_rules"] = [
+                        {k: hide(mask(v)) if isinstance(v, str) and not (k == "value" and rule.kind == "date") else v
+                         for k, v in rule.model_dump().items()}
+                        for rule in canvas.reportRules
+                    ]
                 for node, skill in zip(visible["steps"], canvas.skills, strict=True):
                     node["skill"] = skill
                     if node["id"] in canvas.operators:

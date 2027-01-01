@@ -167,6 +167,7 @@ export class AccountStore {
       reply?:string|null; reason?:string; model?:string; edits?:import('./canvasEdits').Edit[]; codes?:string[]; depth?:'brief'|'detail'|'checklist'|null
       clarification?:import('./canvasEdits').Edit
       requirement?:import('./intent').RevisionRequest
+      reportRules?:import('./inputReport').ReportRule[]
       intake?:import('./policyBrief').Intake
     }>
   }
@@ -181,8 +182,10 @@ export class AccountStore {
       this.refresh()
     }
   }
-  report(desk:string,version:number,lang:'vi'|'en',text:string,signal:AbortSignal) {
-    return this.request('report','POST',JSON.stringify({desk,version,lang,text,reviewed:true}),signal) as Promise<import('./inputReport').ReportTable>
+  async report(desk:string,version:number,lang:'vi'|'en',text:string,signal:AbortSignal,reportRules?:import('./inputReport').ReportRule[]) {
+    const writes=this.pending.filter(p=>Object.hasOwn(p.items,'flow:'+desk))
+    if((await Promise.all(writes.map(p=>p.done))).includes(false))throw Error('sync')
+    return this.request('report','POST',JSON.stringify({desk,version,lang,text,reviewed:true,reportRules}),signal) as Promise<import('./inputReport').ReportTable>
   }
   mirror(summary: import('./mirror/analysis').Summary, signal: AbortSignal) {
     return this.request('mirror', 'POST', JSON.stringify(summary), signal) as Promise<import('./mirror/analysis').Analysis>
@@ -200,7 +203,7 @@ export class AccountStore {
     return response.blob()
   }
   private async request(url: string, method = 'GET', body?: string, cancel?:AbortSignal) {
-    const timeout=AbortSignal.timeout(url === 'tracker' ? 45000 : ['assist','report','mirror','apify'].includes(url) ? 29000 : 10000)
+    const timeout=AbortSignal.timeout(url === 'report' ? 58000 : url === 'tracker' ? 45000 : ['assist','mirror','apify'].includes(url) ? 29000 : 10000)
     const r = await fetch(path + url, {
       method, body, headers: {...headers, 'X-Atoms-Account':this.username},
       cache:'no-store', signal: cancel?AbortSignal.any([timeout,cancel]):timeout,

@@ -118,6 +118,9 @@ def capabilities(catalog, input_reports=False, device=None):
             "browser_operations": skills["execution"]["browser"],
             "recorded_skills": skills["execution"]["recordings"],
             "connector_fields": skills["execution"]["connectors"],
+            "sample_report_defaults": "Read-only ATOMS sample registers. Manual Run. Display a Studio table "
+                                      "with record identifiers, relevant comparisons and any exception flags. "
+                                      "No scheduled actions, external changes or delivery.",
             "tables": "Filter, sort, join and compute over built-in registers. Missing fields can be separated. "
                       "Custom pure per-row derivations can be written and tested for explicit approval.",
             "review": "HITL gates hold rows until approved. Rejection stops for revision."}
