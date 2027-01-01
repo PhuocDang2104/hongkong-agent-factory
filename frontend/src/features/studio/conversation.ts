@@ -1,5 +1,6 @@
-import {useEffect, useRef, useState} from 'react'
-import {employeeSession, scoped, staff} from './employee'
+import {useEffect, useRef, useState, useSyncExternalStore, type SetStateAction} from 'react'
+import {employeeSession, googleName, scoped, staff} from './employee'
+import {PromptDrafts} from './assistant/promptDrafts'
 import {request} from './recorder/flow'
 import {browserInventory} from './recorder/learn/browserBridge'
 import type {ExecutionPlan} from './assistant/execution'
@@ -171,11 +172,12 @@ export function historyForModel(turns:ChatTurn[],discovery=false){
 }
 
 export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
-  onAdopt:(draft:Draft)=>void,lock?:(busy:boolean)=>void,bank?:Bank){
+  onAdopt:(draft:Draft)=>void,lock?:(busy:boolean)=>void,bank?:Bank,sessionDrafts?:PromptDrafts){
   const key=conversationKey()
   const demo=view.page==='workspace'&&view.workspaceDemo
   const [lib,update]=useState(()=>demo?fresh():load(key))
-  const [text,write]=useState('')
+  const [localDrafts]=useState(()=>new PromptDrafts())
+  const drafts=sessionDrafts??localDrafts
   const [pending,wait]=useState('')
   const [problem,error]=useState('')
   const [stale,invalidate]=useState(false)
@@ -183,6 +185,11 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
   const abort=useRef<AbortController|undefined>(undefined)
   const thread=lib.threads.find(x=>x.id===lib.selected)!
   const turns=thread.turns
+  const profile=googleName()
+  const draftKey=(item:Thread)=>JSON.stringify([key,profile,item.turns.length?item.id:null])
+  const draftFor=(item:Thread)=>drafts.read(draftKey(item))
+  const text=useSyncExternalStore(drafts.subscribe,()=>draftFor(thread))
+  const write=(value:SetStateAction<string>)=>drafts.write(draftKey(thread),value)
   const files=useReferences(key+':'+thread.id,t)
   const busy=!!pending||!!files.loading
   const input=useRef<HTMLTextAreaElement>(null)
@@ -192,7 +199,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       // A page frozen for Back/Forward must not restore the temporary transcript.
       function reset(){
         abort.current?.abort()
-        update(fresh());write('');error('');invalidate(false)
+        update(fresh());drafts.clear();error('');invalidate(false)
       }
       window.addEventListener('pagehide',reset)
       return ()=>window.removeEventListener('pagehide',reset)
@@ -206,7 +213,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
     function changed(e:StorageEvent){
       if(e.key!==key)return
       abort.current?.abort()
-      update(load(key));write('')
+      update(load(key))
       error(t('Cuộc trò chuyện vừa được cập nhật ở tab khác.','Conversation updated in another tab.'))
     }
     window.addEventListener('storage',changed)
@@ -215,7 +222,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       window.removeEventListener('storage',changed)
       window.removeEventListener('pip:history',refresh)
     }
-  },[key,t,demo])
+  },[key,t,demo,drafts])
   useEffect(()=>()=>{abort.current?.abort()},[])
   useEffect(()=>{
     const list=feed.current
@@ -237,14 +244,20 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
   }
   function switchTo(next:Library){
     files.clear()
-    save(next);write('');error('');input.current?.focus()
+    save(next);error('');input.current?.focus()
   }
-  function start(){
+  function start(starter=''){
     const other=lib.threads.find(x=>x.turns.length===0)??blank()
+    const unsent=draftFor(other)
+    if(unsent.trim()&&unsent!==starter&&!confirm(t(
+      'Bỏ yêu cầu chưa gửi trong cuộc trò chuyện mới?', 'Discard the unsent prompt in your new chat?')))return false
+    drafts.write(draftKey(other),starter)
     switchTo({...lib,selected:other.id,threads:[other,...lib.threads.filter(x=>x.id!==other.id)]})
+    return true
   }
   function discard(){
     if(!confirm(t('Xóa cuộc trò chuyện này? Các ghi nhớ đã lưu vẫn được giữ.','Delete this chat? Saved preferences are kept.')))return
+    write('')
     const rest=lib.threads.filter(x=>x.id!==thread.id)
     if(!rest.length)rest.push(blank())
     switchTo({...lib,selected:rest[0].id,threads:rest})
@@ -317,7 +330,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       }
       if(demo)answer.memory=null
       change([...turns,{...answer,id:crypto.randomUUID(),user:message,fileKey:files.key}])
-      write('')
+      if(value===text)write('')
       requestAnimationFrame(()=>{
         if(!feed.current?.contains(document.activeElement))input.current?.focus()
       })
@@ -383,7 +396,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       onAdopt(draft)
     })
   }
-  return {lib,thread,turns,text,write,input,feed,files,start,discard,remember,ask,adopt,createAgent,rejectSkill,busy,pending,problem,volatile,stale,
+  return {lib,thread,turns,text,write,draftFor,input,feed,files,start,discard,remember,ask,adopt,createAgent,rejectSkill,busy,pending,problem,volatile,stale,
     choose:(selected:string)=>switchTo({...lib,selected}),
     forget:(value:string)=>save({...lib,notes:lib.notes.filter(n=>n!==value)}),
     dismiss:(turn:ChatTurn)=>change(turns.map(x=>x===turn?{...x,proposal:null}:x)),

@@ -395,7 +395,8 @@ separate in-record voice control. Correction notes identify the correction witho
   planning, compilation and critique with session capabilities. A precheck never executes
   or authorizes anything. Revalidate when the brief, inputs or capabilities change.
 * `POST /api/pa/learn/recommendation` checks one Mirror suggestion. `supported: true` means
-  Factory has a reviewed plan. Otherwise `reason` says why and `ask` says whether Pip can settle
+  Factory has a reviewed plan. On HTTP 429, respect `Retry-After` in seconds before
+  rechecking. A manual retry must request a new verdict. Otherwise `reason` says why and `ask` says whether Pip can settle
   it with the person. `ask` is true for `details` (a question is open), `unverified` (no plan
   confirmed in the short check), `teach`, `extension` and `skill` (a new skill needs approval).
   A matching, safe goal that needs unattended monitoring or scheduling returns
@@ -405,7 +406,15 @@ separate in-record voice control. Correction notes identify the correction witho
   The server matches the exact language, brief and full description against the reviewed
   examples before returning the same discussion-only response. Any change to the copy
   requires the normal audit. This shortcut is unavailable in chat, planning and execution.
-  Only the user can accept a separately checked alternative. Withhold `unsafe`,
+  Only the user can accept a separately checked alternative. The signed-in sample
+  offers a separate one-run request for a pasted procurement message. The person
+  approves the resulting table and updates the original spreadsheet themselves.
+  For that exact English request and the built-in invoice comparison, Factory
+  can use a source-reviewed plan when the full description and brief match,
+  there is no device or recipe context, and the session supports the input.
+  Each check recompiles and preflights the plan with the current catalog.
+  Failure returns `unverified`. Other inputs use the normal audit and planner.
+  Send still requires the usual assessment and scope review. Withhold `unsafe`,
   `mismatch`, `unsupported` and any answer without `ask`. An open question stores no plan, so
   the request goes through the full assessment when the person sends it.
 * Factory may choose a native Studio DAG, a typed table with approved or newly sandboxed

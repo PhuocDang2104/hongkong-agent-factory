@@ -117,6 +117,19 @@ export function recorderSession() {
   return transient.get(key)!
 }
 
+// Keep the existing HTTP status as the message for other Recorder callers.
+export class RateLimit extends Error {
+  readonly retryAt: number
+  constructor(header: string | null) {
+    super('429')
+    const now = Date.now()
+    const until = /^\d+$/.test(header ?? '') ? now + Number(header) * 1000
+      : header?.endsWith('GMT') ? Date.parse(header) : NaN
+    // Proxies can omit the hint. Avoid a hot loop or overflowing a browser timer.
+    this.retryAt = Number.isFinite(until) && until - now <= 2_147_483_647 ? until : now + 5000
+  }
+}
+
 export async function request<T>(path: string, body?: object, signal?: AbortSignal): Promise<T> {
   const res = await fetch('/api/pa/' + path, {
     method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), signal,
@@ -124,6 +137,7 @@ export async function request<T>(path: string, body?: object, signal?: AbortSign
     credentials: 'omit', cache:'no-store', mode:'same-origin', redirect:'error', referrerPolicy:'origin',
   })
   if (!res.ok) {
+    if (res.status === 429) throw new RateLimit(res.headers.get('Retry-After'))
     const detail=await res.json().catch(()=>null) as {detail?:string}|null
     const reason=detail?.detail
     if(path.startsWith('learn/')&&res.status===503&&reason&&

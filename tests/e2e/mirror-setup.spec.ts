@@ -9,7 +9,7 @@ const mesa = process.env.ATOMS_MESA === '1'
 const guide = /view=mirror-setup&welcome=1/
 const signIn = async (page: Page, lang = 'en') => {
   await page.goto('/login?lang=' + lang)
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await page.getByRole('button', { name: 'Try the demo', exact: true }).click()
 }
 const step = (page: Page) => page.locator('.setup-step h1')
 const current = (page: Page) => page.locator('.setup-progress [aria-current=step]')

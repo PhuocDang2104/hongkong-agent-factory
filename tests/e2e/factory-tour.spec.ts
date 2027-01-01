@@ -16,7 +16,7 @@ const next = (page: Page) => page.locator('.tour-next')
 const seen = (page: Page) => page.evaluate(() => localStorage.getItem('atoms.factory.tour'))
 async function arrive(page: Page, lang: 'vi' | 'en', mode = '&mode=2d') {
   await page.goto('/login?lang=' + lang)
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await page.getByRole('button', { name: 'Try the demo', exact: true }).click()
   await page.waitForURL(/view=agents&intro=1/, { waitUntil: 'commit' })
   if (mode) await page.goto('/?view=agents&intro=1' + mode + '&lang=' + lang)
   await expect(card(page)).toBeVisible({ timeout: 60000 })
@@ -98,7 +98,7 @@ test('Skipping Mirror opens the tour and the lit Run button runs only the sample
   await page.route('**/api/v1/studio/apify', route => route.fulfill({ json: { provider: 'sample', cached: false, rows: [] } }))
   await page.goto('/login?lang=en')
   await page.evaluate(() => localStorage.removeItem('atoms.mirror.setup'))
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await page.getByRole('button', { name: 'Try the demo', exact: true }).click()
   await page.getByRole('link', { name: 'Skip to the demo' }).click()
   await expect(title(page)).toHaveText('Start with Assistant', { timeout: 60000 })
   for (const target of [stops.assistant, stops.message, stops.suggestions]) {

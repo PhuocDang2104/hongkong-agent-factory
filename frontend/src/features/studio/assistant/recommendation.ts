@@ -6,10 +6,10 @@ import {planningRecipes} from './recipeLibrary'
 
 // A reviewed Mirror session belongs to this tab. Never persist its prompts or evidence.
 // Revalidate at chat time even when the user leaves the suggested prompt untouched.
-type Verdict='ready'|'ask'|'continuous'|'refused'
+export type Verdict='ready'|'ask'|'unverified'|'continuous'|'refused'
 type Context='live'|'example'
 const verified=new Map<string,{until:number;verdict:Verdict}>()
-async function assess(brief:string,description:string,language:'vi'|'en',signal:AbortSignal,context:Context):Promise<Verdict>{
+async function assess(brief:string,description:string,language:'vi'|'en',signal:AbortSignal,context:Context,fresh=false):Promise<Verdict>{
   const owner=scoped('pip')
   // Built-in previews never use local recordings or recipes. The server still
   // checks the entire draft before display. Send obtains live capabilities.
@@ -19,20 +19,25 @@ async function assess(brief:string,description:string,language:'vi'|'en',signal:
   const bytes=new TextEncoder().encode(JSON.stringify([owner,context,data]))
   const key=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).join('.')
   if(signal.aborted||owner!==scoped('pip'))throw Error('cancelled')
+  // A failed manual recheck must not resurrect the previous answer on the next visit.
+  if(fresh)verified.delete(key)
   const known=verified.get(key)
   if(known&&known.until>Date.now())return known.verdict
   const result=await request<{supported:boolean;ask?:boolean;reason?:string}>('learn/recommendation',data,signal)
   if(signal.aborted||owner!==scoped('pip'))throw Error('cancelled')
   const verdict:Verdict=result.supported===true?'ready':result.ask!==true?'refused':
-    result.reason==='continuous'?'continuous':'ask'
-  if(verdict==='refused')return verdict
+    result.reason==='continuous'?'continuous':result.reason==='unverified'?'unverified':
+    ['details','teach','extension','skill'].includes(result.reason??'')?'ask':'refused'
+  // A built-in example with unresolved details must be checked again on retry.
+  if(verdict==='refused'||verdict==='unverified'||(context==='example'&&verdict==='ask'))return verdict
   if(verified.size>=32)verified.clear()
   verified.set(key,{until:Date.now()+3*60000,verdict})
   return verdict
 }
-// Library examples promise a plan that already passed, so an open question is not enough there.
-export async function checkPrompt(brief:string,description:string,language:'vi'|'en',signal:AbortSignal){
-  return await assess(brief,description,language,signal,'live')==='ready'
+// Only 'ready' offers creation. An open question may start an editable conversation instead.
+export function verifyExample(brief:string,description:string,language:'vi'|'en',signal:AbortSignal,
+  {context='live',fresh=false}:{context?:Context;fresh?:boolean}={}){
+  return assess(brief,description,language,signal,context,fresh)
 }
 // Hide an offer only when it is unsafe or beyond Factory. If a detail is missing, show it and let Pip ask.
 export async function checkOffers(analysis:Analysis,language:'vi'|'en',signal:AbortSignal,

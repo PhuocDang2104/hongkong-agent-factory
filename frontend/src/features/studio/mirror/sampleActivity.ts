@@ -170,9 +170,33 @@ export function withSampleContext(analysis: Analysis, vi: boolean): Analysis {
   }) }
 }
 
-export function sampleReview(vi: boolean) {
+// A separate, manual task based on the chat-to-sheet switches in the example.
+// Its full message and scope are checked before display. Never rewrite the two
+// original monitoring requests or add sample text to a real Mirror session.
+function oneRunExample(vi: boolean): Suggestion {
+  const t = (vn: string, en: string) => vi ? vn : en
+  return {
+    evidence: ['S1'], decision: 'create', action: 'extract',
+    title: t('Bảng mua sắm · Chạy một lượt', 'Procurement table · One run'),
+    reason: t('Máy in — Đang chờ báo giá — Lan', 'Printer — Awaiting quote — Lan'),
+    offer: t('Từ một tin nhắn mẫu, tạo bảng gồm mặt hàng, trạng thái và người phụ trách. Không cần cài tiện ích.',
+      'Turn one sample message into a table with the item, status and owner. No extension is required.'),
+    human: t('Bạn duyệt bảng trong Studio và tự cập nhật bảng tính gốc.',
+      'Review the table in Studio. You update the original spreadsheet yourself.'),
+    prompt: vi ? `Tạo agent chạy thủ công từng lượt. Tôi dán và kiểm tra một tin nhắn mua sắm mẫu. Trích nguyên văn các cột Mặt hàng, Trạng thái và Người phụ trách. Bỏ trống ô thiếu thông tin. Hiện tóm tắt và dẫn chứng trong Studio. Tôi xem và duyệt bảng trước khi nhận kết quả. Tôi tự cập nhật bảng tính gốc.
+
+Tin nhắn mẫu
+Máy in — Đang chờ báo giá — Lan` : `Create a manual agent for one run at a time. I paste and review a sample procurement message. Extract the exact Item, Status and Owner into a table. Leave missing cells empty. Show a summary and source evidence in Studio. I review the table before approving the result. I update the original spreadsheet myself.
+
+Sample message
+Printer — Awaiting quote — Lan`,
+  }
+}
+
+export function sampleReview(vi: boolean, inputReports = false) {
   const suggestions: Suggestion[] = ['P1', 'P2'].map(ref => ({
     evidence: [ref], decision: 'create', action: 'extract', ...sampleTask(ref, vi)!,
   }))
+  if (inputReports) suggestions.unshift(oneRunExample(vi))
   return { report: sampleReport, analysis: { source: 'rules', model: null, suggestions } satisfies Analysis }
 }

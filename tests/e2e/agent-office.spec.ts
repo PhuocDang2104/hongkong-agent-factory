@@ -45,6 +45,7 @@ test('Agents closes over the visible factory when returning from Archive', async
   await expect(canvas).toHaveAttribute('data-view', 'library', { timeout: 50000 })
   await expect(canvas).toHaveAttribute('data-settled', 'true', { timeout: 30000 })
   await page.locator('.rail [data-page=Archive]').click()
+  await page.getByRole('button', { name: 'Agentic Factory', exact: true }).click()
   await expect(canvas).toHaveAttribute('data-view', 'floor')
   await expect(canvas).toHaveAttribute('data-settled', 'true', { timeout: 30000 })
   await expect(canvas).toHaveAttribute('data-factory-visible', 'true')
@@ -145,6 +146,7 @@ test('An interrupted Agent office download cannot replace the Archive with an er
   try {
     await expect.poll(() => attempts, { timeout: 50000 }).toBe(1)
     await page.locator('.rail [data-page=Archive]').click()
+    await page.getByRole('button', { name: 'Agentic Factory', exact: true }).click()
     await expect(canvas).toHaveAttribute('data-view', 'floor', { timeout: 30000 })
   } finally {
     release()
