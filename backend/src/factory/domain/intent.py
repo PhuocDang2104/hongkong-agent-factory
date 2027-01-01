@@ -4,7 +4,8 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
-from .requirements import FIELDS, Origin
+from .decision_set import DecisionSet
+from .requirements import FIELDS, Origin, project_decisions
 from .sheets import Strict
 
 Identifier = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,100}$")]
@@ -31,6 +32,11 @@ class Intent(Strict):
     choices: list[Choice] = Field(default_factory=list, max_length=64)
     dismissed: list[Effect] = Field(default_factory=list, max_length=64)
     observed: list[Effect] | None = Field(default=None, max_length=96)
+
+    def with_decisions(self, result: DecisionSet, fields: dict[tuple[str, str], str]) -> "Intent":
+        summary = project_decisions(result, fields)
+        updates = {name: Fact(**values) for name, values in summary.items()}
+        return self.model_copy(update={"decisions": self.decisions | updates})
 
     @model_validator(mode="after")
     def bounded(self):
