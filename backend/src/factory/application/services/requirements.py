@@ -17,6 +17,7 @@ from factory.domain.training_graph import MEANINGS
 from factory.domain.workflow import digest
 from factory.sovereign.recorder import Conflict
 from .automation import INTERACTIVE
+from .business_checks import criteria_failure
 from .feasibility import check_feasibility, policy
 from .intake_decisions import DecisionCheck, Intake, bind_assessment, environment
 from .skill_registry import dag_skills
@@ -212,13 +213,19 @@ class Assessments:
                         # A retry can use these facts, but no old approval, plan or offer.
                         self._remember(session, body, data, facts, intake=intake, check=decision_check)
                         raise
-                if checked and checked.get("issue") and checked.get("reasonCode") and checked.get("clarify"):
+                if checked and checked.get("issue") and checked.get("reasonCode"):
+                    result["reasonCode"] = checked["reasonCode"]
+                if checked and checked.get("reasonCode") == "unverified_criteria":
+                    question = criteria_failure(vi)
+                    discovery = {"stage": "clarify", "brief": "", "choices": []}
+                    facts["blockers"] = ["logic"]
+                    checked = None
+                elif checked and checked.get("issue") and checked.get("reasonCode") and checked.get("clarify"):
                     lead = ("Factory chưa xác minh được toàn bộ tác vụ." if vi else
                             "Factory could not verify the complete task.")
                     question = lead + " " + links.plain(training_message(checked["clarify"], catalog))
                     discovery = {"stage": "clarify", "brief": "", "choices": []}
                     facts["blockers"] = ["logic"]
-                    result["reasonCode"] = checked["reasonCode"]
                     checked = None
                 elif checked and checked.get("issue") == "business_check":
                     question = ("Factory chạy thử nhưng kết quả chưa khớp yêu cầu, nên mình chưa tạo agent. "

@@ -15,6 +15,11 @@ from factory.application.ports.planning_errors import Unavailable
 from .verification_runner import pinned_suite, verify_candidate, verify_report
 
 
+def criteria_failure(vi):
+    return ("Factory chưa xác minh được tiêu chí đánh giá nên chưa chạy thử hay tạo agent." if vi else
+            "Factory could not verify the acceptance criteria. No tests ran and no agent was created.")
+
+
 def frozen_examples(brief, interface, suite, *, version, decisions=None):
     """The same binding is checked for published samples and model-authored cases."""
     return {"fingerprint": digest([hide(brief), interface]), "kind": interface["kind"],
@@ -79,9 +84,10 @@ class BusinessChecks:
                     return {}
                 raise
             except (ValueError, KeyError, ArithmeticError, TypeError):
-                event.update(outcome="blocked", reason_code="unverified")
+                event.update(outcome="blocked", reason_code="unverified_criteria")
                 return {} if self.mode == "shadow" else {"result": {"issue": "business_check",
-                    "reasonCode": "unverified_criteria", "stuck": "unverified"}}
+                    "reasonCode": "unverified_criteria", "stuck": "unverified",
+                    "clarify": criteria_failure(request.get("language") == "vi")}}
             event.update(outcome="checked", criteria_required=len(criteria["requirements"]["outputs"]) + 1)
             return {} if self.mode == "shadow" else {"verification": criteria}
 
