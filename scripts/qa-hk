@@ -1,3 +1,7 @@
 #!/bin/sh
 set -eu
-exec python3 -B "$(dirname "$0")/../tests/e2e/hk_suite.py" "$@"
+case "${1-}" in
+  release|summarize) runner=hk_release ;;
+  *) runner=hk_suite ;;
+esac
+exec python3 -B "$(dirname "$0")/../tests/e2e/$runner.py" "$@"

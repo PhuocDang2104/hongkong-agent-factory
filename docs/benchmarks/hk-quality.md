@@ -43,3 +43,24 @@ Trên phuoc-web-vm, 28 bài pytest đạt trong image PA cô lập. Ruff và ki�
 Cả 74 mã cũ khớp giữa hai bảng. Một ca chờ ảnh giữ nguyên trạng thái bị chặn. Đây là kết quả đọc sổ lịch sử. Chưa có lượt UI hay provider mới.
 
 Bằng chứng trong `evidence/at-p0-01/` gồm `contracts-3.log`, `baseline-4cedbbff3c2c/`, `replay.KiPsFEZg/` và hai mẫu tổng hợp `variants.MO8n7gjY/`. SHA-256 manifest là `ac1eb97a79c0d21fafc43932ee7439af9a627da2e3d679aa34fc6637ac5a67cc`.
+
+## AT-18 và AT-19 · Đánh giá ứng viên P0
+
+[Bộ đánh giá](../../tests/e2e/hk_release.py) tách khỏi bộ chấm AT-01 để giữ nguyên digest cũ. Dùng [ví dụ tổng hợp qualification](../../tests/e2e/test_hk_release.py) để xem cấu trúc. Trước khi chạy, người duyệt khóa [ma trận P0](../superpowers/plans/2027-01-01-pip-factory-quality.md#ma-trận-quyết-định-phát-hành), phạm vi ảnh hưởng và đáp án. Giữ bản khóa trong hồ sơ `scope`. Khi có kết quả, duyệt riêng digest manifest cuối cùng. Mỗi lệnh dưới đây chạy trong container QA cô lập trên VM, với thư mục bằng chứng riêng gắn chỉ đọc như AT-01.
+
+```sh
+sh scripts/qa-hk summarize --manifest /input/traces.jsonl --sha256 "$trace_pin"
+sh scripts/qa-hk release --manifest /input/manifest.json --sha256 "$pin"
+```
+
+`summarize` nhận JSONL sự kiện đã ẩn danh của Studio. Mỗi `trace_id` có một span gốc với `parent` bằng null. Tên span gốc là tuyến. Xuất trùng cùng span chỉ tính một lần. Thiếu cha, vòng lặp hoặc hai nội dung khác nhau cùng ID đều làm bộ đọc dừng. Tách số yêu cầu, lần gọi model, retry, lý do từng yêu cầu, mã HTTP, Retry-After và độ trễ từng bước tính theo µs. Đếm token trên generation và embedding. Tổng token là null nếu thiếu số liệu ở bất kỳ lần gọi nào hoặc không có lần gọi. Chi phí chưa đo được cũng là null.
+
+Manifest cho `release` có ba trường.
+
+- `matrix` là danh sách điều kiện duy nhất theo `case`, `route`, `branch`. `required` đếm lượt độc lập. Tách riêng chế độ, biến thể, role và đường chạy bằng `branch`. Khóa `change` khi phải đổi hoặc phải giữ cấu hình, `cells` cho số ô mỗi lượt, `provider` và `model` khi có generation, `expectedHttp` khi cần mã cụ thể như 409. Chỉ đặt `new` cho ca mới chưa có trong sổ cũ.
+- `baseline` ghi `build`, `attempts` của các ca bị tác động và mảng `traces`. Mỗi dòng sổ cũ có `case`, `status` và `evidence`. Nếu đã có phép đo tương ứng, thêm `route`, `branch`, `traceRef`. Giữ nguyên ca chờ. Một ca từng đạt thiếu trong ma trận sẽ chặn phát hành.
+- `candidate` ghi `build`, `checks`, `attempts` và `traces`. Mỗi lượt ghi bộ ba điều kiện, `run` riêng cho mỗi phiên mới, `attempt` liên tiếp từ 1, `status`, `evidence`, `traceRef` và ba điểm boolean `scores.original`, `scores.exact`, `scores.effects`. Đối chiếu SHA-256 cấu hình `before`, `after` đọc lại và `expected` đã khóa khi có `change`. Với bảng, ghi `observedCells`, `correctCells` và `hiddenErrors`. Lưu mọi lần trượt và thử lại, mỗi lần có trace và tệp riêng.
+
+Mỗi mục trong `CHECKS` cần `status` và `evidence`, gồm biên nhận người duyệt, đối chiếu image, môi trường, quyền, đường ghi, telemetry và diễn tập quay lui. Mọi `evidence` là cặp `file`, `sha256` như AT-01. CLI kiểm tra quyền, digest và tệp khác rỗng. Người duyệt đối chiếu nội dung biên nhận với SHA ứng viên và ma trận đã khóa. Khi gọi trực tiếp `evaluate_release` từ Python, bên gọi phải kiểm tra tệp trước.
+
+Kết quả có chỉ mục bằng chứng, lý do chặn và độ phủ từng điều kiện. So p95 theo hạng gần nhất từ lượt đầu có trace cùng tuyến, nhánh và model. Nếu mỗi bên có ít nhất 30 mẫu, tăng trên 20% sẽ chặn phát hành. Dưới ngưỡng này, `insufficient_samples` công bố cỡ mẫu và để ngỏ kết luận độ trễ. Riêng `release` trả mã 0 khi đạt các điều kiện đã cung cấp, 1 khi `no-go` và 2 khi dữ liệu sai. Lệnh chỉ đọc bằng chứng. Quyết định triển khai vẫn thuộc người phụ trách sản phẩm.
