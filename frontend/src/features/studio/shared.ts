@@ -6,7 +6,19 @@ import type { Receipt, Registry } from './operations'
 import { defaults, supplierId, type Tracker, type Command, type NodePositions, type Config } from './supplier/types'
 
 type Items = Record<string, unknown>
-type Snapshot = { version: number; items: Items; history: Record<string, Receipt[]> }
+type Snapshot = { version: number; items: Items; history: Record<string, Receipt[]>; editVersion?: number }
+export type Outcome = {
+  kind: 'proposed'|'intent_only'|'unsupported'|'policy_denied'|'needs_input'|'conflict'|
+    'skipped'|'transient_error'|'no_change'|'stale'
+  reasonCode: string
+  nextAction: string
+  retryable: boolean
+  field?: string
+  anchor?: string
+  traceId?: string
+}
+type TrackerField = 'minDays'|'limit'|'activeOnly'|'readyOnly'|'sort'|'reminderDays'|'language'
+export type ParameterEdit = { [K in TrackerField]: {target:K; value:Config[K]} }[TrackerField]
 export type RunEntry = { desk: string; receipt: Receipt }
 export const rowsKey = (desk: string, version: number) => 'rows:'+desk+':'+version
 type Patch = { items: Items; runs: RunEntry[] }
@@ -51,7 +63,7 @@ function apply(state: Snapshot, patch: Patch): Snapshot {
   const history = {...state.history}
   for (const {desk,receipt} of patch.runs)
     history[desk] = [receipt, ...(history[desk] ?? [])].slice(0,15)
-  return {version:state.version, items:{...state.items, ...patch.items}, history}
+  return {...state, items:{...state.items, ...patch.items}, history}
 }
 
 class ApiError extends Error {
@@ -130,6 +142,7 @@ export class AccountStore {
     return records
   }
   get revision(){ return this.base.version }
+  get verifiedEdits(){ return this.base.editVersion === 2 }
   async deleteDesk(desk:string,base:number) {
     // Opening a dialog can coincide with a background refresh. Wait for it,
     // but only delete the exact revision the user confirmed.
@@ -162,9 +175,13 @@ export class AccountStore {
       const writes=this.pending.filter(p=>Object.hasOwn(p.items,'session:'+desk))
       if((await Promise.all(writes.map(p=>p.done))).includes(false))throw Error('sync')
     }
+    const editing = this.verifiedEdits && (mode==='ask'||mode==='suggest') && (desk===supplierId||!!canvas)
+    if(editing && this.pending.length && !(await this.waitForWrites()))throw Error('sync')
     return this.request('assist','POST',JSON.stringify({desk,prompt,lang,mode,canvas,
+      ...(editing?{editVersion:2,baseRevision:this.revision}:{}),
       ...(partner?{proactive:true,focus:partner.focus}:{})}),partner?.signal) as Promise<{
       reply?:string|null; reason?:string; model?:string; edits?:import('./canvasEdits').Edit[]; codes?:string[]; depth?:'brief'|'detail'|'checklist'|null
+      outcome?:Outcome; parameterEdits?:ParameterEdit[]; catalogVersion?:string
       clarification?:import('./canvasEdits').Edit
       requirement?:import('./intent').RevisionRequest
       reportRules?:import('./inputReport').ReportRule[]

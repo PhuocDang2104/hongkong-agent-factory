@@ -17,6 +17,25 @@ class Model(BaseModel):
 
 
 Key = Annotated[str, Field(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}$")]
+
+
+class Outcome(Model):
+    kind: Literal["proposed", "intent_only", "unsupported", "policy_denied", "needs_input",
+                  "conflict", "skipped", "transient_error", "no_change", "stale"]
+    reasonCode: Key
+    nextAction: Key
+    retryable: bool = False
+    field: Key | None = None
+    anchor: Key | None = None
+    traceId: Key | None = None
+
+
+class ParameterEdit(Model):
+    """A normalized Tracker value. The server resolves the target in the current catalog."""
+    target: Literal["minDays", "limit", "activeOnly", "readyOnly", "sort", "reminderDays", "language"]
+    value: int | bool | Annotated[str, Field(max_length=80)]
+
+
 Name = Annotated[str, Field(min_length=1, max_length=80)]
 Content = Annotated[str, Field(max_length=65536)]
 Action = Literal["sourcing", "banking", "signals", "digest", "summary", "report", "package"]
