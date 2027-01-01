@@ -2,6 +2,7 @@ import type { RefObject } from 'react'
 import type { WorkflowDraft } from './Workflows'
 import { effects, observeIntent, revise, trackIntent, withIntent, type Intent } from './intent'
 import { directEdit, compileEdits, mentionsReview, type Canvas, type ChangeSet } from './canvasEdits'
+import { quickPlan, verbalConfirmation } from './collaboration/commands'
 import type { Tracker, NodePositions } from './supplier/types'
 import { scoped } from './employee'
 import { paQueryEnabled } from './deployment'
@@ -25,7 +26,7 @@ import { sameChoice, setKey, skillLimit, updateLibrary, validSet, type SkillSet 
 import type { Choice } from './pipeline'
 import { clean, issue, modules, query, template, type Definition } from './composer'
 import { reportFor, reports } from './bank'
-import { needsInput, inputSkills } from './inputReport'
+import { configureReport, inputKinds, needsInput, inputSkills, reportRules } from './inputReport'
 import { confirmBuild, directCommand, disconnected, policyAction } from './discovery'
 import { deskPresets, supplierTitle } from './presets'
 import { agentGuide, canvasOutline, type AgentView } from './agentGuide'
@@ -429,6 +430,12 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
         if(after.positions)changes.supplierPositions=after.positions
       }else{
         if(!canvas?.current||canvas.current.id!==id)throw Error(stale)
+        // A report whose session requires HITL must still lead through it
+        // after a batch edit, including node deletion or rewiring.
+        if(store?.verifiedEdits&&session.skills?.includes('hitl')&&needsInput(session.skills)){
+          if(!after.graph.nodes.some(n=>n.data.skill==='hitl'))throw Error(trackerMessage('manual_action_required',vi))
+          inputKinds(after.graph)
+        }
         const recipe=change.edits?.find(e=>e.recipe)?.recipe
         if(recipe){
           const library=readRecipes()
@@ -515,6 +522,10 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     remember(old=>({...old,[id]:undefined}))
     recordTurn(prompt,stale)
   }
+  function suggestEdit(desk:string,change:ChangeSet,prompt:string){
+    offer(prev=>({...prev,[desk]:{...change,prompt:maskLocal(prompt)}}))
+    return t('Mình đề xuất','Proposed change')+' · **'+change.text+'**. '+t('Bấm Áp dụng để sửa bản nháp.','Select Apply to update the draft.')
+  }
   // A slow answer belongs to the originating conversation, even after changing tabs.
   function consult(base:Session,prompt:string,text:string,intake?:Intake,view?:AgentView,discover=false) {
     const store=account
@@ -532,12 +543,14 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
         const lang=scope && intake ? intake.lang : vi?'vi':'en'
         const response=await projectAnswer(base,id,safe,lang,discover?'discover':scope?'scope':'ask',
           discover?undefined:canvasOutline(view,id,vi))
-        if(response?.edits && before && !scope){
+        if((response?.edits||response?.reportRules) && before && !scope){
           if(!equal(readCanvas(),before)||!equal(initial?.messages,store?.read<Session>('session:'+id)?.messages))text=stale
           else try{
-            const proposal=compileEdits(before,response.edits,vi)
-            offer(prev=>({...prev,[id]:proposal}))
-            text=t('Mình đề xuất','Proposed change')+' · **'+proposal.text+'**. '+t('Bấm Áp dụng để sửa bản nháp.','Select Apply to update the draft.')
+            if(response.reportRules&&before.graph){
+              text=equal(reportRules(before.graph),response.reportRules)
+                ?t('Bảng đã dùng các quy tắc này.','These table rules are already active.')
+                :suggestEdit(id,configureReport(before.graph,response.reportRules,vi),safe)
+            }else if(response.edits)text=suggestEdit(id,compileEdits(before,response.edits,vi),safe)
           }catch(e){text=(e as Error).message}
         }else if(response?.reply){
           if(discover)intake=response.intake??base.intake
@@ -560,23 +573,29 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
       })
     })()
   }
-  function send(value: string, view?: AgentView, editGraph?: (prompt: string) => string | undefined, fromPA=false) {
+  function send(value: string, view?: AgentView, editGraph?: WorkflowDraft['editGraph'], fromPA=false) {
     const prompt = value.trim()
     if (!prompt || busy) return
     const key = clean(prompt)
-    clearOffer()
     const before=run.revision?readCanvas():undefined
+    if(offers[id]&&(before?.graph||account?.verifiedEdits)&&verbalConfirmation(prompt)){
+      draft(old=>({...old,[id]:''}))
+      return
+    }
+    clearOffer()
+    if(offers[id]&&/^(cancel|huy|bo qua)[.!]?$/.test(key))return
+    if(before?.config&&account?.verifiedEdits)return askTracker(prompt,before)
     if(before&&!session.intake){
-      if(before.config&&account?.verifiedEdits){
-        if(offers[id]&&/^(cancel|huy|bo qua)[.!]?$/.test(key))return
-        return askTracker(prompt,before)
-      }
       if(undos[id]&&/^(undo|hoan tac)[.!]?$/.test(key))return undoEdit(prompt)
-      if(offers[id]&&/^(apply|apply changes|ap dung|dong y)[.!]?$/.test(key))return applyDraft(offers[id],prompt)
+      if(before.config&&offers[id]&&/^(apply|apply changes|ap dung|dong y)[.!]?$/.test(key))return applyDraft(offers[id],prompt)
       const op=directEdit(prompt,!!before.config)
-      if(op){
-        try { return applyDraft(compileEdits(before,[op],vi),prompt) }
-        catch(error){
+      const edits=op?[op]:before.graph?quickPlan(before,prompt,''):undefined
+      if(edits){
+        try {
+          const change=compileEdits(before,edits,vi)
+          if(edits.every(e=>e.op==='focus_step'))return recordTurn(prompt,change.text)
+          return before.config?applyDraft(change,prompt):recordTurn(prompt,suggestEdit(id,change,prompt))
+        }catch(error){
           if(!account||before.config)return recordTurn(prompt,(error as Error).message)
           return consult(session,prompt,(error as Error).message,undefined,view)
         }
@@ -591,8 +610,8 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
       return applyDraft({before,after:{...before,config:result.config},text:safe},safe,result.reply)
     }
     if(before?.graph && session.versions[0]?.factory){
-      const changed=editGraph?.(prompt)
-      if(changed)return recordTurn(prompt,changed)
+      const change=editGraph?.(maskLocal(prompt))
+      if(change)return recordTurn(prompt,typeof change==='string'?change:suggestEdit(id,change,prompt))
       return consult(session,prompt,t('Mình chưa xử lý được yêu cầu này. Thử lại nhé.',
         'I couldn’t process that request. Please try again.'),undefined,view)
     }
@@ -670,7 +689,8 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
       return
     }
     const explanation=agentGuide(prompt,view,vi)
-    const guide = explanation || (!fresh && editGraph?.(prompt))
+    const guide = explanation || (!fresh && editGraph?.(maskLocal(prompt)))
+    if(guide&&typeof guide!=='string')return recordTurn(prompt,suggestEdit(id,guide,prompt))
     const reply = guide ? { text: guide } : skillRequest(prompt) ? { text: '', draft: undefined } : query(prompt, fresh ? undefined : run.revision?.spec)
     let created: Recipe | undefined
     if (!guide && skillRequest(prompt)) {

@@ -70,8 +70,11 @@ export function quickPlan(canvas:Canvas,prompt:string,focus:string):Edit[]|undef
   return plan
 }
 
-export function needsConfirmation(edits:Edit[],prompt:string,verified=false){
-  if(verified||edits.some(e=>e.op==='limit'))return edits.some(e=>e.op!=='focus_step')
+export const verbalConfirmation=(prompt:string)=>
+  /^(yes|ok|okay|apply|apply changes|do it|dong y|ap dung|duoc|co)[.!]*$/.test(clean(prompt))
+
+export function needsConfirmation(edits:Edit[],prompt:string,explicitApply=false){
+  if(explicitApply||edits.some(e=>e.op==='limit'))return edits.some(e=>e.op!=='focus_step')
   return edits.some(e=>!!e.recipe||['remove_step','remove_review','disconnect','repair'].includes(e.op))||
     !/^(?:please |hay |vui long )?(?:add|enable|attach|insert|move|shift|connect|limit|them|bat|gan|di chuyen|keo|noi|gioi han)\b/.test(clean(prompt))||
     /\?|\b(if|unless|except|not|never|should|neu|khong|dung|tru khi)\b/.test(clean(prompt))
