@@ -31,6 +31,7 @@ class FactoryState(TypedDict, total=False):
     reasoning: str
     candidate: dict
     compiled: dict
+    verification: dict
     examples: dict | None
     counterexample: dict | None
     issues: list[str]
@@ -93,15 +94,18 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
         if ctx.get("check_only"):
             budget = 90 if request.get("intent", {}).get("decisions") else 45
         initial = bool(ctx.get("check_only") and not request.get("effect") and not library)
+        deadline = monotonic() + budget
+        prepared = checks.prepare(request, knowledge, capabilities, deadline, ctx.get("checked_plan"))
         return {"knowledge": knowledge, "capabilities": capabilities, "reasoning": effort(goal, initial=initial),
-                "attempt": 0, "deadline": monotonic() + budget}
+                "attempt": 0, "deadline": deadline, **prepared}
 
     def view(state):
         request = state["request"]
         # Keep the matching rules local. Only skill names and operation vocabulary reach the planner.
         library = {key: [row["op"] for row in value["steps"]]
                    for key, value in state["knowledge"]["library"].items()}
-        return {"brief": hide(request["brief"]), "language": request["language"],
+        requirements = {"acceptance": state["verification"]["summary"]} if state.get("verification") else {}
+        return {**requirements, "brief": hide(request["brief"]), "language": request["language"],
                 "intent": request.get("intent", {}),
                 "effects": manifests(state["knowledge"]["available_skills"])} | state["capabilities"] | {
             "knowledge": state["knowledge"] | {"library": library}, "reasoning": state["reasoning"]}
@@ -114,7 +118,7 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
 
     def plan(state, runtime: Runtime[ChatContext]):
         if (checked := runtime.context.get("checked_plan")) and not state["attempt"]:
-            return {"candidate": {k: v for k, v in checked.items() if k not in {"_attempts", "_examples"}}, "attempt": 1}
+            return {"candidate": {k: v for k, v in checked.items() if not k.startswith("_")}, "attempt": 1}
         deadline = state["deadline"] - REVIEW_RESERVE_SECONDS
         if state["attempt"] and deadline - monotonic() < MIN_REPAIR_SECONDS:
             raise PlanningTimeout
@@ -223,6 +227,8 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
         if ctx.get("check_only"):
             # A scope proposal cannot start a job, stage generated code or grant approval.
             checked = candidate | {"_attempts": state["attempt"]}
+            if verification := state.get("verification"):
+                checked["_verification"] = verification
             if examples := state.get("examples"):
                 checked["_examples"] = examples
             return {"result": {"checked_plan": checked}}
@@ -244,7 +250,7 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
                          ("refine", plan), ("return_to_pip", blocked), ("test", test)):
         flow.add_node(key, graph_step(key, handler))
     flow.add_edge(START, "retrieve")
-    flow.add_edge("retrieve", "plan")
+    flow.add_conditional_edges("retrieve", lambda s: END if s.get("result") else "plan", ["plan", END])
     flow.add_edge("plan", "critique")
     flow.add_conditional_edges("critique", route, ["refine", "test", "return_to_pip", END])
     flow.add_edge("refine", "critique")

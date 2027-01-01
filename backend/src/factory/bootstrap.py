@@ -222,7 +222,8 @@ def pip_projects(learning, conversation, assessments, extensions=None, automatio
     from .application.services.business_checks import BusinessChecks
     from .adapters.models.examples import ExampleAuthor
     from .adapters.studio_evaluator import evaluate_studio
-    checks = BusinessChecks(ExampleAuthor(), evaluate_studio)
+    checks = BusinessChecks(ExampleAuthor(), evaluate_studio,
+                            mode=os.getenv("ATOMS_FACTORY_CONTRACT_V2", "0"))
     pip = make_pip(advisor, FactoryIntake, conversation, automation, checks=checks)
     return PipProjects(learning, pip, FactoryIntake, TableProject, assessments, extensions, automation)
 

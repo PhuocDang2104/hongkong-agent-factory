@@ -10,6 +10,7 @@ from factory.domain.projects import TableDesign
 from factory.domain.sheets import execute, number
 from factory.domain.table_partition import split_source
 from factory.domain.workflow import digest
+from factory.domain.verification_contract import build_contract, freeze_suite
 from factory.application.ports.planning_errors import Unavailable
 
 
@@ -61,6 +62,69 @@ def run_table(catalog, design, interface, case):
 class BusinessChecks:
     author: Callable
     evaluate: Callable
+    mode: str = "0"
+
+    def prepare(self, request, knowledge, capabilities, deadline, pinned):
+        """Pin a semantic contract and hidden probes before proposing an implementation."""
+        if self.mode not in ("1", "shadow") or request.get("effect"):
+            return {}
+        with observe("factory.criteria", "evaluator", prechecked=bool(pinned)) as event:
+            try:
+                criteria = self._prepare(request, knowledge, capabilities, deadline, pinned)
+            except Unavailable:
+                event.update(outcome="error", reason_code="transient_error")
+                if self.mode == "shadow":
+                    return {}
+                raise
+            except (ValueError, KeyError, ArithmeticError, TypeError):
+                event.update(outcome="blocked", reason_code="unverified")
+                return {} if self.mode == "shadow" else {"result": {"issue": "business_check",
+                    "reasonCode": "unverified_criteria", "stuck": "unverified"}}
+            event.update(outcome="checked", criteria_required=len(criteria["requirements"]["outputs"]) + 1)
+            return {} if self.mode == "shadow" else {"verification": criteria}
+
+    def _prepare(self, request, knowledge, capabilities, deadline, pinned):
+        goal = hide(request["brief"])
+        decisions = request.get("intent", {}).get("decisions", {})
+        sources = capabilities["skills"]["sources"]
+        scope = dict(goal=goal, decisions=decisions, sources=sources, meanings=capabilities["meanings"],
+                     edition=knowledge["edition"], evidence=knowledge["evidence"], joins=capabilities["joins"])
+        fingerprint = digest(scope)
+        prior = (pinned or {}).get("_verification")
+        if prior:
+            if prior["fingerprint"] != fingerprint:
+                raise ValueError("stale_contract")
+            return prior
+        requirements = self.author.criteria(scope, deadline)
+        source = requirements["source"]
+        seed = int(fingerprint[:8], 16)
+        if source in sources:
+            schema = dict(sources[source])
+            for link in scope["joins"]:
+                target = link["to"]
+                if link["from"] == source and target in sources:
+                    schema.update({target + "." + k: v for k, v in sources[target].items()})
+            contract = build_contract(requirements, schema, scope | {"goal": fingerprint})
+            frozen = freeze_suite(contract, seed)
+            return dict(fingerprint=fingerprint, requirements=requirements, summary=contract.summary(),
+                        schema=schema, seed=seed, suite_digest=frozen.digest)
+        if source not in ("lines", "register_rows", "report_rows"):
+            raise ValueError("unverified_source")
+        interface = {"kind": source}
+        previous = (pinned or {}).get("_examples")
+        if previous:
+            if previous["fingerprint"] != digest([goal, interface]):
+                raise ValueError("stale_examples")
+            suite = previous["suite"]
+        else:
+            with observe("factory.examples", "chain"):
+                suite = self.author(dict(brief=goal, decisions=decisions, boundary=interface), deadline)
+        cases = LineSuite.model_validate(suite).cases
+        if any(len(c.reviews) != requirements["approvals"] for c in cases):
+            raise ValueError("unverified_approval_count")
+        examples = frozen_examples(goal, interface, suite, version="lines@2", decisions=decisions)
+        return dict(fingerprint=fingerprint, requirements=requirements, seed=seed, summary=requirements,
+                    suite_digest=digest([fingerprint, seed, suite]), examples=examples)
 
     def verify(self, state, compiled, catalog, pinned):
         plan, request = state["candidate"], state["request"]
