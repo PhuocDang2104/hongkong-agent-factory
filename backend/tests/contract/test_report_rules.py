@@ -74,3 +74,17 @@ def test_planner_retries_invalid_column_and_accepts_a_validated_date_literal():
     result = edit_report(request, complete)
     assert result["reportRules"][0]["field"] == "Return"
     assert len(attempts) == 2 and "invalid_report_rule" in attempts[-1]["instructions"]
+
+
+def test_lineage_keeps_original_ids_through_filter_flag_limit_and_stable_sort():
+    from factory.application.services.report_review import carry_lineage
+    table = ReportTable(columns=["Region", "Qty"], model="test", summary="All",
+                        rows=[dict(cells=[name, count], evidence=f"{name} / {count}") for name, count in
+                              [("B", "1"), ("A", "2"), ("A", "3"), ("B", "4")]])
+    rules = [rule("gt", "Qty", "number", "1"), rule("desc", "Region"),
+             rule("gt", "Qty", "number", "2", flag="Large"), rule("limit", "", "number", "2")]
+    result, ids = carry_lineage(table, rules, "en")
+    assert ids == ["r4", "r2"]
+    assert [r.cells for r in result.rows] == [["B", "4", "✓"], ["A", "2", ""]]
+    assert [r.evidence for r in result.rows] == ["B / 4", "A / 2"]
+    assert table.rows[0].cells == ["B", "1"]
