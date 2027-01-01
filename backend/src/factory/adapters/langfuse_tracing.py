@@ -76,7 +76,8 @@ class Observation:
                 result["usage_missing"] = not {"input", "output"} <= usage.keys()
                 if fields.get("served_model"):
                     from .models import model_api
-                    if fields["served_model"] in (*model_api.profiles(), model_api.PLANNER, model_api.EMBEDDING):
+                    if fields["served_model"] in (*model_api.profiles(), model_api.PLANNER, model_api.EMBEDDING,
+                                                  model_api.KIMI_FLASH, model_api.DEEPSEEK_FLASH):
                         result["served_model"] = fields["served_model"]
             self.span.update(**attrs)
         finally:

@@ -5,7 +5,7 @@ from time import monotonic
 import httpx
 
 from factory.domain.projects import PIP_OUTPUT_TOKENS, PIP_REPLY_CHARS
-from .model_api import PLANNER, ModelConfigurationError, send
+from .model_api import PLANNER, ModelConfigurationError, planning_model, send
 from .model_retry import current_attempt, generate
 from .report_editor import edit_report
 from . import vertex_proactive
@@ -326,7 +326,7 @@ MIRROR_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["
 
 
 def _response(payload, timeout=None):
-    if not payload.get("tools") and payload["model"] in {vertex_proactive.MODEL, vertex_proactive.FALLBACK}:
+    if not payload.get("tools") and payload["model"] in {planning_model(), vertex_proactive.FALLBACK}:
         return vertex_proactive.request(payload, timeout)
     if timeout is None:
         timeout = 120 if payload.get("max_output_tokens") == PIP_OUTPUT_TOKENS else 22
@@ -426,7 +426,7 @@ class WorkflowAdvisor:
                 raise CapacityBusy
             return None
         planning = project and not review
-        model = PLANNER if planning else ROUTES[department]
+        model = planning_model() if planning else ROUTES[department]
 
         def complete(view, instructions, tools, timeout):
             payload = dict(model=model, store=False, reasoning={"effort": reasoning},
@@ -443,7 +443,7 @@ class WorkflowAdvisor:
                 if remaining < 1:
                     raise TimeoutError
                 model = body["model"]
-                cap = 18 if model == PLANNER else timeout
+                cap = 18 if model == planning_model() else timeout
                 if review and view.get("coverage", {}).get("passed") and view.get("acceptance"):
                     # Keep a retry window for the independent critic. Never change the rubric,
                     # candidate, evidence, model or evaluation when reducing retry effort.
@@ -458,7 +458,7 @@ class WorkflowAdvisor:
                 return response
 
             return generate(request, payload, deadline - monotonic(), clock=monotonic,
-                            fallback_model=ROUTES[department] if planning else None)
+                            fallback_model=ROUTES[department] if planning and model == PLANNER else None)
 
         try:
             result = plan(complete)
@@ -512,7 +512,7 @@ class WorkflowAdvisor:
             if "observed_edit" in context and (not suggest or "table_plan" in workflow):
                 return None
             if suggest:
-                return review_canvas(context, vertex_proactive.MODEL, _response)
+                return review_canvas(context, planning_model(), _response)
             if proactive and "report_rules" in workflow and "table_plan" not in workflow:
                 report = edit_report(context, _response)
                 if catalog and report and "reportRules" in report:

@@ -47,6 +47,40 @@ def stub(monkeypatch, tmp_path):
     return run
 
 
+@pytest.mark.parametrize("profile,model,effort", [
+    ("fast", "moonshotai/kimi-k3.2-flash", "low"),
+    ("economy", "deepseek/deepseek-v4.1-flash-1214", "high"),
+])
+def test_qa_planning_and_proactive_share_the_measured_profile(stub, monkeypatch, profile, model, effort):
+    monkeypatch.setenv("ATOMS_QA_MODEL_PROFILE", profile)
+    monkeypatch.setenv("ATOMS_QA_RELEASE", "7" * 64)
+    calls = stub(["C2", "Please clarify."])
+    advisor = WorkflowAdvisor()
+    answer = advisor.answer(view(), False)
+    assert answer["model"] == model and answer["edits"]
+    plan = advisor.project({"reasoning": "medium", "brief": "Synthetic task", "knowledge": {
+        "available_skills": ["input", "output"]}, "language": "en",
+        "skills": {"business": {}, "execution": {"sheet": []}, "sources": []}})
+    assert plan["model"] == model
+    assert len(calls) == 2
+    for data, _, fallback in calls:
+        assert not fallback and data["model"] == model
+        assert data["reasoning"] == {"effort": effort}
+        assert data["provider"] == {"require_parameters": True, "allow_fallbacks": False}
+    # The independent judge still uses the original, pinned wire format.
+    payload = model_api.chat_request(dict(model=model_api.PLANNER, input="Judge", _example_author=True))
+    assert payload["model"] == "google/gemini-helium" and payload["provider"]["only"] == ["google-vertex/global"]
+
+
+@pytest.mark.parametrize("release", ["", "not-a-release"])
+def test_a_profile_alone_cannot_reroute_production(stub, monkeypatch, release):
+    monkeypatch.setenv("ATOMS_QA_MODEL_PROFILE", "fast")
+    monkeypatch.setenv("ATOMS_QA_RELEASE", release)
+    calls = stub(["C2"])
+    assert WorkflowAdvisor().answer(view(), False)["model"] == "google/gemini-helium"
+    assert calls[0][0]["provider"]["only"] == ["google-vertex/global"]
+
+
 @pytest.mark.parametrize("error", [408, 429, 500, 502, 503, 504, httpx.ReadTimeout("synthetic")])
 def test_fallback_only_on_an_outage(stub, error):
     calls = stub([error, "C2"])

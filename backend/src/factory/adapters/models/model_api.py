@@ -17,6 +17,9 @@ REASONER = "Kimi-K3.1-Pro"
 ROUTER = "https://openrouter.ai/api/v1"
 PLANNER = "google/gemini-helium"
 VERTEX = "google-vertex/global"
+DEEPSEEK_FLASH = "deepseek/deepseek-v4.1-flash-1214"
+KIMI_FLASH = "moonshotai/kimi-k3.2-flash"
+_QA_ROUTES = {"fast": KIMI_FLASH, "economy": DEEPSEEK_FLASH}
 LIVE = "qwen/qwen3.8-omni-flash-realtime"
 REALTIME_URL = "wss://openrouter.ai/api/alpha/realtime?model=" + LIVE
 ASR = "qwen/qwen-audio-3.1-asr-flash"
@@ -55,10 +58,30 @@ def profiles():
     return REASONER, VISION, VISION
 
 
+def planning_model():
+    """Only the marked QA stack can opt into a measured route. Judges stay pinned."""
+    profile = os.getenv("ATOMS_QA_MODEL_PROFILE", "")
+    if not profile or not re.fullmatch("[0-9a-f]{64}", os.getenv("ATOMS_QA_RELEASE", "")):
+        return PLANNER
+    if profile not in _QA_ROUTES:
+        raise ModelConfigurationError("Unknown QA model profile")
+    return _QA_ROUTES[profile]
+
+
+def planning_options(model):
+    if model == PLANNER:
+        return dict(provider=dict(only=[VERTEX], order=[VERTEX], allow_fallbacks=False, require_parameters=True),
+                    reasoning=dict(effort="minimal"))
+    if model != planning_model():
+        raise ModelConfigurationError("Inactive planning model")
+    return dict(provider=dict(require_parameters=True, allow_fallbacks=False),
+                reasoning=dict(effort="high" if model == DEEPSEEK_FLASH else "low"))
+
+
 def key_for(model):
     if model == REASONER:
         name = "SCNETAI_API_KEY"
-    elif model in {ASR, LIVE, TTS, VISION, EMBEDDING, PLANNER}:
+    elif model in {ASR, LIVE, TTS, VISION, EMBEDDING, PLANNER, planning_model()}:
         name = "OPENROUTER_API_KEY"
     else:
         raise ValueError("Unsupported model")
@@ -149,9 +172,12 @@ def chat_request(payload):
         effort = payload.get("reasoning", {}).get("effort", "high")
         body["reasoning_effort"] = {"minimal": "low", "low": "low", "max": "max"}.get(effort, "high")
         body["max_completion_tokens"] = body.pop("max_tokens") + (2048 if effort == "low" else 8192)
-    elif model == PLANNER:
-        body["provider"] = dict(require_parameters=True, only=[VERTEX], order=[VERTEX], allow_fallbacks=False)
-        body["reasoning"] = {"effort": "low" if payload.get("_example_author") else "minimal"}
+    elif model in (PLANNER, planning_model()):
+        body.update(planning_options(model))
+        if payload.get("_example_author"):
+            if model != PLANNER:
+                raise ModelConfigurationError("Wrong model for independent verification")
+            body["reasoning"] = {"effort": "low"}
     elif model == VISION:
         body["reasoning"] = {"enabled": False}
         if any(p.get("type") == "file" for m in messages if isinstance(m["content"], list) for p in m["content"]):
@@ -263,14 +289,14 @@ def send(payload, timeout, path="responses"):
 def _send_once(payload, timeout, path):
     model = payload["model"]
     if path == "responses":
-        if model not in {REASONER, VISION, PLANNER}:
+        if model not in {REASONER, VISION, PLANNER, planning_model()}:
             raise ValueError("Unsupported chat model")
         inputs = payload["input"]
         if isinstance(inputs, list) and any(
             p.get("type") in {"input_file", "input_image"} for m in inputs
             if isinstance(m.get("content"), list) for p in m["content"]
         ):
-            if model == PLANNER:
+            if model in (PLANNER, planning_model()):
                 raise ValueError("Factory planning accepts text only")
             model = VISION
             payload = {**payload, "model": model}
@@ -291,9 +317,9 @@ def _send_once(payload, timeout, path):
             data = response.json()
         except (ValueError, RecursionError):
             raise InvalidModelOutput("invalid_envelope") from None
-        if model == PLANNER:
+        if model in (PLANNER, planning_model()):
             if (not isinstance(data, dict) or data.get("model") != model or not data.get("provider")
-                    or data["provider"] not in ("Google", VERTEX)):
+                    or model == PLANNER and data["provider"] not in ("Google", VERTEX)):
                 raise ValueError("Unexpected Factory route")
         if isinstance(data, dict):
             # Capture visible provider output before the chat-completions adapter normalizes it.

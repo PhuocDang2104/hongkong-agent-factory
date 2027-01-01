@@ -4,14 +4,14 @@ import os
 import httpx
 
 from factory.application.telemetry import observe
-from .model_api import PLANNER, ROUTER, VERTEX, VISION, key_for, normalize
+from .model_api import DEEPSEEK_FLASH, PLANNER, ROUTER, VERTEX, VISION, key_for, normalize, planning_model, planning_options
 from .model_retry import current_attempt, is_fallback
 from .output_schema import validate_json
 
 
 MODEL = PLANNER
 ENDPOINT = VERTEX
-FALLBACK = "deepseek/deepseek-v4.1-flash-1214"
+FALLBACK = DEEPSEEK_FLASH
 
 
 class VertexConfigurationError(ValueError):
@@ -40,7 +40,7 @@ def _headers():
 
 
 def _body(payload):
-    expected = FALLBACK if is_fallback() else MODEL
+    expected = FALLBACK if is_fallback() else planning_model()
     if (payload.get("model") != expected or payload.get("tools") or not isinstance(payload.get("input"), str)
             or not isinstance(payload.get("instructions"), str)):
         raise VertexConfigurationError("Expected a Proactive choice request")
@@ -54,16 +54,16 @@ def _body(payload):
     if is_fallback():
         body["provider"] = {"require_parameters": True}
     else:
-        body["provider"] = {"only": [ENDPOINT], "order": [ENDPOINT],
-                            "allow_fallbacks": False, "require_parameters": True}
+        body.update(planning_options(expected))
     return body
 
 
 def _check_route(data):
     # OpenRouter reports Vertex as "Google" and AI Studio as "Google AI Studio".
-    if is_fallback():
-        if data.get("model") != FALLBACK or not data.get("provider"):
-            raise VertexConfigurationError("Unexpected fallback model")
+    expected = FALLBACK if is_fallback() else planning_model()
+    if expected != MODEL:
+        if data.get("model") != expected or not data.get("provider"):
+            raise VertexConfigurationError("Unexpected Proactive model")
     elif data.get("provider") not in ("Google", ENDPOINT) or data.get("model") != MODEL:
         raise VertexConfigurationError("Unexpected OpenRouter provider or model")
     if data.get("error"):
@@ -100,7 +100,7 @@ def request(payload, timeout):
                                                             ("output", "output_tokens"),
                                                             ("total", "total_tokens"))
                  if type(result["usage"].get(src)) is int and result["usage"][src] >= 0}
-        record.update(usage=usage, payload={"model": body["model"], "provider": data["provider"],
+        record.update(usage=usage, served_model=data["model"], payload={"model": body["model"], "provider": data["provider"],
                                            "output": result["output"]})
         result["usage"] = {key + "_tokens": count for key, count in usage.items()}
         return result
