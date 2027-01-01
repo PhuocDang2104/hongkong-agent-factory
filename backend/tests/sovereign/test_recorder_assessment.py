@@ -720,6 +720,8 @@ def test_table_assignment_uses_value_not_row_index(interview, raw, same):
     "[1] reminderDays | reminderDays\n[2] 19 | 19", "[1] reminderDays | limit\n[2] n/a | 7",
     "[Sheet Test]\nC7: reminderDays | F7: limit\nC8: 19 | E8: 7",
     "[Sheet Test]\nC7: reminderDays | F7: limit\nC8: =A4 [cached 19] | F8: 7",
+    "[Sheet Setup]\nB2: Field | D2: Value\nB3: limit | C3: 17",
+    "[Sheet Setup]\nB2: Parameter | D2: Value\nC3: reminderDays | D3: 17",
 ])
 def test_ambiguous_rule_sheets_need_input_before_precheck(interview, monkeypatch, text):
     browser, body, _ = interview
@@ -744,6 +746,18 @@ def test_table_coordinates_bind_across_sparse_columns_and_ignore_ordinary_rows(i
         assert text[start:end] == str(claim.value) and start > text.index("D3:")
 
 
+def test_key_value_rules_follow_column_identity_instead_of_serialization_order(interview):
+    browser, body, _ = interview
+    text = "[Sheet Rules]\nB1: Field | E1: Value\nE2: 9 | B2: limit\nB4: reminderDays | E4: 18"
+    body.update(references=[dict(name="config.xlsx", text=text)])
+    result = browser.post(BASE + "chat", json=body).json()
+    claims = assessments.records[result["assessment"]["id"]].intake.decisions.resolved
+    assert {(c.scope.field, c.value) for c in claims} == {("limit", 9), ("reminderDays", 18)}
+    for claim in claims:
+        start, end = map(int, claim.evidence[0].location.split(":"))
+        assert text[start:end] == str(claim.value)
+
+
 def test_general_field_value_sheet_is_data_unless_rule_keys_are_present(interview):
     browser, body, _ = interview
     body.update(references=[dict(name="sample.csv", **extract("csv", b"Field,Value\nName,Tia\nTown,West"))])
@@ -758,6 +772,8 @@ def test_general_field_value_sheet_is_data_unless_rule_keys_are_present(intervie
     ("Filter duration > 5.5 minutes.", "Filter duration <= 5.5 minutes."),
     ("Filter amount >= 20.1 USD.", "Filter amount below 20.10 USD."),
     ("Filter amount >= 1,200 HKD.", "Filter amount < 1000 HKD."),
+    ("Filter amount >= 1,200\u00a0HKD.", "Filter amount < 1000 HKD."),
+    ("Filter amount >= EUR\u202f2,600.", "Filter amount < 1800 EUR."),
     ("Filter amount >= 1.200,25 EUR.", "Filter amount <= 1,200.24 EUR."),
     ("Filter amount >= 1 200.25 HKD.", "Filter amount <= 1200.24 HKD."),
     ("Filter amount >= HKD 1,200.25.", "Filter amount <= 1200.24 HKD."),

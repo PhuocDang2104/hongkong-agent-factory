@@ -67,9 +67,9 @@ UNITS = {
 UNIT = "|".join(v[0] for key, v in UNITS.items() if key not in {"language", "number"})
 # Capture the whole token before interpreting grouping. A failed parse must
 # never leave a shorter number or a detached currency for a second match.
-NUMBER = re.compile(rf"(?<![\w.,-])(?:(?P<currency>{UNITS['money'][0]})[ \t]*)?"
+NUMBER = re.compile(rf"(?<![\w.,-])(?:(?P<currency>{UNITS['money'][0]})[ \t\u00a0\u202f]*)?"
                     r"(?P<value>\d+(?:(?:[.,'’]|[ \u00a0\u202f](?=\d{3}\b))\d+)*)(?!\d|[.,]\d)"
-                    rf"[ \t]*(?P<unit>{UNIT})?(?!\w)")
+                    rf"[ \t\u00a0\u202f]*(?P<unit>{UNIT})?(?!\w)")
 _GROUPED_MONEY = re.compile(
     r"[1-9]\d{0,2}(?:"
     r"(?:,\d{3})+(?:\.\d{1,2})?"
@@ -224,19 +224,23 @@ def _sheet_rules(lines):
     # A mixed data table such as Supplier | Limit does not configure the
     # workflow. Only a parameter/value table can grant a row this meaning.
     first = next(iter(fields.values()))
-    if not first and [v for _, v in header.values()] in (["field", "value"], ["parameter", "value"]):
+    labels = {v: col for col, (_, v) in header.items()}
+    if len(header) == 2 and labels.keys() in ({"field", "value"}, {"parameter", "value"}):
+        field_col, value_col = labels.get("field", labels.get("parameter")), labels["value"]
         lines = lines[1:]
-        if not any(next(iter(_cells(line).values()))[1] in RULE_FIELDS for line in lines):
+        if not any(value in RULE_FIELDS for line in lines for _, value in _cells(line).values()):
             return
     elif not first or len(header) != 2 or not NUMBER.fullmatch(list(header.values())[1][1]):
         if any(f in ("reminderDays", "minDays") for f in fields.values()) or sum(map(bool, fields.values())) > 1:
             raise ValueError("ambiguous_rule_header")
         return
+    else:
+        field_col, value_col = header
     for line in lines:
-        row = list(_cells(line).values())
-        if len(row) != 2 or row[0][1] not in RULE_FIELDS:
+        row = _cells(line)
+        if row.keys() != header.keys() or row[field_col][1] not in RULE_FIELDS:
             raise ValueError("ambiguous_rule_row")
-        yield *row[1], RULE_FIELDS[row[0][1]]
+        yield *row[value_col], RULE_FIELDS[row[field_col][1]]
 
 
 def _clauses(text, table):

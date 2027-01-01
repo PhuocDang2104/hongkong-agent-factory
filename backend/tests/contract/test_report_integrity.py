@@ -24,6 +24,24 @@ def reply(rows):
     return {"status": "completed", "output": [{"content": [{"type": "output_text", "text": text}]}]}
 
 
+@pytest.mark.parametrize("source", [
+    "Ticket A-11 is in West. Ticket A-12 is in East.",
+    "Zone A-11 West; Zone A-12 East",
+])
+def test_separate_entities_on_one_line_cannot_share_evidence(source):
+    view = PORTS | {"source": source}
+    rows = [{"cells": ["A-11", "East"], "evidence": "A-11"}]
+    with pytest.raises(ReportMismatch):
+        extract_report(view, "test", lambda _: reply(rows))
+
+
+def test_one_record_can_reference_a_related_identifier():
+    view = PORTS | {"source": "Ship V-31 docked at East. Previously scheduled with V-39."}
+    rows = [{"cells": ["V-31", "East"], "evidence": "V-31"}]
+    table = extract_report(view, "test", lambda _: reply(rows))
+    assert table.rows[0].cells == ["V-31", "East"]
+
+
 def test_all_source_positions_required_independently_of_model_output():
     payload, validate = report_plan(PORTS, "test")
     source = json.loads(payload["input"])

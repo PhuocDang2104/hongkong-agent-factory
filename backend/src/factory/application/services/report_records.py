@@ -175,9 +175,24 @@ def _locate(source, records):
     return found
 
 
+def _multiple_subjects(line):
+    """Repeated sentence subjects cannot serve as evidence for one combined row."""
+    seen = {}
+    for part in re.split(r"(?<=[.!?;。！？；])\s*", line):
+        match = _CODE.search(part)
+        if match:
+            key = (_label(part[:match.start()]), match[1].casefold())
+            identifier = match[0].casefold()
+            if seen.setdefault(key, identifier) != identifier:
+                return True
+    return False
+
+
 def _single_note(text, columns):
     """Require independent evidence before treating several lines as one entity."""
     lines = [s.strip() for s in text.splitlines() if s.strip()]
+    if any(_multiple_subjects(line) for line in lines):
+        return False
     if len(lines) == 1:
         return True
     labels = [_label(m[1]) for line in lines if (m := _LABEL.match(line))]
