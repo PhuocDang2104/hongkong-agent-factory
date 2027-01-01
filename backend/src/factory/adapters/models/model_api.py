@@ -74,8 +74,13 @@ def planning_options(model):
                     reasoning=dict(effort="minimal"))
     if model != planning_model():
         raise ModelConfigurationError("Inactive planning model")
-    return dict(provider=dict(require_parameters=True, allow_fallbacks=False),
-                reasoning=dict(effort="high" if model == DEEPSEEK_FLASH else "low"))
+    if model == DEEPSEEK_FLASH:
+        # Allow OpenRouter to route around an overloaded endpoint for the
+        # same model. Price ceilings are USD per million tokens, not per call.
+        return dict(provider=dict(require_parameters=True, allow_fallbacks=True, sort="price",
+                                  max_price=dict(prompt=0.15, completion=0.60)),
+                    reasoning=dict(effort="high"))
+    return dict(provider=dict(require_parameters=True, allow_fallbacks=False), reasoning=dict(effort="low"))
 
 
 def key_for(model):

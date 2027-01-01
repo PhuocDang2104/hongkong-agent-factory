@@ -66,7 +66,16 @@ def test_qa_planning_and_proactive_share_the_measured_profile(stub, monkeypatch,
     for data, _, fallback in calls:
         assert not fallback and data["model"] == model
         assert data["reasoning"] == {"effort": effort}
-        assert data["provider"] == {"require_parameters": True, "allow_fallbacks": False}
+        # The original fast profile remains single-provider. Economy permits
+        # only same-model capacity failover below the explicit price ceiling.
+        assert "models" not in data
+        if profile == "economy":
+            assert data["provider"] == {
+                "require_parameters": True, "allow_fallbacks": True, "sort": "price",
+                "max_price": {"prompt": 0.15, "completion": 0.60},
+            }
+        else:
+            assert data["provider"] == {"require_parameters": True, "allow_fallbacks": False}
     # The independent judge still uses the original, pinned wire format.
     payload = model_api.chat_request(dict(model=model_api.PLANNER, input="Judge", _example_author=True))
     assert payload["model"] == "google/gemini-helium" and payload["provider"]["only"] == ["google-vertex/global"]
