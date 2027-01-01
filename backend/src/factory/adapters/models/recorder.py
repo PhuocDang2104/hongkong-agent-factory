@@ -2,6 +2,7 @@
 import json
 
 from factory.application.ports.recorder import Suggestion
+from .output_schema import ValidatedContract
 from factory.sovereign.gateway import call
 from factory.sovereign.model_config import MODEL
 
@@ -50,7 +51,7 @@ class StudioAdvisor:
     def respond(self, context):
         data, usage = call("responses", model=MODEL, store=False, instructions=GUIDE,
                            input=json.dumps(context, ensure_ascii=False),
-                           reasoning={"effort": "low"}, max_output_tokens=1152, text={"format": FORMAT})
+                           reasoning={"effort": "low"}, max_output_tokens=1152, text={"format": ValidatedContract(FORMAT, Suggestion)})
         if data["status"] != "completed":
             raise ValueError("INCOMPLETE")
         raw = next(part["text"] for item in data["output"] for part in item.get("content", [])

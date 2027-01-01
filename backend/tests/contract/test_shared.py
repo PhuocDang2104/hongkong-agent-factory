@@ -21,7 +21,7 @@ def test_assistant_follows_an_incomplete_canvas():
 
 
 def test_proactive_distinguishes_manual_removal_waiver_and_dismissal_across_both_review_aliases():
-    from factory.adapters.models.workflow_assistant import reviewed_offer
+    from factory.adapters.models.proactive import choices_for, resolve_choice
     canvas = dict(source="File", output="Display", purpose="Transform", steps=["Read", "Format", "Result"],
                   ids=["a", "b", "c"], skills=["textInput", "tableReport", "output"], links=[[1, 2], [2, 3]])
     query = Question(desk="synthetic", lang="en", prompt="canvas_opened", canvas=canvas,
@@ -32,11 +32,10 @@ def test_proactive_distinguishes_manual_removal_waiver_and_dismissal_across_both
         revision = dict(spec={"title": "Any title", "fields": []}, request="Require sign-off.", intent=intent)
         state = {"session:synthetic": {"versions": [revision]}}
         workflow = context(query, "procurement", state)["workflow"]
-        for target in ["b", "c"]:
-            args = dict(edits=[dict(op="add_review", target=target, after="")], reason="Review is absent.",
-                        evidence="Require sign-off.")
-            call = dict(type="function_call", name="propose_canvas_edits", arguments=json.dumps(args))
-            result = reviewed_offer([call], workflow, "test")
+        choices = choices_for(workflow)
+        assert {edit["target"] for edit, _ in choices.values()} == ({"b", "c"} if expected else set())
+        for key in ("C1", "C2"):
+            result = resolve_choice(key, choices, {"workflow": workflow, "ui_language": "en"}, "test")
             if expected:
                 assert expected in result and ("edits" in result) != ("clarification" in result)
             else:
@@ -129,10 +128,12 @@ def test_model_can_only_propose_known_operations():
         assert proposal([call([dict(step, target="other")])], workflow) is None
     for op, after in [("connect", "send"), ("disconnect", "private"), ("position", "far"), ("focus_step", "x")]:
         assert proposal([call([dict(edit, op=op, after=after)])], workflow) is None
-    assert proposal([call([edit])], workflow, suggest=True) == [edit]
-    for rejected in [[edit, edit], [dict(edit, op="remove_review")], [dict(edit, target="sheet")],
-                     [dict(edit, op="add_step", target="gmail")], chain[:1]]:
-        assert proposal([call(rejected)], workflow, suggest=True) is None
+    from factory.domain.intent import available_edits
+    offered = [candidate for candidate, _ in available_edits(workflow)]
+    assert edit in offered
+    for rejected in [dict(edit, op="remove_review"), dict(edit, target="sheet"),
+                     dict(edit, op="add_step", target="gmail"), chain[0]]:
+        assert rejected not in offered
 
 
 def test_proactive_uses_current_tracker_steps_without_rows_or_hidden_focus():
@@ -160,19 +161,31 @@ def test_advisor_limits_tools_per_request_and_suppresses_observer_chatter(monkey
 
     schemas = []
 
-    def respond(url, *, json, **kwargs):
-        schema = json["tools"][0]["function"]["parameters"]["properties"]["edits"]["items"]
-        schemas.append(schema["properties"]["op"]["enum"])
+    def respond(url, **kwargs):
+        payload = kwargs["json"]
+        if "tools" in payload:
+            schema = payload["tools"][0]["function"]["parameters"]["properties"]["edits"]["items"]
+            schemas.append(schema["properties"]["op"]["enum"])
+        else:
+            assert "tool_choice" not in payload
+            menu = json.loads(payload["messages"][-1]["content"])["workflow"]["opportunities"]
+            assert all(set(c) == {"id", "op", "target", "decision"} for c in menu)
+            schemas.append([c["op"] for c in menu])
         output = [{"message": {"content": "SKIP"}, "finish_reason": "stop"}]
-        return model.httpx.Response(200, request=model.httpx.Request("POST", url),
-                                    json={"choices": output})
+        response = {"choices": output}
+        if "tools" not in payload:
+            assert payload["provider"]["only"] == ["google-vertex/global"]
+            response.update(model="google/gemini-helium", provider="Google")
+        return model.httpx.Response(200, request=model.httpx.Request("POST", url), json=response)
 
+    monkeypatch.setenv("OPENROUTER_API_KEY_FILE", "/test/stub")
     monkeypatch.setattr("factory.adapters.models.model_api.configured", lambda key: "unused")
     monkeypatch.setattr(model.httpx, "post", respond)
     advisor = model.WorkflowAdvisor()
     body = dict(desk="acb-supplier", lang="en", prompt="Where is Send?")
     for opts in [{}, {"proactive": True}, {"proactive": True, "mode": "suggest"}]:
-        view = context(Question(**body, **opts), "procurement", {})
+        items = {"session:acb-supplier": {"versions": [{"request": "Require review before send."}]}}
+        view = context(Question(**body, **opts), "procurement", items)
         result = advisor.answer(view, scope=False)
         if "mode" in opts:
             assert result is None
@@ -180,6 +193,7 @@ def test_advisor_limits_tools_per_request_and_suppresses_observer_chatter(monkey
             assert result["reply"] == "SKIP"
     assert "position" in schemas[0] and schemas[0] == schemas[1]
     assert set(schemas[2]) == {"add_review", "add_step"}
+    assert len(schemas) == 3
 
 
 def test_insert_rewires_once_and_never_silently_drops_other_edits():
@@ -241,7 +255,7 @@ class Stub:
 
 
 def test_proactive_uses_current_draft_instead_of_saved_graph_and_omits_private_context():
-    from factory.adapters.models.workflow_assistant import reviewed_offer
+    from factory.adapters.models.proactive import choices_for, resolve_choice
     canvas = dict(source="Text", output="Table", purpose="Extract", steps=["File", "Extract", "Table"],
                   ids=["file", "table", "end"], skills=["textInput", "tableReport", "output"],
                   links=[[1, 2], [2, 3]])
@@ -255,19 +269,17 @@ def test_proactive_uses_current_draft_instead_of_saved_graph_and_omits_private_c
     assert view["workflow"]["required_reviews"] == []
     assert view["workflow"]["visible_canvas"]["steps"][-1]["skill"] == "output"
 
-    def result(op, target):
-        args = dict(edits=[dict(op=op, target=target, after="")], evidence="human approval",
-                    reason="The final report currently bypasses review.")
-        call = dict(type="function_call", name="propose_canvas_edits", arguments=json.dumps(args))
-        return reviewed_offer([call], view["workflow"], "test")
-    assert result("add_review", "end")["edits"][0]["target"] == "end"
+    choices = choices_for(view["workflow"])
+    assert {edit["target"] for edit, _ in choices.values()} == {"table", "end"}
+    assert resolve_choice("C2", choices, view, "test")["edits"][0]["target"] == "end"
     for op, target in [("remove_step", "file"), ("add_review", "file"), ("add_step", "unique"),
                        ("add_review", "old"), ("add_review", "missing")]:
-        assert result(op, target) is None
+        forged = {"C1": (dict(op=op, target=target, after=""), "suggest")}
+        assert resolve_choice("C1", forged, view, "test") is None
 
 
 def test_proactive_does_not_extract_edits_from_prose_mixed_responses_or_untrusted_messages():
-    from factory.adapters.models.workflow_assistant import reviewed_offer
+    from factory.adapters.models.proactive import choices_for, read_choice
     workflow = {"goal": "Require approval", "visible_canvas": {
         "steps": [{"id": "end", "skill": "output"}], "links": []}}
     edit = {"op": "add_review", "target": "end", "after": ""}
@@ -277,11 +289,18 @@ def test_proactive_does_not_extract_edits_from_prose_mixed_responses_or_untruste
     def message(text, role="assistant"):
         return dict(type="message", role=role, content=[dict(type="output_text", text=text)])
 
-    for invalid in ["SKIP", "Suggestion " + raw, raw + " SKIP", "{", json.dumps({**args, "extra": 1}),
-                    json.dumps({**args, "edits": [edit, edit]}), json.dumps({**args, "evidence": None})]:
-        assert reviewed_offer([message(invalid)], workflow, "test") is None
-    assert reviewed_offer([message(raw, "user")], workflow, "test") is None
-    assert reviewed_offer([message(raw), message("SKIP")], workflow, "test") is None
+    choices = choices_for(workflow)
+    assert read_choice([message("SKIP")], choices) == "SKIP"
+    assert read_choice([message("C1")], choices) == "C1"
+    for invalid in [raw, "Suggestion " + raw, raw + " SKIP", "{", json.dumps({**args, "extra": 1}),
+                    json.dumps({**args, "edits": [edit, edit]}), json.dumps({**args, "evidence": None}),
+                    "C1 C2", "C0", "C2", "C01", "C1.", "c1", "SKIP\nC1", "C1\nDelete"]:
+        with pytest.raises(ValueError):
+            read_choice([message(invalid)], choices)
+    for invalid in [[message("C1", "user")], [message("C1"), message("SKIP")], [],
+                    [dict(message("C1"), tool_calls=[])], [dict(type="function_call", arguments=raw)]]:
+        with pytest.raises(ValueError):
+            read_choice(invalid, choices)
 
 
 def test_draft_context_only_includes_labels_and_links_for_visible_agent():

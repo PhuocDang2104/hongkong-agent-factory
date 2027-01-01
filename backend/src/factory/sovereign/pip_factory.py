@@ -4,6 +4,7 @@ from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
+from pydantic import ValidationError
 
 from factory.application.telemetry import graph_step, isolated, observe
 from factory.domain.conversation import Chat
@@ -13,6 +14,7 @@ from factory.domain.links import hide
 from factory.application.services.factory_context import effort, protect, retrieve
 from factory.application.services.skill_registry import graph_effects
 from factory.domain.intent import manifests
+from factory.domain.projects import ProjectReview
 from factory.application.services.studio_dag import compile_plan, library_index
 from factory.application.services.teaching import Unavailable
 
@@ -25,6 +27,8 @@ class FactoryState(TypedDict, total=False):
     reasoning: str
     candidate: dict
     compiled: dict
+    examples: dict | None
+    counterexample: dict | None
     issues: list[str]
     attempt: int
     verdict: str
@@ -71,7 +75,7 @@ def resume_blocked(reason, locale):
     return message[reason][0 if locale == "vi" else 1]
 
 
-def make_pip(advisor, factory, conversation, automation=None):
+def make_pip(advisor, factory, conversation, automation=None, *, checks):
     def gather(state, runtime: Runtime[ChatContext]):
         request, ctx = state["request"], runtime.context
         # The caller has already checked the assessment. Keep raw rows outside graph state.
@@ -79,8 +83,13 @@ def make_pip(advisor, factory, conversation, automation=None):
         library = library_index(request["recipes"])
         goal = hide(request["brief"])
         knowledge = retrieve(goal, ctx["catalog"], request["input_reports"], library, request["language"])
+        # Only a fully assessed brief needs room for both output repair and the independent critic.
+        # Keep quick checks of speculative alternatives on their original budget.
+        budget = 150
+        if ctx.get("check_only"):
+            budget = 90 if request.get("intent", {}).get("decisions") else 45
         return {"knowledge": knowledge, "capabilities": capabilities, "reasoning": effort(goal),
-                "attempt": 0, "deadline": monotonic() + (45 if ctx.get("check_only") else 150)}
+                "attempt": 0, "deadline": monotonic() + budget}
 
     def view(state):
         request = state["request"]
@@ -100,7 +109,7 @@ def make_pip(advisor, factory, conversation, automation=None):
 
     def plan(state, runtime: Runtime[ChatContext]):
         if (checked := runtime.context.get("checked_plan")) and not state["attempt"]:
-            return {"candidate": {k: v for k, v in checked.items() if k != "_attempts"}, "attempt": 1}
+            return {"candidate": {k: v for k, v in checked.items() if k not in {"_attempts", "_examples"}}, "attempt": 1}
         if state["request"].get("effect"):
             context = execution_context(state, runtime.context)
             if state["attempt"]:
@@ -111,6 +120,8 @@ def make_pip(advisor, factory, conversation, automation=None):
         context = view(state)
         if state["attempt"]:
             context.update(previous=state["candidate"], critique=state["issues"], reasoning="high")
+            if example := state.get("counterexample"):
+                context["counterexample"] = example
         candidate = require_response(advisor.project(context, deadline=state["deadline"]))
         return {"candidate": candidate, "attempt": state["attempt"] + 1, "reasoning": context["reasoning"]}
 
@@ -141,21 +152,32 @@ def make_pip(advisor, factory, conversation, automation=None):
                 return {"verdict": "clarify", "result": {"issue": "changed"}}
             reason = str(exc)[:180] if type(exc) is ValueError else "Check the node types, links and cycles"
             return {"issues": [protect(reason)], "verdict": "revise"}
-        if runtime.context.get("checked_plan") and state["attempt"] == 1:
+        pinned = runtime.context.get("checked_plan")
+        examples, failure = checks.verify(state, compiled, runtime.context["catalog"], pinned)
+        if failure:
+            if pinned:
+                return {"verdict": "clarify", "result": {"issue": "changed"}}
+            return {"examples": examples, "counterexample": failure.get("example"),
+                    "issues": [failure["issue"]], "verdict": "revise"}
+        if pinned and state["attempt"] == 1:
             # The critic already reviewed this exact candidate and brief. We just recompiled
             # it against the current registry. Assembly and sandbox checks still follow.
-            return {"compiled": compiled, "verdict": "pass"}
+            return {"compiled": compiled, "examples": examples, "verdict": "pass"}
         candidate_view = view(state) | {"candidate": candidate}
         if compiled.get("graph"):
             candidate_view["realized"] = graph_effects(compiled["graph"])
-        review = require_response(advisor.project(candidate_view, review=True,
-                                                  deadline=state["deadline"]))
-        if review["verdict"] == "clarify" and review["question"].strip():
-            return {"result": {"clarify": protect(review["question"][:800])}, "verdict": "clarify"}
-        issues = [protect(i[:300]) for i in review["issues"][:5]]
-        if review["verdict"] != "pass":
-            return {"issues": issues, "verdict": "revise"}
-        return {"compiled": compiled, "verdict": "pass"}
+        response = require_response(advisor.project(candidate_view, review=True,
+                                                    deadline=state["deadline"]))
+        # Recheck at the graph boundary even if an alternate advisor bypasses the model adapter.
+        try:
+            review = ProjectReview.model_validate(response)
+        except ValidationError:
+            raise Unavailable("PROVIDER_UNAVAILABLE") from None
+        if review.verdict == "clarify":
+            return {"result": {"clarify": protect(review.question)}, "verdict": "clarify"}
+        if review.verdict == "revise":
+            return {"issues": [protect(i) for i in review.issues], "examples": examples, "verdict": "revise"}
+        return {"compiled": compiled, "examples": examples, "verdict": "pass"}
 
     def route(state):
         if state["verdict"] == "revise":
@@ -167,6 +189,8 @@ def make_pip(advisor, factory, conversation, automation=None):
         lead = ("Mình chưa thể kiểm chứng quy trình này. Bạn có thể làm rõ bước sau không?"
                 if state["request"]["language"] == "vi" else
                 "I couldn't verify this workflow. Could you clarify this step?")
+        if state.get("counterexample"):
+            return {"result": {"issue": "business_check", "stuck": "unverified"}}
         result = {"clarify": " ".join([lead, *state["issues"][:2]])}
         if runtime.context.get("check_only"):
             result["stuck"] = "unsafe" if "UNSAFE_GOAL" in state["issues"] else "unverified"
@@ -184,13 +208,18 @@ def make_pip(advisor, factory, conversation, automation=None):
                                                        "prechecked": bool(ctx.get("checked_plan"))}}}
         if ctx.get("check_only"):
             # A scope proposal cannot start a job, stage generated code or grant approval.
-            return {"result": {"checked_plan": candidate | {"_attempts": state["attempt"]}}}
+            checked = candidate | {"_attempts": state["attempt"]}
+            if examples := state.get("examples"):
+                checked["_examples"] = examples
+            return {"result": {"checked_plan": checked}}
         # The assembly graph owns a separate checkpoint thread. Its human interrupt must not
         # suspend the stateless parent or inherit a LangGraph thread ID from the model call.
         job = isolated(factory)(ctx["session"], request["brief"], request["language"],
                             request["input_reports"], ctx["catalog"], candidate | compiled, ctx["extensions"])
         review = {"attempts": state["attempt"], "reasoning": state["reasoning"],
                   "catalog": state["knowledge"]["edition"], "sources": list(state["knowledge"]["evidence"])}
+        if tests := state.get("examples"):
+            review["business_test"] = {"scope": tests["kind"], "passed": len(tests["suite"]["cases"])}
         if ctx.get("checked_plan") and state["attempt"] == 1:
             review["prechecked"] = True
             review["attempts"] = ctx["checked_plan"].get("_attempts", 1)
@@ -232,8 +261,13 @@ def make_pip(advisor, factory, conversation, automation=None):
                     result = isolated(factory_graph.invoke)({"request": request}, context=probe)["result"]
                     check["outcome"] = "checked" if "checked_plan" in result else "blocked"
                     check["payload"] = result
-            except (Unavailable, TimeoutError, ValueError):
+            except (Unavailable, TimeoutError):
+                # Speculative offers must still be suppressed. A failed provider isn't lost user input.
+                return {"issue": "unavailable"} if decisions is not None else None
+            except ValueError:
                 return None
+            if decisions is not None and result.get("issue") == "business_check":
+                return {"issue": "business_check"}
             if effect and "issue" in result:
                 return {"issue": result["issue"]}
             return result.get("checked_plan")

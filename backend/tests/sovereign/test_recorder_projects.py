@@ -36,6 +36,15 @@ def test_register_metadata_is_scoped_and_zero_is_present():
 
 
 def test_pip_uses_factory_once_and_returns_the_verified_graph(monkeypatch, assessed):
+    from factory.adapters.models.examples import ExampleAuthor
+
+    def examples(_, context, deadline):
+        assert context["brief"] == "Review the first 5 unique POs"
+        return {"cases": [
+            dict(inputs=["A", "B", "A"], expected=["A", "B"], reviews=[["A", "B"]]),
+            dict(inputs=list("ABCDEF"), expected=list("ABCDE"), reviews=[list("ABCDE")])]}
+
+    monkeypatch.setattr(ExampleAuthor, "__call__", examples)
     builds = []
     original = builder.build_graph
 
@@ -168,8 +177,7 @@ def test_dag_enforces_inputs_dependencies_and_recipe_reuse():
 
 
 @pytest.mark.parametrize("gate", ["hitl-2", "final-2", "manual", None])
-@pytest.mark.parametrize("as_message", [False, True])
-def test_proactive_contract_uses_visible_skills_and_rejects_duplicate_approvals(monkeypatch, gate, as_message):
+def test_proactive_contract_uses_visible_skills_and_rejects_duplicate_approvals(monkeypatch, gate):
     ids = ["input", "draft"] + ([gate] if gate else []) + ["end"]
     kinds = ["textInput", "tableReport"] + (["hitl"] if gate else []) + ["output"]
     labels = ["Contract Input", "Draft Table"] + (["Approve Draft"] if gate else []) + ["Final Table"]
@@ -177,8 +185,6 @@ def test_proactive_contract_uses_visible_skills_and_rejects_duplicate_approvals(
     body = dict(mode="suggest", proactive=True, title="Contract Review", fields=["Vendor"], lang="en",
                 goal=brief, prompt="canvas_opened", canvas=dict(purpose="Contract review", source="File",
                     output="Table", steps=labels, ids=ids, skills=kinds, links=[[i, i+1] for i in range(1, len(ids))]))
-    offer = dict(edits=[dict(op="add_review", target="end", after="")],
-                 reason="The extracted rows could be released without approval.", evidence="A human must approve")
     calls = []
 
     def respond(payload, timeout):
@@ -186,26 +192,31 @@ def test_proactive_contract_uses_visible_skills_and_rejects_duplicate_approvals(
         view = json.loads(payload["input"])
         assert "observed_edit" in view and not view.get("recent_conversation")
         assert view["workflow"]["goal"] == brief
-        assert view["workflow"]["required_reviews"] == (["draft", "end"] if gate else [])
+        assert view["workflow"]["required_reviews"] == []
         assert [s["skill"] for s in view["workflow"]["visible_canvas"]["steps"]] == kinds
-        assert len(payload["tools"]) == 1
-        if as_message:
-            return {"status": "completed", "output": [{"type": "message", "role": "assistant",
-                    "content": [{"type": "output_text", "text": json.dumps(offer)}]}]}
-        return tool("propose_canvas_edits", offer)
+        assert "tools" not in payload and payload["reasoning"] == {"effort": "low"}
+        choices = view["workflow"]["opportunities"]
+        assert all(set(c) == {"id", "op", "target", "decision"} for c in choices)
+        selected = next(c["id"] for c in choices if c["target"] == "end")
+        return {"status": "completed", "output": [{"type": "message", "role": "assistant",
+                "content": [{"type": "output_text", "text": selected}]}]}
 
     monkeypatch.setattr(workflow_assistant, "_response", respond)
     client = TestClient(app, headers={"X-Recorder-Session": str(uuid4())})
     url = "/api/pa/learn/project/chat"
     result = client.post(url, json=body)
-    assert result.status_code == 200 and len(calls) == 1
+    assert result.status_code == 200 and len(calls) == (0 if gate else 1)
     if gate:
         assert result.json() == {"reply": None}
     else:
-        assert result.json()["edits"] == offer["edits"]
-        assert result.json()["reason"] == offer["reason"]
-        offer["evidence"] = "Invented policy"
-        assert client.post(url, json=body).json() == {"reply": None}
+        assert result.json()["edits"] == [dict(op="add_review", target="end", after="")]
+        assert 5 <= len(result.json()["reason"]) <= 240
+        legacy = dict(edits=result.json()["edits"], reason="Review needed.", evidence="Invented policy")
+        for invalid in (tool("propose_canvas_edits", legacy), {"status": "completed", "output": [
+                {"type": "message", "role": "assistant", "content": [
+                    {"type": "output_text", "text": json.dumps(legacy)}]}]}):
+            monkeypatch.setattr(workflow_assistant, "_response", lambda *_, value=invalid: value)
+            assert client.post(url, json=body).json() == {"reply": None}
     monkeypatch.setattr(workflow_assistant, "_response", lambda *_: {"status": "completed", "output": []})
     assert client.post(url, json=body).json() == {"reply": None}
     assert client.post(url, json={**body, "canvas": {**body["canvas"], "skills": kinds[:-1]}}).status_code == 422

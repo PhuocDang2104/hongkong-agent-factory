@@ -20,6 +20,17 @@ describe('Factory routing and reusable skills', () => {
     })
   })
 
+  it('retains the first spelling and position for standalone and recipe line operations', () => {
+    const rows = ['Good Service', 'Đúng hạn', 'GOOD SERVICE', 'dung han']
+    const expected = rows.slice(0, 2)
+    expect(runRecipe({ name: 'Distinct', steps: [{ op: 'unique' }] }, rows)).toEqual(expected)
+    const nodes = (['input', 'unique', 'output'] as const).map((skill, x) => ({
+      id: skill, type: 'skill' as const, data: { skill, text: x === 0 ? rows.join('\n') : '' }, position: { x, y: 0 },
+    }))
+    const edges = nodes.slice(1).map(({ id }, i) => ({ id, source: nodes[i].id, target: id }))
+    expect(evaluate({nodes, edges}).lines).toEqual(expected)
+  })
+
   it('executes requested transformations in order and keeps the original inputs', () => {
     const rows = ['#Robotics  C', 'Finance', 'Robotics B', 'Robotics C', 'Robotics A']
     const recipe = craftRecipe('Create a skill to clean text, keep only robotics, remove duplicates, sort and top 2')

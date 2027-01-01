@@ -10,10 +10,11 @@ COUNTS = {"attempt", "issue_count", "blocker_count", "reference_count", "history
           "step_count", "input_count", "output_count", "exception_count", "http_status"}
 FLAGS = {"check_only", "prechecked", "cached", "discovery", "creating", "ready", "has_ticket", "combined",
          "has_table", "has_execution", "has_review", "generated_skill", "has_clarification", "changed",
-         "supported", "passed", "structured"}
+         "supported", "passed", "structured", "fallback"}
 VALUES = {
+    "retry_reason": {"compatibility", "format", "transport", "fallback"},
     "verdict": {"pass", "clarify", "revise"},
-    "outcome": {"ok", "error", "waiting", "checked", "preview", "blocked", "clarify", "ready", "answer"},
+    "outcome": {"passed", "failed", "skipped", "ok", "error", "waiting", "checked", "preview", "blocked", "clarify", "ready", "answer"},
     "phase": {"CONFIRM", "PROPOSE", "BUILD", "TESTED", "BLOCKED", "APPROVED", "REVIEW"},
     "provider": {"openrouter", "scnetai", "deepseek", "qwen", "kimi"},
     "language": {"vi", "en"},

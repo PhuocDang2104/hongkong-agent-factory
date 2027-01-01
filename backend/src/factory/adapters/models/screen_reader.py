@@ -4,6 +4,7 @@ import json
 import asyncio
 
 from .model_api import send
+from .output_schema import typed_format
 from factory.application.ports.screen import DraftReading, Reading, ScreenFrame
 from factory.domain.sheets import OPERATORS, ensure
 from factory.domain.training_graph import MEANINGS
@@ -78,9 +79,7 @@ class StudioScreenReader:
                                  "image_url": "data:image/jpeg;base64," + frame.jpeg}])
         body = {"model": MODEL, "store": False, "instructions": instructions,
                 "input": [{"role": "user", "content": content}], "reasoning": {"effort": "low"},
-                "max_output_tokens": 1050, "text": {"format": {
-                    "type": "json_schema", "name": "screen_change", "strict": True,
-                    "schema": schema.model_json_schema()}}}
+                "max_output_tokens": 1050, "text": {"format": typed_format("screen_change", schema)}}
         data, _, _ = await asyncio.to_thread(send, body, 14)
         ensure(data["status"] == "completed", "SCREEN_INCOMPLETE")
         text = next(p["text"] for msg in data["output"] for p in msg.get("content", [])

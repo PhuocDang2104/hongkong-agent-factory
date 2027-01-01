@@ -3,6 +3,7 @@ import json
 
 from pydantic import Field
 
+from .output_schema import typed_format
 from factory.application.ports.teaching import Findings, Frame, ProposalHeader, Reference, Suggestion
 from factory.domain.sheets import Operation
 from factory.sovereign.gateway import call
@@ -99,7 +100,7 @@ def structured(name: str, prompt: str, model_type, content: list, evidence: list
         "responses", model=MODEL, store=False, instructions=prompt,
         input=[{"role": "user", "content": content}], reasoning={"effort": "low"},
         max_output_tokens=3000,
-        text={"format": {"type": "json_schema", "name": name, "strict": True, "schema": schema}},
+        text={"format": typed_format(name, model_type, schema)},
     )
     if data["status"] != "completed":
         raise ValueError("INCOMPLETE")

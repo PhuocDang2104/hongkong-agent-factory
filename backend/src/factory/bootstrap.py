@@ -216,7 +216,11 @@ def pip_projects(learning, conversation, assessments, extensions=None, automatio
     from .sovereign.factory_intake import FactoryIntake
     from .sovereign.table_projects import TableProject
     advisor = workflow_advisor()
-    pip = make_pip(advisor, FactoryIntake, conversation, automation)
+    from .application.services.business_checks import BusinessChecks
+    from .adapters.models.examples import ExampleAuthor
+    from .adapters.studio_evaluator import evaluate_studio
+    checks = BusinessChecks(ExampleAuthor(), evaluate_studio)
+    pip = make_pip(advisor, FactoryIntake, conversation, automation, checks=checks)
     return PipProjects(learning, pip, FactoryIntake, TableProject, assessments, extensions, automation)
 
 

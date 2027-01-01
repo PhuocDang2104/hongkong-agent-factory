@@ -3,6 +3,7 @@ import json
 from time import monotonic
 from typing import Literal
 
+from .output_schema import typed_format
 from factory.domain.automation import Blueprint, Decision
 from factory.domain.sheets import Strict
 from factory.sovereign.gateway import call
@@ -136,8 +137,7 @@ def structured(schema, instructions, context, deadline, limit):
     data, _ = call("responses", model=MODEL, instructions=instructions, request_timeout=budget, store=False,
                    reasoning={"effort": "low"}, max_output_tokens=limit,
                    input=json.dumps(context, ensure_ascii=False),
-                   text={"format": {"type": "json_schema", "name": schema.__name__, "strict": True,
-                                    "schema": schema.model_json_schema()}})
+                   text={"format": typed_format(schema.__name__, schema)})
     if data["status"] != "completed":
         raise ValueError("INCOMPLETE")
     value = "".join(part["text"] for item in data["output"] if item["type"] == "message"

@@ -1,6 +1,7 @@
 """Kimi may suggest literal edits to numbered fields. It has no browser tools."""
 import json
 
+from .output_schema import typed_format
 from factory.domain.direct_browser import BrowserTask, Proposal
 from factory.sovereign.gateway import call
 from factory.sovereign.model_config import MODEL
@@ -27,8 +28,7 @@ class StudioBrowserPlanner:
         data, _ = call("responses", model=MODEL, instructions=INSTRUCTIONS, request_timeout=35,
                        store=False, reasoning={"effort": "low"}, max_output_tokens=2048,
                        input=task.model_dump_json(),
-                       text={"format": {"type": "json_schema", "name": "dom_edits",
-                                        "strict": True, "schema": Proposal.model_json_schema()}})
+                       text={"format": typed_format("dom_edits", Proposal)})
         if data["status"] != "completed":
             raise ValueError("NO_PLAN")
         output = "".join(part["text"] for item in data["output"] if item["type"] == "message"

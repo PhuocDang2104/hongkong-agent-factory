@@ -4,6 +4,8 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 from factory.application.services.router import MODELS
 from .model_api import DEEPSEEK, qwen_base
+from .model_retry import generate_async
+from .output_schema import InvalidModelOutput, validate_json
 
 
 class Intent(BaseModel):
@@ -48,11 +50,23 @@ class Provider:
             payload["thinking"] = {"type": "disabled"}
         else:
             payload["enable_thinking"] = False
-        async with httpx.AsyncClient(
-            timeout=7, trust_env=False, transport=self.transport or httpx.AsyncHTTPTransport(retries=1)
-        ) as client:
-            response = await client.post(url, headers={"Authorization": "Bearer " + self.key}, json=payload)
-            response.raise_for_status()
-        data = response.json()
-        raw = data["choices"][0]["message"]["content"]
-        return Intent.model_validate_json(raw), int(data["usage"]["total_tokens"])
+
+        async def request(body, timeout):
+            async with httpx.AsyncClient(
+                timeout=timeout, trust_env=False, transport=self.transport or httpx.AsyncHTTPTransport(retries=0)
+            ) as client:
+                response = await client.post(url, headers={"Authorization": "Bearer " + self.key}, json=body)
+                response.raise_for_status()
+            data = validate_json(response.text, {"type": "json_object"})
+            try:
+                choice, = data["choices"]
+                if choice.get("finish_reason") == "content_filter" or choice["message"].get("refusal"):
+                    raise PermissionError("Model refused request")
+                raw = choice["message"]["content"]
+                total = int(data["usage"]["total_tokens"])
+            except (ValueError, TypeError, KeyError, AttributeError):
+                raise InvalidModelOutput("invalid_envelope") from None
+            validate_json(raw, {"type": "json_object"})
+            return Intent.model_validate_json(raw), total
+
+        return await generate_async(request, payload, 7)

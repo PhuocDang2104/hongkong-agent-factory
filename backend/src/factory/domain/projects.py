@@ -1,7 +1,7 @@
 """Typed contract shared by discovery, Factory and the saved Studio revision."""
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .sheets import Program, Strict
 
@@ -12,6 +12,22 @@ PIP_REPLY_CHARS = 48_000
 PIP_TOOL_CALLS = 12
 PIP_EXCHANGES = 48
 Fingerprint = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
+
+
+class ProjectReview(Strict):
+    """Only a clean pass can advance the Studio draft. Feedback has a single recipient."""
+
+    verdict: Literal["pass", "revise", "clarify"]
+    issues: list[Annotated[str, Field(min_length=1, max_length=300)]] = Field(max_length=5)
+    question: str = Field(max_length=800)
+
+    @model_validator(mode="after")
+    def consistent_feedback(self) -> Self:
+        if bool(self.issues) != (self.verdict == "revise"):
+            raise ValueError("Only revise requires nonempty issues")
+        if bool(self.question) != (self.verdict == "clarify"):
+            raise ValueError("Only clarify requires a nonempty question")
+        return self
 
 
 class TableDesign(Program):

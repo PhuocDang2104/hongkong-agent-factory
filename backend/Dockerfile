@@ -4,6 +4,15 @@ ENV PYTHONPATH=/app PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHON
 RUN pip install --no-cache-dir uv==0.13.15
 COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
+# Use the same locked build dependencies as the web application.
+FROM node:22.21.1-bookworm-slim@sha256:25b3eb23a00590b7499f2a2ce939322727fcce1b15fdd69754fcd09536a3ae2c AS studio-checks
+WORKDIR /app/frontend
+RUN npm install -g pnpm@10.28.0
+COPY frontend/package.json frontend/pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY frontend/src ./src
+COPY frontend/scripts/acceptance.mjs frontend/scripts/run-examples.mjs ./scripts/
+RUN node scripts/acceptance.mjs
 FROM deps AS tools
 RUN uv sync --frozen --no-install-project
 FROM tools AS test
@@ -11,6 +20,8 @@ COPY backend/ ./
 RUN uv sync --frozen
 ENV PYTHONPATH=/app/src
 FROM test AS sovereign
+COPY --from=studio-checks /usr/local/bin/node /usr/local/bin/node
+COPY --from=studio-checks /app/frontend/checks/evaluate.mjs /app/checks/evaluate.mjs
 RUN install -d -o 12001 -g 12001 -m 700 /var/lib/pa-agents
 RUN uv sync --frozen --extra sovereign --extra tracing && chmod -R a+rX /app
 ENV LANGGRAPH_STRICT_MSGPACK=true LANGSMITH_TRACING=false RUFF_NO_CACHE=true

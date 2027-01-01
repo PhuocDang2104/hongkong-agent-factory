@@ -1,6 +1,7 @@
 """Select bounded actions for a single new synthetic message. No DOM, free-form cells or raw chat."""
 import json
 
+from .output_schema import typed_format
 from factory.domain.workspace import Plan, PlanInput
 from factory.sovereign.gateway import call
 from factory.sovereign.model_config import MODEL
@@ -31,8 +32,7 @@ def propose(task: PlanInput, orders: list[dict], model=MODEL, tier=SERVICE):
     data, usage = call("responses", model=model, instructions=INSTRUCTIONS, store=False,
                        service_tier=tier, reasoning={"effort": "low" if model == MODEL else "none"},
                        input=json.dumps(evidence, separators=(",", ":")), max_output_tokens=800,
-                       text={"format": {"type": "json_schema", "name": "workspace_actions",
-                                        "strict": True, "schema": Plan.model_json_schema()}})
+                       text={"format": typed_format("workspace_actions", Plan)})
     if data["status"] != "completed":
         raise ValueError("PLAN_INCOMPLETE")
     raw = next(part["text"] for item in data["output"] for part in item.get("content", [])

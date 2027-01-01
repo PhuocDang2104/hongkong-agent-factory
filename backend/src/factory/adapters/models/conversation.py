@@ -2,7 +2,7 @@
 import json
 from time import monotonic, sleep
 
-import httpx
+from .model_retry import current_attempt, generate
 
 from factory.application.telemetry import tool_call
 from factory.domain.projects import PIP_OUTPUT_TOKENS, PIP_TOOL_CALLS
@@ -13,6 +13,8 @@ from .intake import FEASIBILITY, INLINE_DECISIONS, INTAKE, STRING, options
 
 BASE = """You are the personal assistant in ATOMS. Talk with the person, even when they aren't building
 anything. Be curious, useful and candid. Follow the language and register of the latest message.
+The JSON envelope is private context. Respond to latest_user_message. Never return the envelope,
+workspace metadata, tool inventory or raw conversation state as your answer or project brief.
 Vietnamese usually sounds good with mình and bạn, unless the person prefers another form of address.
 Let the situation determine length and form. A casual reply can be a sentence. An explanation can have
 an example, a recommendation can take a position, and brainstorming can explore tradeoffs. If someone
@@ -259,20 +261,19 @@ def encode(data):
     return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
 
-def respond(deadline, **kwargs):
-    # Retry only transport failures and temporary HTTP errors. A retry never replays a tool.
-    for attempt in range(2):
-        try:
-            remaining = deadline - monotonic()
-            if remaining < 2:
-                raise TimeoutError
-            return call("responses", request_timeout=min(120, remaining), **kwargs)
-        except (httpx.TransportError, httpx.HTTPStatusError) as exc:
-            status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else 0
-            print("PA model status", status, "attempt", attempt + 1, flush=True)
-            if attempt or status not in (0, 408, 429, 500, 502, 503, 504) or monotonic() + 5 >= deadline:
-                raise
-            sleep(2 if status == 429 else 0.5)
+def respond(deadline, *, intake=False, **kwargs):
+    remaining = deadline - monotonic()
+    if remaining < 2:
+        raise TimeoutError
+
+    def request(payload, seconds):
+        # An idle connection on the first text-only intake must not consume the whole
+        # shared deadline. No tool has run. Only generation may be retried.
+        if intake and current_attempt() == 1:
+            seconds = min(seconds, 40)
+        return call("responses", request_timeout=seconds, **payload)
+
+    return generate(request, kwargs, min(120, remaining), pause=sleep)
 
 
 class StudioConversation:
@@ -291,8 +292,10 @@ class StudioConversation:
         for turn in range(PIP_TOOL_CALLS + 1):
             # Reserve the last call for a visible answer, even near the time limit.
             final = turn == PIP_TOOL_CALLS or monotonic() + 12 >= deadline
-            data, _ = respond(deadline, model=PIP_MODEL, store=False, instructions=instructions,
+            data, _ = respond(deadline, intake=bool(context.get("discovery")) and turn == 0,
+                           model=PIP_MODEL, store=False, instructions=instructions,
                            input=messages, tools=available, tool_choice="none" if final else "auto",
+                           _context_keys=tuple(context),
                            include=["reasoning.encrypted_content"], reasoning={"effort": effort(context["latest_user_message"])
                                        if context.get("discovery") else "low"},
                            parallel_tool_calls=False, max_output_tokens=PIP_OUTPUT_TOKENS)

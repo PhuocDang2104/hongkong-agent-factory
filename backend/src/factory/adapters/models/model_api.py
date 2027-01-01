@@ -6,12 +6,17 @@ from base64 import b64encode
 
 import httpx
 
+from .model_retry import current_attempt, generate, is_fallback
+
 from factory.application.telemetry import observe
 from factory.settings import secret
+from .output_schema import InvalidModelOutput, check_visible_reply, validate_json
 
 KIMI = "https://api.scnet.ai/api/llm/v1/chat/completions"
 REASONER = "Kimi-K3.1-Pro"
 ROUTER = "https://openrouter.ai/api/v1"
+PLANNER = "google/gemini-helium"
+VERTEX = "google-vertex/global"
 LIVE = "qwen/qwen3.8-omni-flash-realtime"
 REALTIME_URL = "wss://openrouter.ai/api/alpha/realtime?model=" + LIVE
 ASR = "qwen/qwen-audio-3.1-asr-flash"
@@ -49,7 +54,7 @@ def profiles():
 def key_for(model):
     if model == REASONER:
         name = "SCNETAI_API_KEY"
-    elif model in {ASR, LIVE, TTS, VISION, EMBEDDING}:
+    elif model in {ASR, LIVE, TTS, VISION, EMBEDDING, PLANNER}:
         name = "OPENROUTER_API_KEY"
     else:
         raise ValueError("Unsupported model")
@@ -64,10 +69,22 @@ def audio_request(mime, data):
     return {"model": ASR, "input_audio": {"format": fmt, "data": b64encode(data).decode("ascii")}}
 
 
+def _response_format(payload):
+    fmt = payload.get("text", {}).get("format", {})
+    if fmt.get("type") not in ("json_object", "json_schema"):
+        return None
+    if (fmt["type"] == "json_schema" and fmt.get("name") and fmt.get("schema") is not None
+            and not payload.get("_json_mode_only")):
+        # Only pass wire properties. A local semantic validator may be a Python class.
+        contract = {k: fmt[k] for k in ("name", "description", "schema", "strict") if k in fmt}
+        return {"type": "json_schema", "json_schema": contract}
+    return {"type": "json_object"}
+
+
 def _messages(payload):
     instructions = payload.get("instructions", "")
     fmt = payload.get("text", {}).get("format", {})
-    if fmt.get("schema"):
+    if fmt.get("schema") and (_response_format(payload) or {}).get("type") != "json_schema":
         instructions += "\nReply with only JSON matching this schema:\n" + json.dumps(fmt["schema"])
     messages = [{"role": "system", "content": instructions}] if instructions else []
     items = payload["input"]
@@ -102,6 +119,18 @@ def _messages(payload):
     return messages
 
 
+def _vertex_parameters(schema):
+    """Vertex rejects some numeric and array bounds in nested tool declarations.
+    Only slim the wire copy. normalize() still owns the complete, typed local contract.
+    """
+    bounds = {"title", "minimum", "maximum", "pattern", "minLength", "maxLength", "minItems", "maxItems"}
+    if isinstance(schema, dict):
+        return {k: _vertex_parameters(v) for k, v in schema.items() if k not in bounds}
+    if isinstance(schema, list):
+        return [_vertex_parameters(v) for v in schema]
+    return schema
+
+
 def chat_request(payload):
     model = payload["model"]
     messages = _messages(payload)
@@ -112,6 +141,9 @@ def chat_request(payload):
         effort = payload.get("reasoning", {}).get("effort", "high")
         body["reasoning_effort"] = {"minimal": "low", "low": "low", "max": "max"}.get(effort, "high")
         body["max_completion_tokens"] = body.pop("max_tokens") + (2048 if effort == "low" else 8192)
+    elif model == PLANNER:
+        body["provider"] = dict(require_parameters=True, only=[VERTEX], order=[VERTEX], allow_fallbacks=False)
+        body["reasoning"] = {"effort": "low" if payload.get("_example_author") else "minimal"}
     elif model == VISION:
         body["reasoning"] = {"enabled": False}
         if any(p.get("type") == "file" for m in messages if isinstance(m["content"], list) for p in m["content"]):
@@ -120,68 +152,108 @@ def chat_request(payload):
         raise ValueError("Unsupported chat model")
     choice = payload.get("tool_choice", "auto")
     if payload.get("tools") and choice != "none":
+        # The current endpoints support tool parameters, not strict tool enforcement.
+        # Keep the full contract server-side and validate before dispatch.
         body["tools"] = [{"type": "function", "function": {
             k: fn[k] for k in ("name", "description", "parameters") if k in fn
         }} for fn in payload["tools"]]
+        if model == PLANNER and payload.get("_example_author"):
+            fn = body["tools"][0]["function"]
+            fn["parameters"] = _vertex_parameters(fn["parameters"])
         if model != REASONER and choice == "required" and len(body["tools"]) == 1:
             name = body["tools"][0]["function"]["name"]
             body["tool_choice"] = {"type": "function", "function": {"name": name}}
         else:
             body["tool_choice"] = choice
-        if model != REASONER:
+        if model == VISION:
             body["parallel_tool_calls"] = False
-    elif payload.get("text", {}).get("format", {}).get("type") in ("json_object", "json_schema"):
-        body["response_format"] = {"type": "json_object"}
+    if response_format := _response_format(payload):
+        body["response_format"] = response_format
     return body
 
 
 def normalize(data, payload):
     # Preserve the Factory envelope so its typed parsers and policy checks still run.
-    if not isinstance(data, dict) or not data.get("choices"):
-        raise ValueError("Missing model response")
-    choice = data["choices"][0]
+    choices = data.get("choices") if isinstance(data, dict) else None
+    if not isinstance(choices, list) or len(choices) != 1 or not isinstance(choices[0], dict):
+        raise InvalidModelOutput("expected_one_choice")
+    choice = choices[0]
+    message = choice.get("message")
+    if choice.get("finish_reason") == "content_filter" or (isinstance(message, dict) and message.get("refusal")):
+        raise ValueError("Model declined the request")
     if choice.get("finish_reason") not in ("stop", "tool_calls"):
-        raise ValueError("Incomplete generation")
-    message = choice["message"]
-    calls = message.get("tool_calls") or []
-    if len(calls) > 1 or (not calls and payload.get("tool_choice") == "required"):
-        raise ValueError("Expected one tool call")
-    allowed = {t["name"] for t in payload.get("tools", [])}
+        raise InvalidModelOutput("incomplete_generation")
+    if not isinstance(message, dict) or message.get("role", "assistant") != "assistant":
+        raise InvalidModelOutput("expected_assistant_message")
+    calls = message.get("tool_calls")
+    if calls is None:
+        calls = []
+    required = payload.get("tool_choice") == "required" or choice["finish_reason"] == "tool_calls"
+    if not isinstance(calls, list) or len(calls) > 1 or (required and not calls):
+        raise InvalidModelOutput("invalid_tool_count")
+    allowed = {t["name"]: t for t in payload.get("tools", [])}
     output = []
     for item in calls:
-        fn = item["function"]
-        if (fn["name"] not in allowed or payload.get("tool_choice") == "none"
-                or not isinstance(json.loads(fn["arguments"]), dict)):
-            raise ValueError("Invalid tool call")
+        if (not isinstance(item, dict) or item.get("type", "function") != "function"
+                or not isinstance(item.get("id"), str) or not item["id"].strip()):
+            raise InvalidModelOutput("invalid_tool_call")
+        fn = item.get("function")
+        if (not isinstance(fn, dict) or not isinstance(fn.get("name"), str)
+                or fn["name"] not in allowed or payload.get("tool_choice") == "none"):
+            raise InvalidModelOutput("unknown_tool")
+        args = validate_json(fn.get("arguments"), allowed[fn["name"]], tool=True)
+        for field in ("reply", "brief"):
+            check_visible_reply(args.get(field), payload.get("_context_keys"))
         output.append({"type": "function_call", "call_id": item["id"], "name": fn["name"],
                        "arguments": fn["arguments"]})
         # Kept within the ephemeral tool loop, never included in a Studio answer.
         if payload["model"] == REASONER:
             output[-1]["provider_message"] = message
     if not output:
-        content = message["content"]
+        content = message.get("content")
         if not isinstance(content, str) or not content.strip():
-            raise ValueError("Missing text")
-        if payload.get("text", {}).get("format", {}).get("schema"):
-            json.loads(content)
+            raise InvalidModelOutput("missing_text")
+        check_visible_reply(content, payload.get("_context_keys"))
+        fmt = payload.get("text", {}).get("format", {})
+        if fmt.get("type") in ("json_object", "json_schema") or "schema" in fmt:
+            validate_json(content, fmt)
         output.append({"type": "message", "role": "assistant",
                        "content": [{"type": "output_text", "text": content}]})
-    usage = data.get("usage") or {}
+    usage = data["usage"] if isinstance(data.get("usage"), dict) else {}
+    # Chat gateways may omit usage or supply just the per-direction counts.
+    total = usage.get("total_tokens")
+    if type(total) is not int:
+        total = sum(n for n in (usage.get("prompt_tokens"), usage.get("completion_tokens")) if type(n) is int)
     return {"status": "completed", "output": output, "id": data.get("id", ""),
-            "model": payload["model"], "usage": {**usage, "input_tokens": usage.get("prompt_tokens", 0),
+            "model": payload["model"], "usage": {**usage, "total_tokens": total,
+                "input_tokens": usage.get("prompt_tokens", 0),
                 "output_tokens": usage.get("completion_tokens", 0)}}
 
 
 def send(payload, timeout, path="responses"):
+    if path != "responses":
+        return _send_once(payload, timeout, path)
+    budget = timeout.read if isinstance(timeout, httpx.Timeout) else timeout
+    connect = timeout.connect if isinstance(timeout, httpx.Timeout) else 3
+
+    def request(body, seconds):
+        return _send_once(body, httpx.Timeout(seconds, connect=min(seconds, connect or seconds)), path)
+
+    return generate(request, payload, 25 if budget is None else budget)
+
+
+def _send_once(payload, timeout, path):
     model = payload["model"]
     if path == "responses":
-        if model not in {REASONER, VISION}:
+        if model not in {REASONER, VISION, PLANNER}:
             raise ValueError("Unsupported chat model")
         inputs = payload["input"]
         if isinstance(inputs, list) and any(
             p.get("type") in {"input_file", "input_image"} for m in inputs
             if isinstance(m.get("content"), list) for p in m["content"]
         ):
+            if model == PLANNER:
+                raise ValueError("Factory planning accepts text only")
             model = VISION
             payload = {**payload, "model": model}
         url = KIMI if model == REASONER else ROUTER + "/chat/completions"
@@ -192,14 +264,22 @@ def send(payload, timeout, path="responses"):
         raise ValueError("Unsupported model operation")
     provider = "scnetai" if model == REASONER else "openrouter"
     kind = "embedding" if path == "embeddings" else "generation"
-    with observe("model." + kind, kind, model=model, provider=provider, payload=body) as record:
+    with observe("model." + kind, kind, model=model, provider=provider, payload=body,
+                 attempt=current_attempt(), fallback=is_fallback()) as record:
         response = httpx.post(url, headers=key_for(model), timeout=timeout, trust_env=False, json=body)
         record["http_status"] = getattr(response, "status_code", None)
         response.raise_for_status()
-        data = response.json()
+        try:
+            data = response.json()
+        except (ValueError, RecursionError):
+            raise InvalidModelOutput("invalid_envelope") from None
+        if model == PLANNER:
+            if (not isinstance(data, dict) or data.get("model") != model or not data.get("provider")
+                    or data["provider"] not in ("Google", VERTEX)):
+                raise ValueError("Unexpected Factory route")
         if isinstance(data, dict):
             # Capture visible provider output before the chat-completions adapter normalizes it.
-            record["payload"] = {k: data[k] for k in ("object", "model", "status", "incomplete_details",
+            record["payload"] = {k: data[k] for k in ("object", "model", "provider", "status", "incomplete_details",
                                                      "output", "choices", "usage") if k in data}
         usage = data.get("usage") if isinstance(data, dict) else None
         if isinstance(usage, dict):

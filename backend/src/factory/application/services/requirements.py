@@ -161,7 +161,22 @@ class Assessments:
                 elif check_alternative:
                     checked = check_alternative(brief, catalog, effect if effect in INTERACTIVE else "",
                                                 decisions=facts["decisions"])
-                if not checked or "issue" in checked:
+                if (checked and checked.get("issue") == "unavailable") or (not checked and not check_alternative):
+                    # Preserve confirmed decisions but issue no assessment ID or build ticket.
+                    question = ("Factory chưa kiểm tra xong yêu cầu này. Bạn thử gửi lại cùng yêu cầu sau ít phút nhé."
+                                if vi else "Factory couldn't finish checking this request. "
+                                "Please try sending the same request again in a moment.")
+                    discovery = {"stage": "clarify", "brief": "", "choices": []}
+                    checked = None
+                elif checked and checked.get("issue") == "business_check":
+                    question = ("Factory chạy thử nhưng kết quả chưa khớp yêu cầu, nên mình chưa tạo agent. "
+                                "Bạn cho mình một ví dụ đầu vào và kết quả mong muốn để kiểm tra lại nhé?" if vi else
+                                "Factory's test results did not match the brief, so I haven't created an agent. "
+                                "Could you share an example input and the output you expect?")
+                    discovery = {"stage": "clarify", "brief": "", "choices": []}
+                    facts["blockers"] = ["logic"]
+                    checked = None
+                elif not checked or "issue" in checked:
                     teach = checked and checked.get("issue") == "teach"
                     if teach:
                         facts["recorder"] = "record"

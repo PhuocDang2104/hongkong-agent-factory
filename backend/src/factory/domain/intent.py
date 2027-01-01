@@ -134,6 +134,16 @@ def disposition(intent, effect):
                  if (item["skill"], item["anchor"]) == (effect["skill"], effect["anchor"])), None)
 
 
+def available_edits(workflow):
+    """Keep approval aliases, actual insertion points and the user's intent in one projection."""
+    canvas = workflow["visible_canvas"]
+    tracker_reviews = workflow.get("required_reviews", []) if "edit_targets" in workflow else None
+    for edit in opportunities(canvas, tracker_reviews):
+        status = disposition(workflow.get("intent", {}), effect_for(canvas, edit))
+        if status not in {"waived", "dismissed"}:
+            yield edit, "ask" if status == "uncertain" else "suggest"
+
+
 def opportunities(canvas, tracker_reviews=None):
     """Enumerate structurally possible additions. The model still has to establish relevance."""
     tracker = tracker_reviews is not None

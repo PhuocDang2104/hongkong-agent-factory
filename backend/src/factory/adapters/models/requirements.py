@@ -3,7 +3,8 @@ from time import monotonic
 from typing import get_args
 
 from factory.application.telemetry import tool_call
-from factory.domain.requirements import Interaction
+from factory.domain.requirements import Audit, Evaluation, Interaction
+from .output_schema import ValidatedContract
 from factory.domain.projects import PIP_OUTPUT_TOKENS
 from factory.sovereign.model_config import ROUTES
 
@@ -203,7 +204,7 @@ class StudioAssessor:
         if "steps" in view.get("scope", {}):
             rules += "\n" + STUDIO_OFFER
         data, _ = respond(monotonic() + 25, model=ROUTES["product_business"], store=False,
-                          instructions=rules, input=encode(view), tools=[AUDIT],
+                          instructions=rules, input=encode(view), tools=[ValidatedContract(AUDIT, Audit)],
                           tool_choice="required", parallel_tool_calls=False,
                           reasoning={"effort": "low"}, max_output_tokens=900)
         calls = [i for i in data["output"] if i["type"] == "function_call"]
@@ -214,7 +215,7 @@ class StudioAssessor:
     def assess(self, context, candidate):
         data, _ = respond(monotonic() + 65, model=ROUTES["product_business"], store=False,
                           instructions=CHECK, input=encode(context | {"candidate": candidate}),
-                          tools=[REPORT], tool_choice="required", parallel_tool_calls=False,
+                          tools=[ValidatedContract(REPORT, Evaluation)], tool_choice="required", parallel_tool_calls=False,
                           reasoning={"effort": "low"}, max_output_tokens=PIP_OUTPUT_TOKENS)
         calls = [item for item in data["output"] if item["type"] == "function_call"]
         if data["status"] != "completed" or len(calls) != 1 or calls[0]["name"] != REPORT["name"]:

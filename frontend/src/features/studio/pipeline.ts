@@ -1,5 +1,5 @@
 import { policyDigest, type PolicyPlan } from './policyBrief'
-import { runRecipe, validRecipe, type Recipe } from './recipes'
+import { distinctLines, runRecipe, validRecipe, type Recipe } from './recipes'
 import type { Bank } from './bank'
 import type { Edge, Node } from '@xyflow/react'
 import { clean, describe, modules } from './composer'
@@ -294,7 +294,7 @@ export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['
       )
     else if (skill === 'extract') result = rows.map((r) => r.replace(/#/g, '').replace(/\s+/g, ' '))
     else if (skill === 'vision') result = rows.map((r) => r.replace(/^\[image\]\s*/i, ''))
-    else if (skill === 'unique') result = [...new Map(rows.map((r) => [clean(r).trim(), r])).values()]
+    else if (skill === 'unique') result = distinctLines(rows)
     else if (skill === 'filter') {
       const keys = clean(text)
         .split(',')

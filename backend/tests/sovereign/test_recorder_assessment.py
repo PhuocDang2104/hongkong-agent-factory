@@ -174,6 +174,20 @@ def test_selected_register_is_evidence_for_defaults_only(combined, monkeypatch, 
     assert ("as free text" in result["discovery"]["brief"]) is ready
 
 
+def test_precheck_timeout_keeps_confirmed_inputs_without_authorizing_a_build(combined, monkeypatch):
+    client, body, _, _ = combined
+
+    def timeout(*_):
+        raise TimeoutError("synthetic provider timeout")
+
+    monkeypatch.setattr(workflow_assistant, "_response", timeout)
+    result = client.post(BASE + "chat", json=body).json()
+    assert result["discovery"] == {"stage": "clarify", "choices": [], "brief": ""}
+    assert "id" not in result["assessment"] and not result["assessment"]["blockers"]
+    assert result["assessment"]["decisions"]["input"]["status"] == "user"
+    assert "same request" in result["reply"] and "Which source" not in result["reply"]
+
+
 def test_no_summary_when_factory_rejects_combined_candidate(combined, monkeypatch):
     client, body, answer, _ = combined
     monkeypatch.setattr(workflow_assistant, "_response", lambda *_: {"status": "completed", "output": []})
@@ -477,8 +491,14 @@ def test_checked_choice_scoped_to_thread_and_mode(interview, monkeypatch):
     assert seen[:3] == [None] * 3 and "SKU" in seen[3] and "paste" in seen[3]
 
 
-@pytest.mark.parametrize("allowed", [True, False])
-def test_custom_alternative_uses_real_planner_and_critic_without_job(interview, allowed, monkeypatch):
+@pytest.mark.parametrize("review,allowed", [
+    ({"verdict": "pass", "issues": [], "question": ""}, True),
+    ({"verdict": "clarify", "issues": [], "question": "Which data?"}, False),
+    ({"verdict": "pass", "issues": [], "question": "Which data?"}, False),
+    ({"verdict": "pass"}, False),
+    ({"verdict": "pass", "issues": "none", "question": 7, "extra": True}, False),
+])
+def test_custom_alternative_uses_real_planner_and_critic_without_job(interview, review, allowed, monkeypatch):
     from factory.sovereign import builder
 
     browser, body, report = interview
@@ -489,8 +509,10 @@ def test_custom_alternative_uses_real_planner_and_critic_without_job(interview, 
         name = payload["tools"][0]["name"]
         calls.append(name)
         if name == "review_project":
-            args = dict(verdict="pass" if allowed else "clarify", issues=[], question="Which data?")
+            assert payload["tool_choice"] == "required"
+            args = review
         else:
+            assert payload["tool_choice"] == "auto"
             args = dict(title="Feed", fields=[{"name": "Text", "type": "text"}], layout="Table", lang="en",
                         goal="Show the feed", reply="Check", steps=[
                             dict(id=k, skill=k, label="", parents=parents, parameter="", rules=[])
@@ -503,6 +525,25 @@ def test_custom_alternative_uses_real_planner_and_critic_without_job(interview, 
     assert calls == ["build_project", "review_project"]
     assert bool(answer["discovery"]["choices"]) is allowed
     assert ("sample RSS" in answer["reply"]) is allowed
+    assert "id" not in answer["assessment"]
+
+
+def test_graph_rechecks_review_even_if_an_alternate_advisor_skips_validation(interview, monkeypatch):
+    browser, body, report = interview
+    report["feasibility"] = {"constraint": "unavailable", "alternative": "Show the sample RSS feed"}
+    original = workflow_assistant.WorkflowAdvisor.project
+    calls = []
+
+    def project(self, view, *, review=False, deadline=None):
+        calls.append(review)
+        if review:
+            return {"verdict": "pass", "question": "", "issues": ["This plan is missing an input"]}
+        return original(self, view, deadline=deadline)
+
+    monkeypatch.setattr(workflow_assistant.WorkflowAdvisor, "project", project)
+    answer = browser.post(BASE + "chat", json=body).json()
+    assert calls == [False, True]
+    assert not answer["discovery"]["choices"] and "sample RSS" not in answer["reply"]
     assert "id" not in answer["assessment"]
 
 

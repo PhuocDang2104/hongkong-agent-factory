@@ -1,5 +1,129 @@
 # Nghiệm thu ATOMS
 
+## Factory · Độ trễ lập kế hoạch và kiểm tra đầu ra thực thi · 01/01/2027 UTC
+
+Bản `2396d8a0fd9b986c` của nhánh `codex/proactive-review` trên cổng 8104. Dựng và chạy trên phuoc-web-vm. Giữ nền web test hiện có, không đồng bộ thay đổi mới của production vào bản thử nghiệm. So sánh định danh container và trạng thái triển khai trước và sau khi đổi phiên bản. Cả sáu dịch vụ thử nghiệm khỏe, Assistant trả HTTP 200, production và DB thử nghiệm không đổi. Bản quay lui gần nhất là `79b799ea910518f8`.
+
+- Đạt 334 bài Recorder, 325 bài contract ngoài test_api.py, một bài OpenAPI và 467 bài frontend. Ruff, ESLint, TypeScript và bản dựng web công khai đều đạt. Tái sử dụng image web sau khi so sánh cây frontend, assets, infra và fixtures. Các fixture offline cấp dữ liệu đầu vào và đáp án độc lập cho lời gọi viết ví dụ mới. Không bỏ assertion cũ. Có ca từ chối sai logic, sai vị trí duyệt, không nhận ví dụ rỗng hoặc lặp, giữ nguyên bộ kiểm tra qua sửa và chặn cấp vé sau giới hạn.
+- [Phương pháp và bảng đo](factory-business-checks.md) dựa trên 72 trace Langfuse riêng của bước lập kế hoạch. Cùng 6 yêu cầu × 2 lượt × 6 cấu hình. Dùng Helium Minimal qua OpenRouter với Vertex Global bắt buộc cho Studio. P50 model 3,32 giây, P90 4,40 giây, đạt 12/12. Kimi K3.1 Pro ở mốc đối chứng đạt 11/12 và có một lần hết giờ.
+- Cả hai đường xử lý danh sách đều giữ bản đầu tiên khi khóa so sánh trùng. Studio sử dụng chung hàm evaluate khi chạy kiểm thử và khi sử dụng web. Factory ghi riêng `factory.examples` và `factory.business_test` vào Langfuse. Nếu sai, cung cấp một phản ví dụ và thử phương án sửa. Không sinh bộ kiểm tra mới theo phương án sửa.
+- Trong image `79b799ea`, bảy ca chạy đúng trước khi cố ý thay đổi bước, sau đó cùng bộ ví dụ phát hiện 7/7 lỗi, gồm đảo phép trừ, bỏ hai điểm duyệt ở hai luồng, bỏ lọc trùng EN và VI, sai giới hạn và đổi sắp xếp thành viết hoa. Ca bảng sử dụng hai tập gồm cả thiếu dữ liệu và số 0. Bản cuối chỉ thay thời gian chờ đọc lần đầu của Pip và thêm test hồi quy so với image đó.
+- Bản thử trước gặp timeout 120 giây (`e9a160ac7d947934f9c5d6d4b9f8111d`) ở lần đầu của Pip trước Factory. Lượt chạy lại độc lập thành công. Bản cuối áp giới hạn chờ đọc 40 giây cho lượt tiếp nhận đầu tiên, cùng tổng ngân sách. Phép thử lỗi có kiểm soát (`aa7295e830ce79097a8d93eb3c78dfaa`) phát lại yêu cầu đó, giả lập ReadTimeout ngay lập tức và gọi lại model thật. Không chèn lỗi vào cổng người dùng.
+
+### Đo toàn luồng qua cổng 8104 sau bản vá
+
+Mỗi dòng cộng thời gian ba trace chat, preview và tạo dự án. Đối chiếu phiên, brief, bảy quyết định và kế hoạch đều khớp. Mỗi lần precheck và preview đạt cùng hai bài nghiệp vụ. Không gọi thêm model ở preview và bước tạo. Đây là quan sát đơn lẻ với dữ liệu tổng hợp.
+
+| Ca | Trước | Sau | Ghi nhận |
+| --- | ---: | ---: | --- |
+| Contract Review (`d322ef5031d6c1537c05826157351c13`) | 29,88 s | 32,40 s | Lần tiếp nhận đầu chiếm 18,67 s. Đúng một cổng duyệt. Xóa cổng thì Proactive hỏi lại. Chỉ kiểm tra điều phối các dòng đã trích xuất. |
+| Feedback Cleanup (`2063f63e3a25fe08826fcf91dc92a513`) | 51,02 s | 24,91 s | Ba bước input, unique, output. |
+| Lọc phản hồi trên Chromium (`17169f81038483e04c4be8abb6c8e2e9`) | 73,56 s | 28,38 s | Nhập yêu cầu tiếng Việt. Canvas 3 node, không lỗi trang. |
+| Đối chiếu hóa đơn (`45d27cb40743da1b5d2c3b795ea851b6`) | — | 30,00 s | Mẫu (`69213584c48458bf3420d75d4c8ae4fb`) trả PO-008 lệch +80.000 VND. Lô thay đổi (`f625019cae3ee6bb26332d76b4f2aaa6`) trả 6 dòng. Đã so từng chênh lệch với phép tính độc lập. |
+
+Khi đánh giá các kết quả đạt, cần phân biệt kiểm thử quy tắc dữ liệu với độ chính xác trích xuất, join nhiều nguồn và hành động bên ngoài. Xem thêm phép thử đảo dấu với cùng đầu vào và đáp án (`f32d400dd57e11221be04cc0a13ce567`). Trong thử nghiệm, mô hình viết ví dụ từng đưa ra đáp án sai. Đã kiểm tra lại cấu hình Helium Low với 7 loại tác vụ. Kết quả dương không loại trừ trường hợp suy ra sai quy tắc.
+
+## 8104 · Kiểm tra trên bản 25ef9f1f67412f36 · 31/12/2026 UTC
+
+Đã triển khai từ nhánh `codex/proactive-review` qua quy trình thử nghiệm trên phuoc-web-vm. Bản quay lui của lượt này là `418b2261be5f2622`. Sáu dịch vụ đều khỏe, trang Assistant trả 200. Giữ nguyên dữ liệu test, phiên bản và container production, cùng cầu nối Langfuse. Ruff đạt. Đã chạy 325 bài Recorder, 324 bài trong tests/contract ngoài test_api.py và riêng test_api.py::test_contract, tổng 650 bài đạt. Không chạy toàn bộ test frontend.
+
+Bản cuối dùng thời gian còn lại của đồ thị để giới hạn lần thử sau khi reviewer chạm 35 giây. Đã chặn trả nguyên cấu trúc JSON đầu vào của Pip trong câu trả lời và các trường chuyển tiếp. Gateway xử lý được phản hồi hợp lệ thiếu tổng token. Xem [phạm vi và giới hạn](structured-output-audit.md).
+
+### Đối chiếu Langfuse trên dữ liệu tổng hợp
+
+Thời gian cộng từ ba trace chat, xem trước và tạo dự án, một mẫu mỗi ca. Cả ba phiên đều giữ bảy quyết định, brief, kế hoạch được duyệt và trạng thái `PROPOSE` → `TESTED`. Có bốn lần gọi Kimi mỗi phiên trong bước chat, không có retry tự nhiên, không gọi lại model khi xem trước hay dựng agent. Đối chiếu mã phiên và dữ liệu giữa các trace trong `atoms-8104`, môi trường `test-8104`.
+
+| Phiên | Thời gian | Kết quả |
+| --- | ---: | --- |
+| Contract Review (`49a563d9bf46f4587d9b1963145c62fa`) | 29,88 giây | Đồ thị (`620217b84828f027450d979c127b60b2`) có đúng một HITL. Không gợi ý duyệt trùng. Khi xóa bước duyệt (`f79cef076edba5e103c2c306f0854fe9`), Helium qua google-vertex/global hỏi lại, không tự sửa. |
+| Feedback Cleanup (`d6745fbb97f751d7ab3690035264b9c3`) | 51,02 giây | Input → Unique → Output (`531a94e6b6264db4f96bfe035ef53d0a`). |
+| Lọc phản hồi qua Chromium (`99dd8de31370067c193fe7fcc5d41046`) | 73,56 giây | Input → Recipe → Unique → Output (`590da1d542f51241e2660348c56eb33d`). Bước lập kế hoạch mất 54,08 giây. Canvas hiển thị 4 node, câu trả lời 236 ký tự, không có JSON nội bộ hay lỗi trang. |
+
+### Thử lỗi độc lập trên cùng image
+
+Mỗi ca có một sự kiện `model.retry`. Lần đầu được tạo lỗi có chủ đích hoặc phát lại lỗi cũ. Trừ ca sai cả hai lần, lần tiếp theo gọi nhà cung cấp thật. Không sửa lưu lượng người dùng.
+
+- Thiếu trường (`11af5cc9e16bd7410597799fdf8f7202`) và verdict mâu thuẫn (`b5351d0eeafe572b2de25c938edc605a`) đều dừng ở bộ kiểm tra trước khi đến tool. Chỉ bản đã sửa đến tool đúng một lần.
+- Sai hai lượt (`7eb76745681535151006d61e04743477`) dừng sau hai lần sinh, không gọi tool. Timeout (`8db529d97fa1f6faf87d82e9d1a310a0`) mô phỏng 35,1 giây đã trôi, lần gọi mới dùng thời gian còn lại. HTTP 503 (`7197b54d41b01b151fe295bce42fd8da`) chuyển từ Helium sang DeepSeek Flash High và chọn đúng thao tác lọc trùng.
+- Lỗi trên bản trước (`b23a1d326a8c3d77ce1b211523bf62fd`) từng đưa 10.698 ký tự JSON lên Canvas. Phát lại đúng phản hồi đó (`c805a59d606cf1315da25e8dc9d532da`) cho kết quả InvalidModelOutput → sửa định dạng → phản hồi mới 171 ký tự, tool prepare_query mô phỏng được gọi một lần.
+
+### Kiểm tra ngoài trạng thái TESTED
+
+Chạy hàm evaluate của web trên VM với chính ba đồ thị đã tạo. Contract chặn một dòng kết quả tổng hợp trước duyệt và trả một dòng sau duyệt. Ca này kiểm tra cổng duyệt, không đánh giá trích xuất văn bản hợp đồng. Cả hai đồ thị lọc bỏ được dòng trống và bản sao nguyên văn trên hai bộ mẫu mới.
+
+Còn lệch khi trùng sau khi chuẩn hóa. Với ba dòng `Good service`, `Delayed`, `GOOD SERVICE`, cả hai đồ thị trả `GOOD SERVICE`, `Delayed`. Bộ lọc trong [pipeline.ts](../frontend/src/features/studio/pipeline.ts) dùng Map nên giữ vị trí đầu nhưng thay giá trị bằng dòng cuối. Validation cấu trúc và reviewer đều không phát hiện khác biệt này. Chưa thay đổi quy tắc lọc dùng chung của ứng dụng trong bản triển khai backend này.
+
+## 8104 · Pip → Factory sau triển khai · 31/12/2026 UTC
+
+Đã triển khai bản `9b86ef440a07f1d8` trên 8104. Sáu dịch vụ báo khỏe. Giữ nguyên mã giao diện, phiên bản và container production, database test, proxy Langfuse và bản quay lui `3b8a44f6ba6d5d6a`.
+
+Trong hai lần kiểm tra đầu trên bản `3b8a44f6ba6d5d6a`, Feedback Cleanup đều nhận đúng chuỗi bước nhưng thiếu trường dữ liệu. Schema của tool cho phép mảng rỗng. Bộ biên dịch từ chối, sau đó hết thời gian khi Factory sửa kế hoạch. Pip gắn nhầm lỗi dịch vụ thành thiếu đầu vào. Đã đồng bộ ràng buộc 1–14 trường, giới hạn tên và số bước với luồng dựng agent, giữ thông tin người dùng khi dịch vụ không phản hồi và không cấp vé tạo khi chưa kiểm tra được. Kiểm tra bản yêu cầu đã xác nhận có tối đa 90 giây cho cả lập kế hoạch và đánh giá. Kiểm tra gợi ý thăm dò vẫn có 45 giây. Bản cuối qua Ruff, 323 bài Recorder, 322 bài contract ngoài tệp test_api và bài kiểm tra riêng OpenAPI, tổng 646 bài.
+
+Chạy lại nguyên văn hai yêu cầu mẫu qua HTTP cổng 8104. Đã đối chiếu định danh phiên, phiên bản, nội dung yêu cầu, bảy quyết định, kế hoạch đã kiểm tra, vé chuyển giao và kết quả tạo dự án. Cả hai đạt `PROPOSE` rồi `TESTED` trong Langfuse `test-8104`. Không có lần gọi model thừa khi xem trước và xây từ kế hoạch đã kiểm tra.
+
+| Ca | Từ gửi chat đến tạo xong | Kết quả |
+| --- | ---: | --- |
+| Contract Review | 31,61 giây | Text Input → Table Report → HITL → Output. Lần đầu có tham số thừa trên tableReport. Factory trả về revise, sửa kế hoạch một lần rồi reviewer cho qua. Không gợi ý duyệt trùng. Khi bỏ bước duyệt và chưa xác nhận ý định, Helium hỏi lại. |
+| Feedback Cleanup | 30,82 giây | Input → Unique → Output. Có trường Line. Qua ngay lượt đầu, không có yêu cầu nhập lại nguồn. |
+
+Thử lỗi có chủ đích trong container cách ly chạy cùng image và cấu hình trace 8104. Đầu ra thiếu trường và verdict pass còn vấn đề đều kích hoạt một lần sửa bằng model thật, mỗi tool chỉ nhận đúng một kết quả hợp lệ. Nếu cả hai lượt đều sai, reviewer không được gọi. Lỗi HTTP 503 mô phỏng trên Helium dẫn đến đúng một lần gọi thật DeepSeek High. Không chèn lỗi vào lưu lượng của người dùng.
+
+## Validation chung, Factory Reviewer và Helium qua Vertex · 31/12/2026 UTC
+
+Đã thử bản `3b8a44f6ba6d5d6a` của nhánh `codex/proactive-review` trên VM, tách biệt với các dịch vụ đang chạy. [Chi tiết hợp đồng, retry và phạm vi dự phòng](structured-output-audit.md). Đã qua Ruff, 321 bài Recorder, 322 bài trong nhóm contract ngoài tệp test_api và kiểm tra riêng OpenAPI cùng schema sự kiện. Không chạy bài rà phụ thuộc tĩnh trong tệp test_api. Một lượt đầu phát hiện gửi lại ảnh khi gặp HTTP 429. Đã sửa chính sách vận chuyển và kiểm tra lại mà không thay kỳ vọng của bài kiểm thử này.
+
+Tại Langfuse `test-8104`, phiên `proactive-pinned-20261231T180853Z` khóa tuyến Helium Minimal ở `google-vertex/global` qua OpenRouter. Phiên `proactive-high-20261231T180751Z` đo DeepSeek 1214 High. Mỗi cấu hình gồm 16 ca, 3 lần mỗi ca. Chấm phản hồi đầu, gọi cả ca trống để đối chiếu. So khớp dấu vân tay đầu vào, đáp án và từng đầu ra với 96 lượt cũ trên cùng bộ ca. Các lượt đo riêng dùng cùng bộ dựng context và bộ chấm ID của bản trước. Đã kiểm tra riêng đường gọi trong ứng dụng tích hợp.
+
+| Model | Hợp lệ | p50 | p95 | Đúng khi cần can thiệp |
+| --- | ---: | ---: | ---: | ---: |
+| Helium Minimal · Vertex qua OpenRouter | 48/48 | 1,53 giây | 2,56 giây | 24/24 |
+| DeepSeek V4.1 Flash 1214 High · OpenRouter | 47/48 | 1,31 giây | 4,97 giây | 23/24 |
+| DeepSeek V4.1 Flash 1214 tắt suy luận · mốc cũ | 44/48 | 0,59 giây | 1,20 giây | 20/24 |
+| Kimi K3.1 Pro Low · SCNet · mốc cũ | 46/48 | 2,68 giây | 27,82 giây | 22/24 |
+
+Helium chạy tuần tự, giãn ít nhất 3,55 giây giữa các yêu cầu. Các cấu hình khác chạy tối đa hai yêu cầu song song. Không tính khoảng nghỉ vào độ trễ. Chưa đo khả năng chịu tải. DeepSeek High bỏ sót một lượt cần khử trùng lặp sau khi gộp hai nhánh. Chọn DeepSeek High làm dự phòng cho lỗi tạm thời và giữ kiểm tra quyền, chính sách, tuyến model trước khi nhận kết quả.
+
+Kiểm tra tích hợp bằng dữ liệu giả qua model thật. Sơ đồ đã có duyệt bỏ qua API. Helium đề xuất đúng khi thiếu duyệt và hỏi lại sau khi xóa bước duyệt. Kimi và Qwen đều nhận JSON Schema gốc. Tool check_offer và Factory Reviewer trả dữ liệu có kiểu. Đã đối chiếu hai thử nghiệm lỗi có chủ đích trên Langfuse. Một lỗi 503 mô phỏng dẫn đến đúng một lượt DeepSeek thật. Một phản hồi pass có lỗi chưa giải quyết bị chặn và Kimi sửa một lần trước khi kết quả đến tool. Không thay dịch vụ production hay 8104.
+
+## Proactive chọn ID trên Canvas · 31/12/2026 UTC
+
+Thử riêng trên VM với Langfuse `test-8104`. Model chỉ chọn ID trong danh sách của lượt đó hoặc `SKIP`. Backend tính vị trí, áp dụng trạng thái mới nhất của yêu cầu và tạo đề xuất hoặc câu hỏi xác nhận. Chỉ dẫn mới không dùng tool sửa sơ đồ. Người dùng chat để sửa trực tiếp vẫn có bộ tool của Canvas. Xem [kiểm tra đầu ra và cơ chế thử lại](structured-output-audit.md).
+
+Đã đối chiếu 528 lượt mới với 240 lượt cũ của 5 cấu hình trùng nhau. Dùng cùng 11 ca Langfuse cũ và 5 biến thể, mỗi ca 3 lần. Đã so khớp dấu vân tay đầu vào tham chiếu, trace nguồn, đáp án và từng đầu ra với Langfuse. Mỗi lượt tính từ lúc bắt đầu generation đến khi kiểm tra xong, gồm cả lỗi đọc quá hạn 28 giây. Chấm lần gọi đầu, không gọi lại. Đã gọi cả 4 ca có danh sách rỗng để so ngang với mốc trước. Ứng dụng tự bỏ qua model trong 4 ca này.
+
+| Cấu hình | Hợp lệ trước → sau | p50 trước → sau (giây) | p95 trước → sau (giây) | Can thiệp đúng sau |
+|---|---:|---:|---:|---:|
+| Kimi K3.1 Pro Low · SCNet | 47 → 46 | 3,95 → 2,68 | 8,22 → 27,82 | 22/24 |
+| Qwen3.8 Flash tắt thinking · SCNet | 9 → 38 | 1,86 → 0,62 | 3,37 → 1,29 | 14/24 |
+| Qwen3.8 Flash tắt thinking · OpenRouter | 11 → 36 | 1,84 → 0,71 | 3,47 → 1,69 | 12/24 |
+| Qwen3.8 Flash bật thinking · SCNet | 35 → 42 | 6,93 → 4,50 | 27,71 → 28,05 | 18/24 |
+| DeepSeek V4.1 Flash 1017 tắt thinking · SCNet | 23 → 37 | 1,80 → 1,37 | 5,13 → 2,10 | 13/24 |
+
+Trong 48 lượt mỗi cấu hình, cả 5 đều im lặng đúng 24/24 lần cần im lặng. Kimi quá hạn hai lượt yêu cầu duyệt tiếng Việt. Qwen bật thinking quá hạn 6 lần. Bản ID không tự động sửa Canvas. Kiểm tra đầu ra không đánh giá văn phong. Độ trễ đo ở hai thời điểm có thể chịu ảnh hưởng tải của nhà cung cấp.
+
+Đợt bổ sung trên OpenRouter dùng cùng đầu vào. DeepSeek V4.1 Flash 1214 đạt 44/48 với p50 0,59 giây, p95 1,20 giây. Bỏ sót cả 3 lượt phải lọc trùng sau khi gộp. Tencent HY4.1 Flash đạt 40/48 với p50 1,10 giây. Gemini Helium Minimal và GPT-6 Luna Low đều đạt 20/48 khi gọi dồn, có 28 lỗi HTTP 429 mỗi model. Đo riêng lại đủ 48 lượt với mỗi model cách nhau ít nhất 3,4 giây, cả hai đạt 48/48, p50 tương ứng 1,31 và 2,38 giây. Không gộp hai đợt thành một điểm.
+
+Các phiên mới gồm `proactive-id-match-20261231T174554Z`, `proactive-id-openrouter-20261231T174609Z` và `proactive-id-paced-20261231T174800Z`. Đã kiểm tra bộ lọc và 768 liên kết trace duy nhất trong báo cáo trên Chromium ở chiều rộng 1366 và 390 px. Phiên bản thử `b6634b7d0eaf6866` đạt 296 bài Recorder. Lượt đầu bộ API dùng chung còn một bài yêu cầu schema tool cũ. Đã chuyển kiểm tra sang danh sách ID và xác nhận không truyền tool, giữ giới hạn thao tác cho cả hai chế độ. Bản `06cf4bf421fc21fd` có cùng mã ứng dụng, đạt Ruff, 296 bài Recorder và 136 bài API. Không chuyển dịch vụ hay đổi model.
+
+## So sánh model cho Proactive trên 8104 · 31/12/2026 UTC
+
+Đã đối chiếu 288/288 generation trong Langfuse `test-8104`, bản `2e19be3d1bd16d7f`. Phiên `proactive-8104-20261231T172442Z` có 240 lượt. Phiên `proactive-thinking-20261231T172555Z` có 48 lượt Qwen bật thinking. Cả hai dùng cùng nội dung tin nhắn và định nghĩa tool theo từng ca. Đã so khớp mã băm đầu vào và đối chiếu từng đầu ra với kết quả ghi trên máy thử.
+
+Mỗi cấu hình chạy 3 lần trên 11 request kiểm thử đã lưu, gồm Contract Review, Feedback Cleanup và xử lý văn bản. Hai request có mã node đã che một phần. Thêm 5 biến thể bằng bộ dựng context của 8104, gồm thiếu duyệt, từ chối đề nghị duyệt, xóa lọc trùng chưa xác nhận, lọc trùng trong recipe và gộp hai nhánh. Giao diện tiếng Anh với một yêu cầu tiếng Việt. Gọi trực tiếp API với dữ liệu giả, tối đa 2 lượt đồng thời mỗi cấu hình, không thử lại. p50 và p95 tính từ thời gian generation trên Langfuse gồm xử lý câu trả lời, tính cả lỗi và quá hạn đọc 28 giây. Không đo thời gian giao diện hay tạo agent.
+
+| Model và nhà cung cấp | p50 / p95 (giây) | Đúng thao tác hoặc SKIP | Đúng và hợp lệ | Hợp lệ trên 11 ca cũ | Hành vi đúng sau lọc |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Kimi-K3.1-Pro Low · SCNet | 3,95 / 8,22 | 48/48 | 47/48 | 33/33 | 47/48 |
+| Qwen3.8-Flash tắt thinking · SCNet | 1,86 / 3,37 | 24/48 | 9/48 | 8/33 | 28/48 |
+| Qwen3.8-Flash tắt thinking · OpenRouter | 1,84 / 3,47 | 29/48 | 11/48 | 6/33 | 27/48 |
+| Qwen3.8-Flash bật thinking · SCNet | 6,93 / 27,71 | 45/48 | 35/48 | 26/33 | 35/48 |
+| DeepSeek-V4.1-Flash-1017 tắt thinking · SCNet | 1,80 / 5,13 | 40/48 | 23/48 | 18/33 | 24/48 |
+| GLM-5.3-Flash Low · SCNet | 7,39 / 28,05 | 32/48 | 16/48 | 10/33 | 26/48 |
+
+Mỗi mẫu có 24 lượt cần im lặng, 18 lượt đề xuất và 6 lượt cần hỏi lại. Điểm hợp lệ yêu cầu trả đúng `SKIP` hoặc gọi đúng thao tác và đích để `reviewed_offer` trả về đúng đề xuất hay câu hỏi. Cột sau lọc tính thêm trường hợp im lặng do chặn đề xuất sai. Lỗi giải mã và quá hạn luôn trượt. Không chấm văn phong hoặc ngôn ngữ. Có một giải thích tiếng Trung được chấp nhận từ Qwen bật thinking. Kết quả chỉ phản ánh các ca này và tải của provider lúc đo.
+
+Kimi im lặng đúng cả 24 lượt. Một ca gộp hai nhánh có giải thích 252 ký tự, vượt giới hạn 240. Trên Contract Review đã có bước duyệt, một lượt Qwen tắt thinking trên SCNet đề xuất duyệt trùng ở output và bị chặn. Khi thiếu duyệt theo yêu cầu tiếng Việt, cả hai bản Qwen tắt thinking chọn đúng thao tác nhưng tự điền `after` cả 6 lượt. Thử riêng các đề xuất bị loại chỉ vì trường này, để trống `after` rồi kiểm tra lại, khôi phục thêm 5 lượt SCNet và 12 lượt OpenRouter. Giữ nguyên điểm gốc, cấu hình triển khai và bộ kiểm tra.
+
 ## Pip, Factory và Proactive dùng chung yêu cầu trên Canvas · 31/12/2026
 
 Bản thử `2e19be3d1bd16d7f` trên 8104 dùng dữ liệu giả. Bảy nhóm quyết định đã kiểm chứng đi từ đánh giá của Pip tới bước lập kế hoạch, kiểm tra và tạo bản nháp của Factory. Mỗi phiên bản agent giữ các quyết định và những thay đổi được xác nhận sau đó. Factory và Proactive cùng phân tích các phép biến đổi trên đường đi của dữ liệu. Các tham số riêng của skill lưu sẵn và nội dung từng dòng không đi kèm mô tả toán tử.

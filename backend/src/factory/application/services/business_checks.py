@@ -1,0 +1,116 @@
+"""Run the proposed implementation against independent, frozen input/output examples."""
+from dataclasses import dataclass
+from time import monotonic
+from typing import Callable
+
+from factory.application.telemetry import observe
+from factory.domain.acceptance import LineSuite, SheetSuite
+from factory.domain.links import hide
+from factory.domain.projects import TableDesign
+from factory.domain.sheets import execute, number
+from factory.domain.table_partition import split_source
+from factory.domain.workflow import digest
+from .teaching import Unavailable
+
+
+def boundary(plan, compiled, catalog):
+    if "design" in plan:
+        design = TableDesign.model_validate(plan["design"])
+        if "contract" in plan or "id" in plan or any(s.skill in {"join", "derive"} for s in design.steps):
+            # These use the native two-batch runner and (where applicable) the isolated code worker.
+            return None
+        source = catalog["tables"][design.source]
+        projected, _ = split_source(catalog, design)
+        fields = execute(projected, design).fields
+        return dict(kind="sheet", source=design.source, inputs=list(source["fields"]),
+                    types=list(source["fields"].values()), outputs=list(fields), output_types=list(fields.values()))
+    graph = compiled["graph"]
+    children = {e["target"] for e in graph["edges"]}
+    sources = [n["data"]["skill"] for n in graph["nodes"] if n["id"] not in children]
+    if sources == ["input"]:
+        return {"kind": "lines"}
+    if sources == ["operation"]:
+        return {"kind": "register_rows"}
+    if sources and set(sources) <= {"textInput", "imageInput"}:
+        return {"kind": "report_rows"}
+    return None
+
+
+def decode(row, kinds):
+    return [number(v) if k == "number" and v else v for k, v in zip(kinds, row, strict=True)]
+
+
+def run_table(catalog, design, interface, case):
+    source = catalog["tables"][design.source]
+    rows = [dict(zip(interface["inputs"], decode(r, interface["types"]), strict=True)) for r in case.inputs]
+    tables = {design.source: source | {"rows": rows}}
+    isolated, exceptions = split_source({"tables": tables, "skills": catalog["skills"]}, design)
+    sheet = execute(isolated, design)
+    excluded = {id(x["row"]) for x in exceptions}
+    return {"rows": [[row[key] for key in interface["outputs"]] for row in sheet.rows],
+            "exceptions": [i for i, row in enumerate(rows) if id(row) in excluded]}
+
+
+@dataclass
+class BusinessChecks:
+    author: Callable
+    evaluate: Callable
+
+    def verify(self, state, compiled, catalog, pinned):
+        plan, request = state["candidate"], state["request"]
+        interface = boundary(plan, compiled, catalog)
+        prior = state.get("examples") or (pinned or {}).get("_examples")
+        if not interface:
+            if prior:
+                return prior, {"issue": "A revision cannot change the data source or bypass the original examples."}
+            with observe("factory.business_test", "evaluator", payload={"scope": "native_checks_only"}) as event:
+                event.update(outcome="skipped", payload={"coverage": "native_checks_only"})
+            return None, None
+        case_input = dict(brief=hide(request["brief"]), decisions=request.get("intent", {}).get("decisions", {}),
+                          boundary=interface)
+        # An offered alternative is checked before the person selects it. The identical
+        # scoped brief then gains assessed decisions. Never drop an already-bound decision.
+        fingerprint = digest([case_input["brief"], interface])
+        intent = digest(case_input["decisions"]) if case_input["decisions"] else None
+        if prior and (prior["fingerprint"] != fingerprint or prior["intent"] not in (None, intent)):
+            return prior, {"issue": "The input or output contract changed. Keep the original contract."}
+        table = interface["kind"] == "sheet"
+        if not prior:
+            with observe("factory.examples", "chain", payload=case_input) as record:
+                suite = self.author(case_input, state["deadline"])
+                prior = {"fingerprint": fingerprint, "kind": interface["kind"], "intent": intent, "suite": suite}
+                record.update(payload=suite)
+        tests = (SheetSuite if table else LineSuite).model_validate(prior["suite"]).cases
+        with observe("factory.business_test", "evaluator", payload=prior,
+                     attempt=state["attempt"], prechecked=bool(pinned)) as record:
+            if table:
+                design = TableDesign.model_validate(plan["design"])
+                try:
+                    observations = [run_table(catalog, design, interface, t) for t in tests]
+                except (ValueError, ArithmeticError, KeyError, TypeError):
+                    record.update(outcome="failed", payload={"failure": "synthetic_execution"})
+                    return prior, {"issue": "Cannot run an example. Check field types, missing inputs and arithmetic."}
+            else:
+                observations = self.evaluate(compiled["graph"], [t.inputs for t in tests],
+                                             state["deadline"] - monotonic())
+            if len(observations) != len(tests):
+                raise Unavailable("INCOMPLETE_ACCEPTANCE_RUN")
+            failures = []
+            for index, (test, actual) in enumerate(zip(tests, observations, strict=True)):
+                if table:
+                    expected = {"rows": [decode(row, interface["output_types"]) for row in test.expected],
+                                "exceptions": test.exceptions}
+                else:
+                    expected = {"rows": test.expected, "reviews": test.reviews}
+                if actual != expected:
+                    failures.append({"batch": index + 1, "expected": expected, "actual": actual})
+            record.update(outcome="failed" if failures else "passed",
+                          payload={"count": len(tests), "observed": observations, "failures": failures})
+            if failures:
+                first = failures[0]
+                keys = [k for k, v in first["expected"].items() if first["actual"].get(k) != v]
+                issue = "Synthetic batch %d failed on %s. Correct the logic for all inputs." % (
+                    first["batch"], ", ".join(keys))
+                # Expose a single counterexample, retaining the other cases to catch overfitting.
+                return prior, {"issue": issue, "example": first | {"inputs": tests[first["batch"]-1].inputs}}
+        return prior, None

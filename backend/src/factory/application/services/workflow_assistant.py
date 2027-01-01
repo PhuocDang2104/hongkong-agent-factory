@@ -4,8 +4,7 @@ from typing import Annotated, Literal
 
 from factory.domain.links import LINK, hide, swap, tidy
 from factory.domain.intent import (
-    Intent, TRACKER_TRANSFORMS, TRANSFORMS, disposition, effect_for, manifests,
-    opportunities, review_boundaries, summarize,
+    Intent, TRACKER_TRANSFORMS, TRANSFORMS, available_edits, manifests, review_boundaries, summarize,
 )
 from factory.domain.projects import BRIEF_LIMIT, PIP_EXCHANGES, PIP_REPLY_CHARS
 from pydantic import Field, model_validator
@@ -165,18 +164,14 @@ def project_contract(workflow, revision):
     canvas = workflow["visible_canvas"]
     tracker = "edit_targets" in workflow
     reviews = workflow.get("required_reviews", []) if tracker else None
-    choices = []
+    workflow["intent"] = intent
     vocabulary = TRACKER_TRANSFORMS if tracker else TRANSFORMS
-    for edit in opportunities(canvas, reviews):
-        effect = effect_for(canvas, edit)
-        status = disposition(intent, effect)
-        if status not in {"waived", "dismissed"}:
-            choices.append({"op": edit["op"], "target": edit["target"],
-                            "decision": "ask" if status == "uncertain" else "suggest"})
+    choices = [{"op": edit["op"], "target": edit["target"], "decision": decision}
+               for edit, decision in available_edits(workflow)]
     realized = summarize(canvas)
     if reviews is not None:
         realized["covered"] = reviews
-    workflow.update(intent=intent, realized=realized, opportunities=choices,
+    workflow.update(realized=realized, opportunities=choices,
                     effects=manifests({s.get("skill", s["id"]) for s in canvas["steps"]}),
                     transforms={item["target"]: vocabulary[item["target"]] for item in choices
                                 if item["op"] == "add_step"})

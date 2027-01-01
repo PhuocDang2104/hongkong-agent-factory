@@ -74,6 +74,17 @@ export function craftRecipe(request: string, customName = ''): Recipe {
   return recipe
 }
 
+// Compare by normalized key, keeping both the position and spelling of the first row.
+export function distinctLines(rows: string[]) {
+  const seen = new Set<string>()
+  return rows.filter(row => {
+    const key = clean(row).trim()
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
 export function runRecipe(recipe: Recipe, rows: string[]) {
   if (!validRecipe(recipe)) throw Error('This skill is incomplete. Create it again in Skills.')
   for (const { op, value } of recipe.steps) {
@@ -86,7 +97,7 @@ export function runRecipe(recipe: Recipe, rows: string[]) {
       case 'clean': rows = rows.map(row => row.replace(/#/g, '').trim().replace(/\s+/g, ' ')).filter(Boolean); break
       case 'upper': rows = rows.map(row => row.toUpperCase()); break
       case 'lower': rows = rows.map(row => row.toLowerCase()); break
-      case 'unique': rows = [...new Map(rows.map(row => [clean(row).trim(), row])).values()]; break
+      case 'unique': rows = distinctLines(rows); break
       case 'sort': rows = [...rows].sort((a, b) => a.localeCompare(b, 'en')); break
       case 'email': rows = rows.flatMap(row => row.match(/[\w.+-]{1,64}@[\w.-]{1,190}\.[a-z]{2,24}/gi) ?? []); break
     }
