@@ -692,6 +692,101 @@ def test_shadow_compares_without_authorizing_an_extra_plan(interview, monkeypatc
     assert "id" not in result["assessment"] and "conflict" not in result["assessment"]
 
 
+@pytest.mark.parametrize("raw", [b"reminderDays,17\nlimit,6", b"limit,6\nreminderDays,17"])
+@pytest.mark.parametrize("same", [False, True])
+def test_table_assignment_uses_value_not_row_index(interview, raw, same):
+    browser, body, _ = interview
+    rule = extract("csv", raw)
+    body.update(message=body["message"] + f". Remind from {17 if same else 13} days. Keep 6 rows.",
+                references=[dict(name="policy.csv", **rule)])
+    result = browser.post(BASE + "chat", json=body).json()
+    if same:
+        resolved = assessments.records[result["assessment"]["id"]].intake.decisions.resolved
+        assert {(c.scope.field, c.value, len(c.evidence)) for c in resolved} == {
+            ("limit", 6, 2), ("reminderDays", 17, 2)}
+    else:
+        conflict = result["assessment"]["conflict"]
+        assert conflict["field"] == "reminderDays"
+        assert {(o["source"], o["label"], o["quote"]) for o in conflict["options"]} == {
+            ("file", "17 days", "17"), ("user", "13 days", "13 days")}
+        assert "id" not in result["assessment"]
+
+
+@pytest.mark.parametrize("lower,upper", [
+    ("Filter waiting at least 15 days.", "Filter waiting at most 8 days."),
+    ("Lọc hồ sơ chờ trên 8 ngày.", "Lọc hồ sơ chờ tối đa 8 ngày."),
+    ("Filter duration > 5.5 minutes.", "Filter duration <= 5.5 minutes."),
+    ("Filter amount >= 20.1 USD.", "Filter amount below 20.10 USD."),
+    ("Filter score at least 42.", "Filter score at most 26."),
+])
+@pytest.mark.parametrize("reverse", [True, False])
+def test_incompatible_bounds_stop_before_precheck(interview, monkeypatch, lower, upper, reverse):
+    browser, body, _ = interview
+    chat, file = (upper, lower) if reverse else (lower, upper)
+    body.update(message=body["message"] + ". " + chat, references=[dict(name="rules.txt", text=file)])
+    monkeypatch.setattr(workflow_assistant, "_response", lambda *_: pytest.fail("empty interval reached precheck"))
+    result = browser.post(BASE + "chat", json=body).json()
+    assert result["discovery"]["stage"] == "clarify" and "id" not in result["assessment"]
+    options = result["assessment"]["conflict"]["options"]
+    assert {o["source"] for o in options} == {"user", "file"}
+    assert {o["label"][0] for o in options} == {"<", ">"}
+
+
+@pytest.mark.parametrize("lower,upper,values", [
+    ("Filter waiting at least 8 days.", "Filter waiting at most 15 days.", {(">=", 8), ("<=", 15)}),
+    ("Filter waiting > 11 days.", "Filter waiting < 13 days.", {(">=", 12), ("<=", 12)}),
+])
+def test_compatible_bounds_and_missing_fields_reach_factory(interview, monkeypatch, lower, upper, values):
+    browser, body, report = interview
+    current = workflow_assistant._response
+    attempts = []
+
+    def planner(payload, timeout):
+        if payload["tools"][0]["name"] == "build_project":
+            attempts.append(json.loads(payload["input"]))
+        return current(payload, timeout)
+
+    monkeypatch.setattr(workflow_assistant, "_response", planner)
+    body.update(message=body["message"] + ". " + lower,
+                references=[dict(name="rules.txt", text=upper + " Remind from 24 days. Keep 3 rows. PRIVATE_MARKER")])
+    report.update(brief="Make an incident dashboard")
+    result = browser.post(BASE + "chat", json=body).json()
+    resolved = assessments.records[result["assessment"]["id"]].intake.decisions.resolved
+    assert {(c.op, c.value) for c in resolved if c.scope.field == "minDays"} == values
+    assert len(attempts) == 1
+    brief = attempts[0]["brief"]
+    assert result["discovery"]["brief"] == brief and "PRIVATE_MARKER" not in str(attempts)
+    assert all(f"{op} {n} days" in brief for op, n in values)
+    assert "24 days" in brief and "3 rows" in brief
+
+
+def test_cited_opposite_bound_choice_replaces_the_comparison(interview):
+    browser, body, report = interview
+    body.update(message=body["message"] + ". Filter waiting at least 15 days.", decision_version=2,
+                references=[dict(name="rules.txt", text="Filter waiting at most 8 days.")])
+    report.update(claims=[dict(source="file.0", field="ceiling", quote="8 days"),
+                          dict(source="user.0", field="minDays", quote="15 days")])
+    result = browser.post(BASE + "chat", json=body).json()
+    conflict = result["assessment"]["conflict"]
+    answer = body | {"history": [dict(user=body["message"], assistant=result["reply"], discovery=result["discovery"])],
+                     "resolution": {k: conflict[k] for k in ("conflictId", "evidenceDigest")}, "message": "<= 8 days"}
+    checked = browser.post(BASE + "chat", json=answer).json()
+    assert checked["assessment"]["id"]
+    assert checked["discovery"]["brief"].endswith("Filter waiting <= 8 days.")
+
+
+def test_confirmed_minimum_does_not_inherit_an_open_boundary(interview):
+    browser, body, _ = interview
+    body.update(message=body["message"] + ". Filter waiting > 11 days.",
+                references=[dict(name="rules.txt", text="Filter waiting from 10 days.")])
+    result = browser.post(BASE + "chat", json=body).json()
+    assert "10 days" in result["discovery"]["choices"]
+    answer = body | {"history": [dict(user=body["message"], assistant=result["reply"], discovery=result["discovery"])],
+                     "message": "10 days"}
+    checked = browser.post(BASE + "chat", json=answer).json()
+    assert checked["discovery"]["brief"].endswith("Filter waiting from 10 days.")
+
+
 @pytest.mark.parametrize("reports", [False, True])
 def test_factory_scopes_external_suggestions_before_any_preview(interview, reports, monkeypatch):
     browser, body, report = interview
