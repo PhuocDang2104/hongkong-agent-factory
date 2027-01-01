@@ -6,13 +6,14 @@ import httpx
 
 from factory.domain.projects import PIP_OUTPUT_TOKENS, PIP_REPLY_CHARS
 from .model_api import PLANNER, ModelConfigurationError, send
-from .model_retry import generate
+from .model_retry import current_attempt, generate
 from .report_editor import edit_report
 from . import vertex_proactive
 from .proactive import review as review_canvas
 from factory.application.ports.planning_errors import CapacityBusy, InvalidModelOutput as InvalidPlan, PlanningTimeout
 from factory.application.ports.studio import Outcome
 from factory.application.services.edit_capabilities import outcome_payload, parameter_candidates
+from factory.application.services.edit_sources import control_intent
 from factory.application.services.factory_context import effort
 from factory.application.services.workflow_assistant import mask
 from factory.domain.intent import effect_for, opportunities
@@ -430,6 +431,13 @@ class WorkflowAdvisor:
                     raise TimeoutError
                 model = body["model"]
                 cap = 18 if model == PLANNER else timeout
+                if review and view.get("coverage", {}).get("passed") and view.get("acceptance"):
+                    # Keep a retry window for the independent critic. Never change the rubric,
+                    # candidate, evidence, model or evaluation when reducing retry effort.
+                    if current_attempt() == 1:
+                        cap = min(cap, 23)
+                    else:
+                        body = {**body, "reasoning": {"effort": "low"}}
                 response = _response(body, min(cap, remaining))
                 # Transport timeouts are per operation. Even a successful response can be late.
                 if monotonic() >= deadline:
@@ -468,6 +476,11 @@ class WorkflowAdvisor:
                          if context["ui_language"] == "vi" else
                          "This version is read-only. Update Studio to edit the draft.")
             return outcome_payload(block, reply=reply)
+
+        tracker = catalog and "edit_targets" in context["workflow"] and "observed_edit" not in context
+        intent = control_intent(context.get("latest_question", "")) if tracker else None
+        if intent == "protected":
+            return outcome_payload(EXPLANATIONS["manual_action_required"])
 
         def unavailable(reason):
             if catalog:
@@ -519,7 +532,8 @@ class WorkflowAdvisor:
             custom = proactive and "edit_targets" not in workflow and "table_plan" not in workflow
             if custom:
                 payload["tools"].append(TRANSFORM)
-            can_update = proactive and "intent" in workflow and "table_plan" not in workflow
+            can_update = (proactive and "intent" in workflow and "table_plan" not in workflow
+                          and (not tracker or intent == "note"))
             if can_update:
                 payload["tools"].append(REQUIREMENT)
             data = _response(payload, 28)
@@ -537,7 +551,9 @@ class WorkflowAdvisor:
                 return {"model": model, "requirement": change}
             if custom and (edits := transform_proposal(data["output"], workflow)):
                 return {"model": model, "edits": edits}
-            if payload.get("tools") and (edits := proposal(data["output"], workflow if proactive else None)):
+            # Pausing background suggestions disables the cursor, not validation of explicit edits.
+            edit_context = workflow if proactive or catalog else None
+            if payload.get("tools") and (edits := proposal(data["output"], edit_context)):
                 if isinstance(edits, dict):
                     return {"model": model, **edits}
                 return {"model": model, "edits": edits}

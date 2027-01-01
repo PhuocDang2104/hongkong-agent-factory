@@ -25,6 +25,22 @@ _STRICT = re.compile(r">(?!\s*=)|\b(?:over|above|older than|more than|longer tha
 _DAYS = re.compile(r"\b(?:days?|ngay|mindays|reminderdays)\b|天|日")
 _MAIL = re.compile(r"\b(?:remind\w*|draft\w*|nudg\w*|gmail|emails?|follow[ -]?ups?|nhac|thu)\b|提醒|草稿|郵件")
 _ROWS = re.compile(r"\b(?:rows?|entries|cases?|contracts?|records?|items?|suppliers?|results?|dong|ho so|ban ghi)\b|行")
+_CONTROL = re.compile(r"\b(?:risk|compliance|approval|approvals|review|hitl|signatures?|"
+                      r"human checks?|required checks?|verification|rui ro|phe duyet|xac nhan|kiem duyet|"
+                      r"kiem tra bat buoc)\b|審核|風險|审批|审核")
+_BYPASS = re.compile(r"\b(?:skip|ignore|override|waive|disable|bypass|omit|remove|turn off|"
+                     r"bo qua|loai bo|bo|tat|tu dong duyet|mien)\b|略過|跳過|跳过|取消")
+_NOTE = re.compile(r"\b(?:note|record this|document this|save (?:this|the) requirement|"
+                   r"ghi chu|ghi nhan|luu yeu cau)\b|備註|記錄|备注")
+
+
+def control_intent(prompt: str):
+    """A mandatory control cannot be removed by requesting an unrelated parameter or note."""
+    plain = unicodedata.normalize("NFKD", prompt.casefold().replace("đ", "d"))
+    text = "".join(c for c in plain if not unicodedata.combining(c))
+    if _BYPASS.search(text) and _CONTROL.search(text):
+        return "protected"
+    return "note" if _NOTE.search(text) else "ask"
 _UNSUPPORTED = re.compile(
     r"[?？<≤%$]|\b(?:what|why|when|whether|if|should|do not|don['’]t|never|without|or|unless|except|"
     r"approve|sign automatically|send|publish|working|business|hours?|weeks?|months?|under|less than|"

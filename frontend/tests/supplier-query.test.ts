@@ -7,6 +7,19 @@ import { reconcileReceipt, trackerMessage, toProposal } from '../src/features/st
 import { directParameters } from '../src/features/studio/supplier/queryEdits'
 
 describe('Verified Tracker requests',()=>{
+  it('remembers pausing suggestions across a reload in the same tab',()=>{
+    const map=new Map<string,string>()
+    vi.stubGlobal('sessionStorage',{getItem:(k:string)=>map.get(k),setItem:(k:string,v:string)=>map.set(k,v)})
+    try{
+      const store=new AccountStore('sample')
+      expect(store.trackerSuggestions).toBe(true)
+      store.trackerSuggestions=false
+      expect(new AccountStore('sample').trackerSuggestions).toBe(false)
+      expect(new AccountStore('other').trackerSuggestions).toBe(true)
+      store.trackerSuggestions=true
+      expect(new AccountStore('sample').trackerSuggestions).toBe(true)
+    }finally{vi.unstubAllGlobals()}
+  })
   it('keeps every assignment for server validation and rejects partial commands',()=>{
     expect(directParameters('Limit to 11 and limit to 22')).toEqual([
       {target:'limit',value:11},{target:'limit',value:22}])

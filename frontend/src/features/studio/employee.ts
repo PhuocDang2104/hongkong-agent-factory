@@ -14,6 +14,7 @@ export const roles = Object.keys(staff) as StaffRole[]
 export const employee = staff.procurement.username
 export const roleFor = (user: string | null) => roles.find(role => !privateWorkspace && staff[role].username === user)
 export const sessionKey = 'atomix.demo.session'
+export const suggestionsKey = (username:string) => 'atoms.suggestions.'+username
 // Name from a Google sign-in. It stays in this browser and never selects a role or grants access.
 export const googleKey = 'atoms.google.name'
 export function googleName() {
@@ -49,6 +50,8 @@ export function restoreSession() {
 export function forgetSession() {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event('studio:sign-out'))
   try {
+    const username=sessionStorage.getItem(sessionKey)
+    if(username)sessionStorage.removeItem(suggestionsKey(username))
     sessionStorage.removeItem(sessionKey)
     sessionStorage.removeItem(googleKey)
     localStorage.removeItem(remembered)

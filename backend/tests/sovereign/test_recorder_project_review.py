@@ -81,6 +81,28 @@ def test_review_timeout_retries_only_inside_remaining_graph_budget(monkeypatch, 
     assert len(calls) == expected and calls[0] == 35
 
 
+def test_verified_review_retries_a_slow_critic_with_lower_effort_on_the_same_model(monkeypatch):
+    calls = []
+
+    def post(url, **kwargs):
+        body = kwargs["json"]
+        calls.append((body["model"], body["reasoning_effort"], body["messages"]))
+        if len(calls) == 1:
+            raise httpx.ReadTimeout("synthetic slow critic")
+        return httpx.Response(200, request=httpx.Request("POST", url), json=envelope(PASS))
+
+    monkeypatch.setattr(model_api, "configured", lambda _: "unused")
+    monkeypatch.setattr(httpx, "post", post)
+    from time import monotonic
+    view = {"skills": {"business": {}, "execution": {"sheet": []}, "sources": []},
+            "knowledge": {"available_skills": ["input", "output"]},
+            "acceptance": {"version": "business@2"}, "coverage": {"passed": True}}
+    assert WorkflowAdvisor().project(view, review=True, deadline=monotonic()+60) == PASS
+    assert [c[1] for c in calls] == ["high", "low"]
+    assert calls[0][0] == calls[1][0] == model_api.REASONER
+    assert calls[0][2] == calls[1][2]
+
+
 @pytest.mark.parametrize("review", [PASS, REVISE, CLARIFY])
 def test_one_complete_review_per_verdict(review):
     assert json.loads(normalize(review)["output"][0]["arguments"]) == review

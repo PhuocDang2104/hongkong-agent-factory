@@ -1,5 +1,5 @@
 import { reportSupplier } from './supplier/trace'
-import { employeeSession, forgetSession, staff } from './employee'
+import { employeeSession, forgetSession, staff, suggestionsKey } from './employee'
 import type { Session } from './factory'
 import type { canvasOutline } from './agentGuide'
 import type { Receipt, Registry } from './operations'
@@ -146,7 +146,16 @@ export class AccountStore {
   get revision(){ return this.base.version }
   get verifiedEdits(){ return this.base.editVersion === 2 }
   // Ephemeral per login. Turning off background suggestions never grants write permissions.
-  trackerSuggestions = true
+  private paused = false
+  get trackerSuggestions(){
+    try{return sessionStorage.getItem(suggestionsKey(this.username))!=='off'}
+    catch{return !this.paused}
+  }
+  set trackerSuggestions(value:boolean){
+    this.paused=!value
+    try{sessionStorage.setItem(suggestionsKey(this.username),value?'on':'off')}
+    catch{ /* Storage can be unavailable. Keep the in-memory switch working. */ }
+  }
   get trackerNeedsRefresh(){return this.unverifiedTracker}
   async deleteDesk(desk:string,base:number) {
     // Opening a dialog can coincide with a background refresh. Wait for it,

@@ -64,7 +64,7 @@ export function describeImpact({before,after,affected}:Preview,vi:boolean){
   return vi?'Số dòng '+before.rows+' → '+after.rows+' · Thư nháp '+before.drafts+' → '+after.drafts+
     '\n'+affected+' hồ sơ bị ảnh hưởng. Chưa gửi thư.':
     'Rows '+before.rows+' → '+after.rows+' · Drafts '+before.drafts+' → '+after.drafts+
-    '\n'+affected+' records affected. No mail sent.'
+    '\n'+affected+(affected===1?' record':' records')+' affected. No mail sent.'
 }
 
 export function trackerMessage(reason:string,vi:boolean,field=''){
