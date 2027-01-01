@@ -115,9 +115,18 @@ def build_contract(decisions, source_schema, policies):
         raise ValueError("unverified_outputs")
     fields, flags, required = schema.copy(), set(), set()
     used_by_output = set(spec.outputs)
+    # A hidden filter flag still depends on complete numeric operands. Text
+    # filters may deliberately compare a blank category. Join keys stay scoped
+    # to the source, not to a derived column of the related table.
+    used_by_filter = {spec.predicate} if spec.scope == "where" else set()
     for r in reversed(spec.rules):
-        if r.id in used_by_output:
-            used_by_output.update((r.left, r.right.removeprefix("$")))
+        operands = {r.left}
+        if r.right.startswith("$"):
+            operands.add(r.right[1:])
+        for needed in (used_by_output, used_by_filter):
+            if r.id in needed:
+                needed.update(operands)
+    required.update(k for k in used_by_filter if schema.get(k) == "number" and "." not in k)
     for r in spec.rules:
         if r.id in fields or r.left not in fields:
             raise ValueError("unverified_rule")

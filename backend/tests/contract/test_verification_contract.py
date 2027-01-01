@@ -19,6 +19,22 @@ def decision(mode="all"):
 SCHEMA = {"label": "text", "reported": "number", "expected": "number"}
 
 
+def test_filter_requires_its_inputs_even_when_its_flag_is_not_exported():
+    from factory.domain.verification_contract import reference
+    spec = decision("where") | dict(
+        rules=[dict(id="large", left="reported", op=">=", right="16"),
+               dict(id="small", left="expected", op="<", right="8"),
+               dict(id="match", left="large", op="and", right="$small")],
+        predicate="match", outputs=["label"])
+    contract = build_contract(spec, SCHEMA, policy())
+    example = reference(contract, [
+        dict(label="A", reported=15, expected=7), dict(label="B", reported=16, expected=7),
+        dict(label="C", reported=None, expected=7), dict(label="D", reported=20, expected=""),
+    ])
+    assert example.expected == [{"label": "B"}]
+    assert example.exceptions == [2, 3]
+
+
 def test_preserve_all_is_distinct_from_exceptions_only():
     full = build_contract(decision(), SCHEMA, policy())
     only = build_contract(decision("where"), SCHEMA, policy())
