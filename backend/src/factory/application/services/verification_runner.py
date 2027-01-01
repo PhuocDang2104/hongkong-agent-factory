@@ -1,0 +1,158 @@
+"""Read-only evidence adapters for the requirements pinned before planning."""
+import csv
+from dataclasses import dataclass
+from io import StringIO
+from math import isclose
+
+from factory.domain.sheets import execute
+from factory.domain.table_partition import split_source
+from factory.domain.verification_contract import VerificationContract, Expectations, freeze_suite
+from factory.domain.workflow import digest
+
+
+@dataclass(frozen=True)
+class VerificationReport:
+    checks: tuple
+    failed: tuple = ()
+    missing: tuple = ()
+    evidence: str = ""
+
+    @property
+    def passed(self):
+        return bool(self.checks and self.evidence) and not (self.failed or self.missing)
+
+    @property
+    def unverified(self):
+        return bool(self.missing)
+
+    def summary(self):
+        return {"checks": [{"checkId": k, "status": "missing" if k in self.missing
+                            else "failed" if k in self.failed else "passed", "evidenceRef": self.evidence}
+                           for k in self.checks], "passed": self.passed}
+
+
+def pinned_suite(pin):
+    req = Expectations.model_validate(pin["requirements"])
+    summary = pin["summary"]
+    contract = VerificationContract(req, pin["schema"], tuple(summary["required"]), summary["digest"],
+                                    tuple(tuple(link) for link in summary["links"]))
+    suite = freeze_suite(contract, pin["seed"])
+    if suite.digest != pin["suite_digest"] or contract.summary() != summary:
+        raise ValueError("stale_suite")
+    return contract, suite
+
+
+def _run(catalog, design, case):
+    # No row from the caller's catalog may be used as an example. Build related registers from
+    # the same synthetic records. An unresolved foreign key or an ambiguous lookup fails closed.
+    source = catalog["tables"][design.source]
+    rows = [{k: row[k] for k in source["fields"]} for row in case.inputs]
+    tables = {design.source: source | {"rows": rows}}
+    for step in design.steps:
+        if step.skill != "join":
+            continue
+        key, target = step.args
+        other = catalog["tables"][target]
+        related = {}
+        for row, probe in zip(rows, case.inputs, strict=True):
+            if not row.get(key):
+                continue
+            cells = {field: probe[target + "." + field] for field in other["fields"] if field != "code"}
+            item = cells | {"code": row[key]}
+            if related.setdefault(row[key], item) != item:
+                raise ValueError("ambiguous_reference")
+        tables[target] = other | {"rows": list(related.values())}
+    isolated, errors = split_source(catalog | {"tables": tables}, design)
+    skipped = {id(error["row"]) for error in errors}
+    return execute(isolated, design), [i for i, row in enumerate(rows) if id(row) in skipped]
+
+
+def _aliases(contract, design):
+    # Rebind only aliases with proven operand lineage. Never pick a column by looking at
+    # the expected answer, which could conceal an implementation that swapped two labels.
+    aliases = {k: k for k in contract.schema}
+    for rule in contract.requirements.rules:
+        right = rule.right
+        if right.startswith("$"):
+            right = "$" + aliases.get(right[1:], right[1:])
+        args = [aliases.get(rule.left, rule.left), rule.op, right]
+        matches = [s.args[3] for s in design.steps if s.skill == "compute" and len(s.args) == 4
+                   and s.args[:3] == args]
+        aliases[rule.id] = matches[0] if len(matches) == 1 else rule.id
+    return aliases
+
+
+def _equal(a, b):
+    if type(a) in (float, int) and type(b) in (float, int):
+        return isclose(a, b, rel_tol=0, abs_tol=0.0000005)
+    return type(a) is type(b) and a == b
+
+
+def verify_candidate(contract, suite, compiled, runtime):
+    """Real sheet execution (including an already bound sandbox worker) against held-out probes."""
+    req = contract.requirements
+    checks = ("scope", "exceptions", "approval", *req.outputs)
+    if (compiled is None or compiled.source != req.source or
+            digest([contract.digest, suite.seed, [vars(c) for c in suite.cases]]) != suite.digest):
+        return VerificationReport(checks, missing=checks)
+    if req.approvals:
+        return VerificationReport(checks, missing=checks)
+    failures = set()
+    evidence = []
+    aliases = _aliases(contract, compiled)
+    try:
+        for case in suite.cases:
+            sheet, exceptions = _run(runtime, compiled, case)
+            evidence.append([sheet.rows, exceptions])
+            if exceptions != case.exceptions:
+                failures.add("exceptions")
+            if len(sheet.rows) != len(case.expected):
+                failures.add("scope")
+                continue
+            for field in req.outputs:
+                key = field if field in sheet.fields else aliases[field]
+                if key not in sheet.fields or any(not _equal(row[key], wanted[field])
+                        for row, wanted in zip(sheet.rows, case.expected, strict=True)):
+                    failures.add(field)
+    except (ValueError, TypeError, KeyError, ArithmeticError, IndexError):
+        return VerificationReport(checks, missing=checks)
+    return VerificationReport(checks, tuple(sorted(failures)), evidence=digest([suite.digest, evidence]))
+
+
+def verify_source(fields, expected, actual, uncertain):
+    return bool(fields and expected and not uncertain and actual == expected
+                and all(len(row) == len(fields) for row in actual))
+
+
+def report_probe(fields):
+    """Two synthetic rows, including a repeated source cell. Only local, fictitious data."""
+    values = {"number": ("14", "29"), "date": ("2026-04-11", "2026-05-16"),
+              "email": ("alpha@example.test", "beta@example.test"),
+              "status": ("Active", "Active"), "priority": ("High", "Normal")}
+    rows = [[values.get(f["type"], (f"Blue{j}", f"Gold{j}"))[i] for j, f in enumerate(fields)]
+            for i in range(2)]
+    buf = StringIO()
+    writer = csv.writer(buf, lineterminator="\n")
+    writer.writerows([[f["name"] for f in fields], *rows])
+    return buf.getvalue().strip(), rows
+
+
+def verify_report(report, evaluate, plan, graph, language, requirements, remaining):
+    from .field_coverage import assess_source
+    fields = plan["spec"]["fields"]
+    columns = [f["name"] for f in fields]
+    if (not report or not any(n["data"]["skill"] == "textInput" for n in graph["nodes"]) or
+            not set(requirements["outputs"]) <= set(columns)):
+        return False
+    source, expected = report_probe(fields)
+    table = report(dict(columns=columns, purpose="Copy the synthetic records without alteration.",
+                        language=language, source=source))
+    if table is None or table.columns != columns:
+        return False
+    findings = assess_source(source, table, fields)
+    actual = [r.cells for r in table.rows]
+    if not verify_source(fields, expected, actual, sum(f.status == "uncertain" for f in findings)):
+        return False
+    lines = [" · ".join(f"{k}: {v}" for k, v in zip(columns, row, strict=True)) for row in actual]
+    return evaluate(graph, [lines], remaining()) == [
+        {"rows": lines, "reviews": [lines] * requirements["approvals"]}]

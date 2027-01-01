@@ -45,11 +45,12 @@ class VerificationContract:
     schema: dict
     required: tuple
     digest: str
+    links: tuple = ()
     version: str = VERSION
 
     def summary(self):
         return {"version": self.version, "digest": self.digest, **self.requirements.model_dump(),
-                "required": list(self.required)}
+                "required": list(self.required), "links": [list(link) for link in self.links]}
 
 
 @dataclass(frozen=True)
@@ -89,6 +90,10 @@ def build_contract(decisions, source_schema, policies):
     if not spec.outputs or len(set(spec.outputs)) != len(spec.outputs):
         raise ValueError("unverified_outputs")
     fields, flags, required = schema.copy(), set(), set()
+    used_by_output = set(spec.outputs)
+    for r in reversed(spec.rules):
+        if r.id in used_by_output:
+            used_by_output.update((r.left, r.right.removeprefix("$")))
     for r in spec.rules:
         if r.id in fields or r.left not in fields:
             raise ValueError("unverified_rule")
@@ -105,7 +110,8 @@ def build_contract(decisions, source_schema, policies):
             raise ValueError("unverified_text")
         if r.op in COMPARATORS or r.op in ("and", "or"):
             flags.add(r.id)
-        required.update(k for k in (r.left, ref) if k in schema)
+        if r.id in used_by_output or r.op in ("+", "-", "*", "/"):
+            required.update(k for k in (r.left, ref) if k in schema and "." not in k)
         fields[r.id] = "number"
     if set(spec.outputs) - fields.keys() or (spec.scope == "all" and spec.predicate) or (
             spec.scope == "where" and spec.predicate not in flags):
@@ -113,7 +119,9 @@ def build_contract(decisions, source_schema, policies):
     proof = dict(version=VERSION, requirements=spec.model_dump(), schema=schema,
                  edition=policies["edition"], goal=policies.get("goal"),
                  citations={k: evidence.get(k) for k in spec.evidence})
-    return VerificationContract(spec, schema, tuple(sorted(required)), digest(proof))
+    links = tuple(sorted((edge["key"], edge["to"]) for edge in policies.get("joins", [])
+                         if edge["from"] == spec.source and edge["key"] in schema))
+    return VerificationContract(spec, schema, tuple(sorted(required)), digest([proof, links]), links)
 
 
 def _evaluate(op, a, b):
@@ -172,7 +180,7 @@ def freeze_suite(contract, seed):
         elif rule.left in fields and rule.op in COMPARATORS and not rule.right.startswith("$"):
             match[rule.left] = numeric(rule.right) if fields[rule.left] == "number" else rule.right
     probes = [match]
-    for k in contract.required:
+    for k in sorted(set(contract.required) | {r.left for r in req.rules if r.left in fields}):
         variations = ([match[k] - 1, match[k] + 1] if fields[k] == "number" else ["other"])
         for value in variations:
             probes.append(match | {k: value})
@@ -180,11 +188,22 @@ def freeze_suite(contract, seed):
         probes.append(match.copy())
     cases = []
     for i in range(2):
-        rows = [sample(), *probes, sample()]
+        rows = [sample(), *(dict(p) for p in probes), sample()]
         if i:
             rng.shuffle(rows)
             if req.missing == "separate":
                 rows.extend(sample() | {k: ""} for k in contract.required)
+        for key, target in contract.links:
+            # Give distinct related records distinct synthetic keys. No catalog row is copied.
+            seen = {}
+            for row in rows:
+                values = tuple(v for k, v in row.items() if k.startswith(target + "."))
+                if row[key] in ("", None):
+                    continue
+                if seen.setdefault(row[key], values) != values:
+                    row[key] = f"rel{len(seen)}"
+                    seen[row[key]] = values
+                row[target + ".code"] = row[key]
         cases.append(reference(contract, rows))
     if not any(c.expected for c in cases):
         raise ValueError("unverified_positive_example")

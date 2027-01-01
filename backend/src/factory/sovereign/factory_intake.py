@@ -6,6 +6,8 @@ from langgraph.graph import END
 
 from factory.application.services.skill_registry import registry
 from factory.application.services.teaching import Unavailable, training_message
+from factory.application.services.verification_runner import pinned_suite, verify_candidate
+from factory.application.telemetry import observe
 from factory.domain.generated_skill import Candidate, SkillContract
 from factory.domain.projects import TableDesign
 from factory.domain.sheets import ensure
@@ -162,6 +164,17 @@ class FactoryIntake(StudioProject):
             candidate = Candidate(source=design.source, contract=architecture(state)["plan"]["contract"],
                                   inputs=attempt["inputs"], code=attempt["code"])
             actual = self.extensions.exercise(candidate, self.catalog, design)
+            if pin := self.reviewed.get("_verification"):
+                contract, suite = pinned_suite(pin)
+                record = {"id": attempt["id"], "hash": candidate.fingerprint, "candidate": candidate.model_dump()}
+                bound = self.extensions.bind_candidate(self.catalog, design, record)
+                with observe("factory.sandbox_verification", "evaluator") as event:
+                    result = verify_candidate(contract, suite, design, bound)
+                    event.update(criteria_required=len(result.checks),
+                                 criteria_checked=len(result.checks) - len(result.missing),
+                                 outcome="passed" if result.passed else "failed")
+                    ensure(result.passed, "HELD_OUT_CHECKS_FAILED " + ", ".join(result.failed or result.missing))
+                    self.verified_batches = len(suite.cases)
         except (ValueError, ArithmeticError, TypeError) as exc:
             if str(exc) == "SKILL_SANDBOX_UNAVAILABLE":
                 raise

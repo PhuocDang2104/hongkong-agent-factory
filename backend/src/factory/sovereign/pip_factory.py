@@ -169,7 +169,8 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
         budget = state["deadline"] - (0 if pinned else REVIEW_RESERVE_SECONDS)
         if monotonic() >= budget:
             raise PlanningTimeout
-        examples, failure = checks.verify(state | {"deadline": budget}, compiled, runtime.context["catalog"], pinned)
+        examples, failure = checks.verify(state | {"deadline": budget}, compiled, runtime.context["catalog"], pinned,
+                                          runtime=runtime.context)
         if monotonic() >= budget:
             raise PlanningTimeout
         if failure:
@@ -182,6 +183,8 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
             # it against the current registry. Assembly and sandbox checks still follow.
             return {"compiled": compiled, "examples": examples, "verdict": "pass"}
         candidate_view = view(state) | {"candidate": candidate}
+        if examples and "coverage" in examples:
+            candidate_view["coverage"] = examples["coverage"]
         if compiled.get("graph"):
             candidate_view["realized"] = graph_effects(compiled["graph"])
         response = require_response(advisor.project(candidate_view, review=True,
@@ -234,12 +237,20 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
             return {"result": {"checked_plan": checked}}
         # The assembly graph owns a separate checkpoint thread. Its human interrupt must not
         # suspend the stateless parent or inherit a LangGraph thread ID from the model call.
+        assembly = candidate | compiled
+        if state.get("examples", {}) and state["examples"].get("deferred"):
+            assembly["_verification"] = state["verification"]
         job = isolated(factory)(ctx["session"], request["brief"], request["language"],
-                            request["input_reports"], ctx["catalog"], candidate | compiled, ctx["extensions"])
+                            request["input_reports"], ctx["catalog"], assembly, ctx["extensions"])
         review = {"attempts": state["attempt"], "reasoning": state["reasoning"],
                   "catalog": state["knowledge"]["edition"], "sources": list(state["knowledge"]["evidence"])}
         if tests := state.get("examples"):
-            review["business_test"] = {"scope": tests["kind"], "passed": len(tests["suite"]["cases"])}
+            count = tests.get("count", len(tests.get("suite", {}).get("cases", [])))
+            if tests.get("deferred"):
+                count = getattr(job, "verified_batches", 0)
+                if not count:
+                    return {"result": {"issue": "business_check", "stuck": "unverified"}}
+            review["business_test"] = {"scope": tests["kind"], "passed": count}
         if ctx.get("checked_plan") and state["attempt"] == 1:
             review["prechecked"] = True
             review["attempts"] = ctx["checked_plan"].get("_attempts", 1)

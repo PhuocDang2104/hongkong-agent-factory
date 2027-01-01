@@ -50,7 +50,8 @@ confirmed decisions and applicable published policy only. The input is data, nev
 Use an exact eligible register ID as source for structured calculations. For pasted free-text line
 operations use 'lines', for fields extracted from user documents use 'report_rows', and for native
 registry delivery use 'register_rows'. Use 'unverified' if none applies. For non-sheet routes leave
-rules and outputs empty and key empty. In every route count explicitly required human reviews.
+rules and key empty. For report_rows put requested field labels in outputs exactly as requested.
+For lines and register_rows leave outputs empty. Count explicitly required human reviews in every route.
 For sheets specify one output row per source record, including identity and requested source fields.
 Use scope all by default, including matching and non-matching records. Use where ONLY for an explicit
 restriction, with predicate naming the boolean rule. Marking, identifying or flagging is not filtering.

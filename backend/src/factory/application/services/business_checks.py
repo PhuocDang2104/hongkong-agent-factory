@@ -12,6 +12,7 @@ from factory.domain.table_partition import split_source
 from factory.domain.workflow import digest
 from factory.domain.verification_contract import build_contract, freeze_suite
 from factory.application.ports.planning_errors import Unavailable
+from .verification_runner import pinned_suite, verify_candidate, verify_report
 
 
 def frozen_examples(brief, interface, suite, *, version, decisions=None):
@@ -63,6 +64,7 @@ class BusinessChecks:
     author: Callable
     evaluate: Callable
     mode: str = "0"
+    report: Callable | None = None
 
     def prepare(self, request, knowledge, capabilities, deadline, pinned):
         """Pin a semantic contract and hidden probes before proposing an implementation."""
@@ -126,10 +128,53 @@ class BusinessChecks:
         return dict(fingerprint=fingerprint, requirements=requirements, seed=seed, summary=requirements,
                     suite_digest=digest([fingerprint, seed, suite]), examples=examples)
 
-    def verify(self, state, compiled, catalog, pinned):
+    def verify(self, state, compiled, catalog, pinned, *, runtime=None):
         plan, request = state["candidate"], state["request"]
+        pin = state.get("verification")
+        if pin and "schema" in pin:
+            with observe("factory.verification", "evaluator", attempt=state["attempt"]) as event:
+                contract, suite = pinned_suite(pin)
+                design = TableDesign.model_validate(plan["design"]) if "design" in plan else None
+                if "contract" in plan and design and design.source == contract.requirements.source:
+                    # This candidate has no code yet. Run the hidden suite inside the writer's
+                    # sandbox before staging. It must never be promoted as an executed test.
+                    event.update(outcome="waiting", reason_code="unverified", criteria_checked=0)
+                    return {"kind": "sheet", "deferred": True, "suite_digest": suite.digest}, None
+                if "id" in plan and runtime and runtime.get("extensions"):
+                    design, catalog, _ = runtime["extensions"].bind_existing(
+                        runtime["session"], catalog, design, plan["id"])
+                result = verify_candidate(contract, suite, design, catalog)
+                event.update(criteria_required=len(result.checks),
+                             criteria_checked=len(result.checks) - len(result.missing),
+                             outcome="passed" if result.passed else "failed",
+                             reason_code="verified" if result.passed else "unverified")
+                examples = dict(kind="sheet", coverage=result.summary(), suite_digest=suite.digest,
+                                count=len(suite.cases))
+                if not result.passed:
+                    missing = list(result.failed or result.missing)
+                    return examples, {"issue": "The output failed independent checks for " + ", ".join(missing)
+                                      + ". Keep the required rows, field meanings, missing-value rules and signs.",
+                                      "example": {"checks": missing, "status": "unverified" if result.unverified
+                                                  else "failed"}}
+                return examples, None
         interface = boundary(plan, compiled, catalog)
-        prior = state.get("examples") or (pinned or {}).get("_examples")
+        prior = (pin or {}).get("examples") or state.get("examples") or (pinned or {}).get("_examples")
+        if pin and (not interface or interface["kind"] != pin["requirements"]["source"]):
+            return prior, {"issue": "Keep the agreed input source. Unable to verify this execution path.",
+                           "example": {"checks": ["source"], "status": "unverified"}}
+        if pin and interface["kind"] == "report_rows":
+            with observe("factory.source_test", "evaluator", attempt=state["attempt"]) as event:
+                try:
+                    verified = verify_report(self.report, self.evaluate, plan, compiled["graph"],
+                                             request["language"], pin["requirements"],
+                                             lambda: state["deadline"] - monotonic())
+                except (ValueError, KeyError, TypeError):
+                    verified = False
+                event.update(outcome="passed" if verified else "failed", criteria_checked=int(verified),
+                             criteria_required=1, reason_code="verified" if verified else "unverified")
+                if not verified:
+                    return prior, {"issue": "The source-to-report test could not establish full cell coverage.",
+                                   "example": {"checks": ["source_cells"], "status": "unverified"}}
         if not interface:
             if prior:
                 return prior, {"issue": "A revision cannot change the data source or bypass the original examples."}

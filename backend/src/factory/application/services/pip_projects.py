@@ -218,7 +218,8 @@ class PipProjects:
             if self.extensions and checked and "contract" in checked:
                 exact = self.extensions.approved_match(session, checked["design"], checked["contract"])
                 if exact:
-                    checked = {"id": exact, "design": checked["design"]}
+                    checked = {**checked, "id": exact}
+                    checked.pop("contract")
             result = self._start(session, identity, body.recipes, checked, body.device, intent=intent)
             if "issue" in result:
                 raise Conflict
