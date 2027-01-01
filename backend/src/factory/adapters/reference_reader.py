@@ -60,19 +60,50 @@ def sheets(archive):
                 yield " | ".join(cells)
 
 
-def office(kind, content):
+def check_conversion(archive):
+    """Restrict provider output to passive Office parts before making a download available."""
+    if not {"[Content_Types].xml", "_rels/.rels"} <= set(archive.namelist()):
+        raise ValueError("Missing package metadata")
+    for name in archive.namelist():
+        if "\\" in name or ".." in name or name.startswith("/"):
+            raise ValueError("Invalid package path")
+        if name.endswith(("/", ".png", ".jpg", ".jpeg")):
+            continue
+        if not name.endswith((".xml", ".rels")):
+            raise ValueError("Unsupported embedded object")
+        for element in xml(archive, name).iter():
+            if (element.get("TargetMode", "Internal") != "Internal"
+                    or re.search(r"[:\\]|^//", element.get("Target", ""))
+                    or element.tag.split("}")[-1] in {"object", "oleObj", "altChunk", "instrText", "fldSimple"}
+                    or re.search("macroenabled|vba", element.get("ContentType", ""), re.I)):
+                raise ValueError("Active or external content")
+
+
+def word_lines(node):
+    # Preserve the row and cell boundaries used for source-linked extraction.
+    for item in node:
+        if item.tag.endswith("}p"):
+            yield text_runs(item)
+        elif item.tag.endswith("}tr"):
+            yield " | ".join(text_runs(cell).strip() for cell in item.findall("{*}tc"))
+        else:
+            yield from word_lines(item)
+
+
+def office(kind, content, converted=False):
     with ZipFile(BytesIO(content)) as archive:
         parts = archive.infolist()
         if (len(parts) > 1000 or sum(p.file_size for p in parts) > 24 * 1024 * 1024
                 or len(set(archive.namelist())) != len(parts)
                 or any(p.flag_bits & 1 or p.filename.lower().endswith("vbaproject.bin") for p in parts)):
             raise ValueError("Invalid office container")
+        if converted:
+            check_conversion(archive)
         if kind == "xlsx":
             yield from sheets(archive)
         elif kind == "docx":
             doc = xml(archive, "word/document.xml")
-            for paragraph in doc.iterfind(".//{*}p"):
-                yield text_runs(paragraph)
+            yield from word_lines(doc)
         else:
             slides = sorted(int(m[1]) for p in parts if (m := re.fullmatch(r"ppt/slides/slide(\d+)\.xml", p.filename)))
             for num in slides:
@@ -83,6 +114,9 @@ def office(kind, content):
 
 
 def lines(kind, content):
+    if kind.startswith("converted-"):
+        yield from office(kind.removeprefix("converted-"), content, converted=True)
+        return
     if kind == "pdf":
         from pypdf import PdfReader
         if not content.startswith(b"%PDF-"):
@@ -113,7 +147,7 @@ def lines(kind, content):
 
 
 def extract(kind, raw):
-    if kind not in KINDS or not 0 < len(raw) <= MAX_FILE:
+    if kind not in KINDS | {"converted-docx", "converted-pptx"} or not 0 < len(raw) <= MAX_FILE:
         raise ValueError("Invalid reference")
     chunks, size, incomplete = [], 0, False
     for line in lines(kind, raw):
@@ -128,7 +162,8 @@ def extract(kind, raw):
             incomplete = True
             break
     text = "\n".join(chunks).strip()
-    if not text or (kind in ("xlsx", "pptx") and all(s.startswith(("[Sheet ", "[Slide ")) for s in chunks)):
+    if not text or (kind in ("xlsx", "pptx", "converted-pptx")
+                    and all(s.startswith(("[Sheet ", "[Slide ")) for s in chunks)):
         raise ValueError("No readable text")
     return {"text": text[:MAX_TEXT], "clipped": incomplete or len(text) > MAX_TEXT}
 

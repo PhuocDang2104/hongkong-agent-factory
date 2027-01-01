@@ -16,6 +16,7 @@ export const catalog = {
   ...aiSkills,
   apify: ['Apify', 'Public tender board', '#087f74'],
   imageInput: ['Image input', 'PNG · JPEG · OCR', '#2463d2'],
+  documentInput: ['Document input', 'PDF · Office', '#137467'],
   textInput: ['Text / CSV', 'Paste or open file', '#097c98'],
   tableReport: ['Extract & summarize', 'Table with evidence', '#784ad3'],
   hitl: ['Human-in-the-loop', 'Human approval', '#b46205'],
@@ -57,7 +58,7 @@ const samples: Partial<Record<Skill, string>> = {
   model: 'Brief',
 }
 export const isSource = (skill: Skill) =>
-  aiSource(skill) || ['x', 'facebook', 'apify', 'rss', 'linkedin', 'input', 'imageInput', 'textInput', 'context', 'operation', 'model'].includes(skill)
+  aiSource(skill) || ['x', 'facebook', 'apify', 'rss', 'linkedin', 'input', 'imageInput', 'textInput', 'documentInput', 'context', 'operation', 'model'].includes(skill)
 export const title = (node: Block) => node.data.label || catalog[node.data.skill][0]
 export function block(skill: Skill, x: number, y: number, label?: string,
   text = aiOutput(skill) ? messageTemplates[skill] : isAi(skill) ? details[skill].sample : samples[skill]): Block {
@@ -255,7 +256,7 @@ export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['
     const rows = parents.filter((n) => n !== model).flatMap((n) => values[n.id])
     if(log){
       const source=skill==='apify'?apify:skill==='operation'&&text==='@library'?recordings:
-        ['operation','context','textInput','imageInput','tableReport'].includes(skill)?context:
+        ['operation','context','textInput','imageInput','documentInput','tableReport'].includes(skill)?context:
         skill==='stt'&&text==='@recordings'?rows:isSource(skill)?[text]:rows
       log.begin(id,skill,source,parents.map(p=>p.id),title(node),text)
     }
@@ -287,7 +288,7 @@ export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['
       result = rows.flatMap(row => previewAi(skill, [row], text, node.data.channel, policies))
     }
     else if (isAi(skill)) result = previewAi(skill, rows, text, node.data.channel, policies)
-    else if (skill === 'operation' || skill === 'context' || skill === 'textInput' || skill === 'imageInput' || skill === 'tableReport') result = context
+    else if (['operation','context','textInput','imageInput','documentInput','tableReport'].includes(skill)) result = context
     else if (isSource(skill))
       result = text
         .split(/\r?\n/)

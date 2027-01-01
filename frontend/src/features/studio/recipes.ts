@@ -1,7 +1,7 @@
 import { clean } from './composer'
 import { isAi, type AiSkill } from './aiSkills'
 
-export const sources = ['x', 'facebook', 'linkedin', 'rss', 'apify', 'input', 'imageInput', 'textInput'] as const
+export const sources = ['x', 'facebook', 'linkedin', 'rss', 'apify', 'input', 'imageInput', 'textInput', 'documentInput'] as const
 export const processing = ['extract', 'parse', 'merge', 'filter', 'unique', 'limit', 'hitl'] as const
 export const intelligence = ['vision', 'analyze', 'model', 'tableReport'] as const
 export type NativeSkill = AiSkill | typeof sources[number] | typeof processing[number] | typeof intelligence[number]

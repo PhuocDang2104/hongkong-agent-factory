@@ -5,6 +5,7 @@ from typing import Literal
 
 from pydantic import Field
 
+from factory.application.ports.documents import REPORT_SOURCES
 from factory.application.ports.studio import Key, Model, ReportTable
 from factory.application.services.field_coverage import assess_source, evidenced_value, locate
 from factory.application.services.report_records import evidence_records, records_for
@@ -12,7 +13,7 @@ from factory.application.services.workflow_assistant import mask
 from factory.domain.links import hide
 from factory.domain.privacy import mask_identity
 
-SOURCES = {"imageInput", "textInput"}
+SOURCES = set(REPORT_SOURCES)
 
 
 class ReportRequest(Model):

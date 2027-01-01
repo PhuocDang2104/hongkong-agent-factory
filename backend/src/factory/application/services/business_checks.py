@@ -60,7 +60,7 @@ def boundary(plan, compiled, catalog):
         return {"kind": "lines"}
     if sources == ["operation"]:
         return {"kind": "register_rows"}
-    if sources and set(sources) <= {"textInput", "imageInput"}:
+    if sources and set(sources) <= {"textInput", "imageInput", "documentInput"}:
         return {"kind": "report_rows"}
     return None
 

@@ -9,7 +9,8 @@ from .teaching import Busy, Unavailable, training_message
 
 PATHS = {"register": ("operation", "output"),
          "text": ("textInput", "tableReport", "output"),
-         "image": ("imageInput", "tableReport", "output")}
+         "image": ("imageInput", "tableReport", "output"),
+         "document": ("documentInput", "tableReport", "output")}
 
 
 def checked_modes(available):
@@ -39,7 +40,7 @@ def policy(capabilities, extensions, browser, protocol=0, shared=0):
                         "visible text in another user-selected tab without a recording. Synthetic data "
                         "only. No unattended monitoring, native files, canvas-only apps or submission.",
             "generated_column": bool(extensions),
-            "limits": "Register = type each field, separate CSV export. text/image = review input, "
+            "limits": "Register = type each field, separate CSV export. text/image/document = review input, "
                       "extract literal values and display rows. No access to the original app or workbook."}
 
 

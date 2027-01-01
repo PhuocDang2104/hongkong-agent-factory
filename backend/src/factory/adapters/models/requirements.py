@@ -78,7 +78,7 @@ For feasibility.constraint report:
 - live_access for unsupported external writes, native files or real connections with no such access.
   Browser interactions in approved tabs and pinned synthetic reads instead use constraint=none.
   Never ask who approves an impossible write. Sample previews are not live.
-- report_input if the task needs pasted text, CSV or image extraction into fields. This is different
+- report_input if the task needs pasted text, CSV, image, PDF or Office extraction into fields. This is different
   from reference files in chat, processing lines with a recipe, or manually filling a register.
 - choose_input if you need to offer alternative entry methods for a table.
 - unavailable for another impossible operation. Otherwise none. Built-in analytics, explicit
