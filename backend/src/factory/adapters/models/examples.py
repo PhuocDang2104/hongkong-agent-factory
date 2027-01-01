@@ -58,7 +58,8 @@ For register_rows with a row-level numeric comparison, use rules with left equal
 of the numeric input, op the confirmed comparator, right the plain decimal threshold. List EVERY
 user-entered field in outputs in its original order and spelling, then the requested 1/0 flag IDs.
 Use the original ID column as key if requested. Marking or identifying keeps scope all. A requested
-filter uses scope where and predicate equal to its rule ID. Use duplicates keep and missing separate.
+filter uses scope where and predicate equal to its rule ID. Use duplicates keep and missing separate
+by default. If the user requires blocking blank operands at entry, use missing reject.
 Never convert a requirement document into a data source. For a basic register with summary only,
 leave rules, key and outputs empty. Count explicitly required human reviews in every route.
 For sheets specify one output row per source record, including identity and requested source fields.

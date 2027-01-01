@@ -10,7 +10,7 @@ from factory.application.telemetry import graph_step, isolated, observe
 from factory.domain.conversation import Chat
 from factory.domain.automation import Device
 from factory.domain.links import hide
-from factory.domain.manual_register import bind_register
+from factory.domain.manual_register import bind_register, register_form
 
 from factory.application.services.factory_context import effort, protect, retrieve
 from factory.application.services.skill_registry import graph_effects
@@ -143,6 +143,7 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
             if example := state.get("counterexample"):
                 context["counterexample"] = example
         candidate = require_response(advisor.project(context, deadline=deadline))
+        candidate = register_form(candidate, state.get("verification"))
         if state.get("verification") and isinstance(candidate.get("design"), dict):
             candidate = candidate | {"design": normalize_flags(candidate["design"],
                                         state["verification"].get("schema", {}),

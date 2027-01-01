@@ -300,7 +300,8 @@ numeric totals and status counts. Connect operation directly to output for a bas
 With acceptance.register use build_project, Table and exactly acceptance.register.fields in that order.
 Use operation directly to output with no parameter, recipe or filter. Factory binds the row rules
 to operation automatically. Only the user-entered fields belong in the form. The output includes
-computed 1/0 flags or filtered rows as agreed and separates missing operands. CSV is separate.
+computed 1/0 flags or filtered rows as agreed and separates missing operands. The entry form
+must allow blank operands for this review, so leave required false on them. CSV is separate.
 The status type is an enum (Open, In progress, Done). For free-form progress or source wording,
 use text fields in a Table, even if the field name translates to 'status'. Do not normalize it.
 Interpret required behavior separately from restrictions. A stated example, file type or entry method

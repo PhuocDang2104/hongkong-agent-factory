@@ -157,11 +157,24 @@ def register_cases(contract, program):
     return batches
 
 
+def register_form(plan, pin):
+    """The verified missing-data policy owns the operand inputs, including HTML validation."""
+    if not (pin and pin.get("register") and pin["requirements"]["missing"] == "separate"
+            and isinstance(plan.get("spec"), dict) and isinstance(plan["spec"].get("fields"), list)):
+        return plan
+    operands = {rule["left"] for rule in pin["register"]["rules"]}
+    fields = [column | {"required": False} if column["name"] in operands and column.get("required")
+              else column for column in plan["spec"]["fields"]]
+    return plan | {"spec": plan["spec"] | {"fields": fields}}
+
+
 def bind_register(plan, compiled, pin):
     """Only the server may supply the reviewed rules. The architect supplies the matching form."""
     if not pin or "register" not in pin:
         return
     program = Register.model_validate(pin["register"])
+    if register_form(plan, pin) != plan:
+        raise ValueError("The reviewed form must allow separate reporting of missing operands.")
     fields = [{"name": f["name"], "type": f["type"]} for f in plan["spec"]["fields"]]
     nodes = compiled["graph"]["nodes"]
     if (plan["spec"]["layout"] != "Table" or fields != pin["register"]["fields"]

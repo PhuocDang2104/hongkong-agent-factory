@@ -120,3 +120,25 @@ def test_numeric_start_condition_is_proven_by_visible_flag_only(anchor, partitio
     for update in [dict(rules=[]), dict(scope="where", predicate="late", outputs=req["outputs"][:-1]),
                    dict(rules=[dict(id="late", left="Age", op=">=", right="14")])]:
         assert prepare(req | update, controls)["result"]["reasonCode"] == "unsupported"
+
+
+def test_compared_input_can_reach_missing_row_review_and_stored_revision():
+    from factory.domain.manual_register import register_form
+
+    pin = prepare(criteria())["verification"]
+    fields = [dict(f, required=True) for f in pin["register"]["fields"]]
+    proposed = {"spec": {"layout": "Table", "fields": fields}}
+    plan = register_form(proposed, pin)
+    assert [col["required"] for col in plan["spec"]["fields"]] == [True, False, True]
+    assert all(f["required"] for f in fields)
+    assert register_form(proposed, None) is proposed
+    assert register_form(proposed, {"register": pin["register"],
+                                    "requirements": {"missing": "reject"}}) is proposed
+    steps = [dict(id=s, skill=s, label="", parents=["operation"] if i else [], parameter="", rules=[])
+             for i, s in enumerate(["operation", "output"])]
+    compiled = compile_plan(steps, {"available_skills": {"operation": "", "output": ""}, "library": {}})
+    with pytest.raises(ValueError, match="missing operands"):
+        bind_register(proposed, compiled, pin)
+    bind_register(plan, compiled, pin)
+    for case in pin["cases"]:
+        assert valid_entries(plan | {"factory": compiled}, [json.loads(raw) for raw in case["inputs"]])
