@@ -44,6 +44,7 @@ import { account, equal } from './shared'
 import { scoped } from './employee'
 import type { Operations } from './useOperations'
 import type { Workshop } from './useWorkshop'
+import type { ChangeSet } from './canvasEdits'
 import { lockedRules, starter } from './factory'
 import {
   insertChoice,
@@ -66,7 +67,7 @@ import { available, Glyph, SkillShelf } from './SkillShelf'
 import { useLanguage } from './language'
 import { skillName, skillSummary } from './skillCatalog'
 import { channelSkill, channels, isChannel, isAi, aiOutput } from './aiSkills'
-import { describeRecipe, skillRequest, validRecipe } from './recipes'
+import { craftRecipe, describeRecipe, skillRequest, validRecipe } from './recipes'
 
 const hintsVi: Record<Block['data']['skill'], string> = {
   apify: 'Bảng mời thầu', x: 'Bài đăng mẫu', facebook: 'Bài đăng mẫu', linkedin: 'Cập nhật mẫu', rss: 'Tin mẫu',
@@ -154,7 +155,7 @@ function WorkflowEdge(props: EdgeProps<Edge<{route?:ReturnType<typeof bypass>; b
 }
 const edgeTypes = { workflow: WorkflowEdge }
 type Tab = 'Skills' | 'Inspector'
-export type WorkflowDraft = { id: string; graph: Graph; blocked?:boolean; undo:()=>boolean; redo:()=>boolean; apply:(next:Graph)=>void; editGraph: (prompt: string) => string | undefined }
+export type WorkflowDraft = { id: string; graph: Graph; blocked?:boolean; undo:()=>boolean; redo:()=>boolean; apply:(next:Graph)=>void; editGraph: (prompt: string) => ChangeSet | string | undefined }
 import { SupplierEditor } from './supplier/SupplierEditor'
 import { supplierId } from './supplier/types'
 
@@ -442,18 +443,24 @@ function Editor({
       fail((e as Error).message)
     }
   }
-  // The shared Query owns the conversation. Only explicit node edits belong to this draft.
-  function editGraph(question: string) {
+  // A local shortcut may prepare a draft, but only Apply saves it or its recipe.
+  function editGraph(question: string): ChangeSet | string | undefined {
+    // Report rules are supplied by the report planner, never a generic graph shortcut.
+    if(graph.nodes.some(n=>n.data.skill==='tableReport'))return
     const recipeRequest = skillRequest(question)
     if (!recipeRequest && !/^(?:(?:please|hãy)\s+)?(?:top|limit|first|tối đa|only|filter|keep only|chỉ giữ|lọc|add|thêm|remove|delete|drop|bỏ|xóa|show original text|group by topic|use brief format|hiện văn bản gốc|nhóm theo chủ đề|tóm tắt)(?:\s|$)/iu.test(question)) return
     try {
-      const recipe = recipeRequest ? work.craft(question) : undefined
-      const [next, text] = recipe
-        ? [insertChoice(diagram.draft, recipe), 'Saved and added “' + recipe.name + '”. Run the workflow to check the output.'] as const
-        : promptChange(diagram.draft, question)
+      const recipe = recipeRequest ? craftRecipe(question) : undefined
+      const next = recipe ? insertChoice(diagram.draft, recipe) : promptChange(diagram.draft, question)[0]
       if (rulesOnly) checkWorker(next)
-      replace(next)
-      return text
+      const added=next.nodes.find(n=>!graph.nodes.some(old=>old.id===n.id))
+      const removed=graph.nodes.find(n=>!next.nodes.some(updated=>updated.id===n.id))
+      const updated=next.nodes.find(n=>graph.nodes.some(old=>old.id===n.id&&!equal(old.data,n.data)))
+      const text=recipe?describeRecipe(recipe,vi):removed?t('Xóa ','Remove ')+title(removed):
+        added?t('Thêm ','Add ')+title(added)+(added.data.text?' · '+added.data.text:''):
+        updated?title(updated)+' → '+updated.data.text:question
+      return {before:{graph:snapshot(graph)},after:{graph:snapshot(next)},text,
+        edits:recipe?[{op:'add_step',target:'recipe',recipe}]:undefined}
     } catch (e) {
       if (e instanceof UnknownGraphEdit) return
       return (e as Error).message

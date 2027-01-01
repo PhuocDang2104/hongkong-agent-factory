@@ -9,7 +9,7 @@ import type { Workshop } from '../useWorkshop'
 import { maskLocal } from '../supplier/privacy'
 import { useLanguage } from '../language'
 import type { CursorCue } from './Pointer'
-import { identify, needsConfirmation, preview, quickPlan, refersHere, structure } from './commands'
+import { identify, needsConfirmation, preview, quickPlan, refersHere, structure, verbalConfirmation } from './commands'
 
 const idle:CursorCue={state:'idle',label:''}
 const pause=(ms:number)=>new Promise(resolve=>window.setTimeout(resolve,ms))
@@ -81,10 +81,18 @@ export function usePartner(work:Workshop,on:boolean,proposal:ChangeSet|undefined
     const prompt=maskLocal(value.trim())
     const before=assistant.readCanvas()
     if(!prompt||work.busy)return
-    if(!on||!before)return approved?assistant.applyDraft(approved,prompt):work.send(value)
+    if(!before)return approved?false:work.send(value)
+    // Guest graph drafts have no account capability flag. Only the legacy
+    // Tracker accepts spoken consent in place of an Apply action.
+    const explicitApply=!!before.graph||!!account?.verifiedEdits
+    const consent=!approved&&proposal&&verbalConfirmation(prompt)
+    if(explicitApply&&consent){
+      work.write('')
+      return finish(t('Bấm Áp dụng để xác nhận.','Select Apply to confirm.'))
+    }
+    if(!on)return approved?assistant.applyDraft(approved,prompt):work.send(value)
     const q=clean(prompt).replace(/[.!]+$/,'')
-    const verified=!!account?.verifiedEdits
-    const ok=approved??(!verified&&/^(yes|ok|okay|apply|apply changes|do it|dong y|ap dung|duoc|co)$/.test(q)?proposal:undefined)
+    const ok=approved??(consent?proposal:undefined)
     work.write('')
     finish()
     dismiss()
@@ -96,7 +104,7 @@ export function usePartner(work:Workshop,on:boolean,proposal:ChangeSet|undefined
       return finish(reply,undefined,!!changed)
     }
     const target=identify(before,focus.current)
-    if(verified&&before.config){
+    if(explicitApply&&before.config){
       if(approved?.verified)return assistant.applyDraft(approved,prompt)
       // Only navigation can skip the confirmation step. Keep server-bound offers
       // out of recordTurn, which would otherwise invalidate their base revision.
@@ -141,7 +149,7 @@ export function usePartner(work:Workshop,on:boolean,proposal:ChangeSet|undefined
               return finish()
             }
             const update=configureReport(before.graph,rules,vi)
-            assistant.propose(update)
+            assistant.propose({...update,prompt})
             void assistant.recordTurn(prompt,t('Áp dụng để dùng quy tắc này sau khi trích xuất và trước khi duyệt.','Apply to update how the extracted rows are processed before review.')+'\n\n'+update.text)
             return finish()
           }
@@ -150,7 +158,7 @@ export function usePartner(work:Workshop,on:boolean,proposal:ChangeSet|undefined
             if(!prompt.includes(requirement.detail))return finish(stale)
             const priorIntent=run.session.versions.at(-1)?.intent
             const text=requirement.detail
-            assistant.propose({before,after:before,requirement,priorIntent,text})
+            assistant.propose({before,after:before,requirement,priorIntent,text,prompt})
             void assistant.recordTurn(prompt,t('Chỉ cập nhật yêu cầu sau khi bạn xác nhận.','Confirm to update the requirement only.'))
             return finish()
           }
@@ -164,8 +172,12 @@ export function usePartner(work:Workshop,on:boolean,proposal:ChangeSet|undefined
           return finish(node?.name??t('Xem câu trả lời trong khung chat.','See my answer in chat.'),node?.id??target)
         }
         plan=compileEdits(before,edits,vi)
-        if(!edits.every(e=>e.op==='focus_step')&&needsConfirmation(edits,prompt,verified)){
-          assistant.propose(plan)
+        // The offline v1 composer demonstrates local skill insertion. Factory
+        // projects, report rules and approval edits always use the review card.
+        const demoInsert=import.meta.env.MODE==='standalone'&&!store&&!run.revision?.factory&&
+          before.graph&&!before.graph.nodes.some(n=>n.data.skill==='tableReport')&&edits.every(e=>e.op==='add_step')
+        if(!edits.every(e=>e.op==='focus_step')&&needsConfirmation(edits,prompt,explicitApply&&!demoInsert)){
+          assistant.propose(explicitApply?{...plan,prompt}:plan)
           void assistant.recordTurn(prompt,t('Đề xuất','Proposed change')+' · **'+plan.text+'**. '+t('Bấm Áp dụng để xác nhận.','Select Apply to confirm.'))
           return finish()
         }
