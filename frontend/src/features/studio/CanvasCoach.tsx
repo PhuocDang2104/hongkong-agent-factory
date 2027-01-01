@@ -4,6 +4,7 @@ import { equal, account } from './shared'
 import type { Workshop } from './useWorkshop'
 import type { Canvas } from './canvasEdits'
 import type { Tracker } from './supplier/types'
+import { describeImpact } from './supplier/verifiedEdits'
 import { useLanguage } from './language'
 import { recommend, reviewable, reviewKey } from './proactive'
 import { decide, observeIntent } from './intent'
@@ -14,7 +15,7 @@ import { usePartner } from './collaboration/usePartner'
 import { canvasOutline } from './agentGuide'
 import './canvas-coach.css'
 
-type Observation={id?:string;canvas?:Canvas;phase?:Tracker['phase'];ready?:boolean}
+type Observation={id?:string;canvas?:Canvas;phase?:Tracker['phase'];ready?:boolean;revision?:number}
 export function useCanvasCoach(work:Workshop,available:boolean){
   const {t,vi}=useLanguage()
   const {assistant,busy,run}=work
@@ -33,7 +34,8 @@ export function useCanvasCoach(work:Workshop,available:boolean){
   const automatic=!offer&&on&&view.id===id&&view.ready&&equal(suggestion?.change.before,view.canvas)&&
     !equal(view,ignored)?suggestion:undefined
   const change=offer??automatic?.change
-  const stale=!!change&&(!equal(change.before,view.canvas)||!!change.requirement&&!equal(change.priorIntent,intent))
+  const stale=!!change&&(!equal(change.before,view.canvas)||!!change.requirement&&!equal(change.priorIntent,intent)||
+    !!change.verified&&change.verified.baseRevision!==view.revision)
   function dismiss(){ignore(view);suggest(undefined);clearOffer()}
   function settle(status:'dismissed'|'waived'){
     if(automatic&&view.canvas&&revision&&equal(view.canvas,assistant.readCanvas())){
@@ -41,7 +43,7 @@ export function useCanvasCoach(work:Workshop,available:boolean){
     }
     dismiss()
   }
-  const partner=usePartner(work,on,stale||locked||automatic?.ask?undefined:change,dismiss)
+  const partner=usePartner(work,on,stale||locked||change?.notice||automatic?.ask?undefined:change,dismiss)
   const {performing}=partner
   useEffect(()=>{
     current.current=work
@@ -50,7 +52,8 @@ export function useCanvasCoach(work:Workshop,available:boolean){
     const changed=()=>{
       const canvas=assistant.readCanvas()
       const agent=assistant.getView?.()
-      const observing={id,canvas,phase:canvas?.config?account?.read<Tracker>('tracker')?.phase:undefined,
+      const observing={id,canvas,revision:canvas?.config?account?.revision:undefined,
+        phase:canvas?.config?account?.read<Tracker>('tracker')?.phase:undefined,
         ready:!assistant.reviewBlocked()&&(!account||account.status==='saved')&&
           !(agent&&'desk' in agent&&agent.record?.pendingReview)}
       set(prev=>equal(prev,observing)?prev:observing)
@@ -110,6 +113,7 @@ export function useCanvasCoach(work:Workshop,available:boolean){
     <button type="button" className="coach-dismiss" aria-label={t('Bỏ qua','Dismiss')} onClick={()=>settle('dismissed')}><X size={15}/></button>
     <p>{locked?t('Hoàn tất lượt duyệt hiện tại trước.','Complete the current review first.'):stale?
       t('Bản nháp đã thay đổi. Hãy yêu cầu lại.','Draft changed. Ask again for a new proposal.'):
+      change.notice?change.text:
       offer?.requirement?t('Chỉ cập nhật yêu cầu, giữ nguyên sơ đồ','Update the requirement only. The workflow stays unchanged.'):
       offer?t('Thay đổi đề xuất','Proposed draft changes'):suggestion?.reason}</p>
     {!locked&&!stale&&automatic?.ask&&<>
@@ -120,9 +124,25 @@ export function useCanvasCoach(work:Workshop,available:boolean){
         <button type="button" onClick={()=>partner.apply(change)}>{t('Khôi phục','Restore')}</button>
       </div>
     </>}
-    {!locked&&!stale&&!automatic?.ask&&<div>
+    {change.prompt&&change.notice!=='verified'&&<small className="coach-request">{change.prompt}</small>}
+    {!locked&&!stale&&!automatic?.ask&&!change.notice&&<>
+      <div>
       <span>{change.text}</span>
-      <button type="button" onClick={()=>partner.apply(change)}><Check size={14}/>{t('Áp dụng','Apply')}</button>
+      {!change.verified&&<button type="button" onClick={()=>partner.apply(change)}><Check size={14}/>
+        {change.requirement?t('Lưu yêu cầu','Save requirement'):t('Áp dụng','Apply')}</button>}
+      </div>
+      {change.verified&&<p className="coach-impact">{describeImpact(change.verified.preview,vi)}</p>}
+    </>}
+    {change.notice==='verified'&&!locked&&!stale&&<div>
+      <button type="button" onClick={()=>{dismiss();window.dispatchEvent(new Event('atoms:supplier-preview'))}}>
+        {t('Chạy thử lại','Preview updated draft')}</button>
+    </div>}
+    {change.prompt&&change.notice!=='verified'&&<div className="coach-actions">
+      {change.verified&&!locked&&!stale&&<button type="button" disabled={!view.ready} onClick={()=>partner.apply(change)}>
+        <Check size={14}/>{t('Áp dụng','Apply')}</button>}
+      <button type="button" className="coach-quiet" onClick={()=>{work.write(change.prompt!);dismiss()}}>
+        {t('Sửa yêu cầu','Revise request')}</button>
+      <button type="button" className="coach-quiet" onClick={dismiss}>{t('Hủy','Cancel')}</button>
     </div>}
   </section>
   const cursor=on&&<Pointer cue={partner.cue}/>

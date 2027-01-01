@@ -1,5 +1,24 @@
 import { retarget } from './flow'
 import { defaults, type Config } from './types'
+import type { ParameterEdit } from '../shared'
+import { clean } from '../composer'
+
+// Shortcuts are typed proposals too. Match the whole instruction, retain duplicates,
+// and leave natural language, mixed requests and unrecognized clauses to the advisor.
+export function directParameters(prompt:string):ParameterEdit[]|undefined{
+  const parts=clean(prompt.normalize('NFKC')).trim().replace(/[.!]$/,'')
+    .split(/\s*(?:[,;]|\b(?:and|then|va|roi|sau do)\b)\s*/)
+  if(!parts.length||parts.length>6)return
+  const edits:ParameterEdit[]=[]
+  for(const part of parts){
+    const cap=part.match(/^(?:limit(?: to)?|gioi han(?: con)?) (\d{1,3})(?: rows?| dong)?$/)
+    const threshold=part.match(/^(remind|nhac|filter|loc) (?:after |from |at least |tu |it nhat )?(\d{1,3}) (?:days?|ngay)$/)
+    if(cap)edits.push({target:'limit',value:Number(cap[1])})
+    else if(threshold)edits.push({target:/remind|nhac/.test(threshold[1])?'reminderDays':'minDays',value:Number(threshold[2])})
+    else return
+  }
+  return edits
+}
 
 export type SupplierReply = {
   reply: string

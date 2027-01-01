@@ -1,7 +1,75 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { AccountStore } from '../src/features/studio/shared'
 import { supplierQuery } from '../src/features/studio/supplier/query'
 import { defaults } from '../src/features/studio/supplier/types'
 import { supplierCases } from './supplier-cases'
+import { reconcileReceipt, trackerMessage, toProposal } from '../src/features/studio/supplier/verifiedEdits'
+import { directParameters } from '../src/features/studio/supplier/queryEdits'
+
+describe('Verified Tracker requests',()=>{
+  it('keeps every assignment for server validation and rejects partial commands',()=>{
+    expect(directParameters('Limit to 11 and limit to 22')).toEqual([
+      {target:'limit',value:11},{target:'limit',value:22}])
+    expect(directParameters('Giới hạn 23 dòng')).toEqual([{target:'limit',value:23}])
+    expect(directParameters('Limit to 7 and send the drafts')).toBeUndefined()
+    expect(directParameters('Should I limit to 8?')).toBeUndefined()
+    expect(directParameters('Limit to 7.5')).toBeUndefined()
+  })
+  const changes=[{field:'minDays' as const,anchor:'filter',before:0,after:29,unit:'calendar_day'}]
+  const preview={before:{rows:10,drafts:6},after:{rows:2,drafts:1},affected:8,externalWrites:0}
+  const answer={outcome:{kind:'proposed' as const,reasonCode:'parameters_verified',nextAction:'confirm',retryable:false},
+    changes,preview,proposalRef:'test',editVersion:2,baseRevision:6}
+  it('requires a real reference, matching revision and changed values',()=>{
+    expect(toProposal(answer,defaults,6)).toBeDefined()
+    expect(toProposal({...answer,proposalRef:''},defaults,6)).toBeUndefined()
+    expect(toProposal({...answer,preview:{...preview,externalWrites:1}},defaults,6)).toBeUndefined()
+    expect(toProposal(answer,defaults,7)).toBeUndefined()
+    expect(toProposal(answer,{...defaults,minDays:1},6)).toBeUndefined()
+  })
+  it('checks actual values and counts after saving, even after a successful HTTP response',()=>{
+    const proposal=toProposal(answer,defaults,6)!
+    const proof={id:proposal.id,savedRevision:7,status:'verified',confirmationDigest:'abc',changes,preview}
+    const items={supplierConfig:{...defaults,minDays:29},trackerEdit:proof}
+    expect(reconcileReceipt(proposal,7,items,proof)).toBe('verified')
+    expect(reconcileReceipt(proposal,7,{...items,supplierConfig:defaults},proof)).toBe('unverified')
+    expect(reconcileReceipt(proposal,7,{...items,trackerEdit:{...proof,preview:{}}},proof)).toBe('unverified')
+    expect(reconcileReceipt(proposal,7,items,{...proof,id:'another'})).toBe('unverified')
+    expect(reconcileReceipt(proposal,8,items,proof)).toBe('stale')
+  })
+  it('names supported draft languages and preserves the review boundary',()=>{
+    expect(trackerMessage('unsupported_language',false)).toMatch(/English.*Vietnamese/)
+    expect(trackerMessage('manual_action_required',true)).toContain('duyệt')
+    expect(trackerMessage('conflicting_values',true,'limit')).toContain('dòng')
+  })
+  it.each(['after','before','mismatch'])('reads before retrying a lost response · %s',async when=>{
+    const proposal=toProposal(answer,defaults,6)!
+    const proof={id:proposal.id,savedRevision:7,status:'verified',confirmationDigest:'abc',changes,preview}
+    let saved=false
+    const writes:string[]=[]
+    const calls:string[]=[]
+    vi.stubGlobal('window',{addEventListener:()=>{},setInterval:()=>0})
+    vi.stubGlobal('fetch',async (_url:string,options:RequestInit)=>{
+      calls.push(options.method!)
+      if(options.method==='PUT'){
+        writes.push(String(options.body))
+        if(when!=='before'||writes.length>1)saved=true
+        if(when!=='mismatch'&&writes.length===1)throw new Error('timeout')
+        return Response.json({version:7,effectProof:proof})
+      }
+      const supplierConfig={...defaults,minDays:when==='mismatch'?31:29}
+      return Response.json({version:saved?7:6,editVersion:2,history:{},items:saved?{trackerEdit:proof,supplierConfig}:{}})
+    })
+    try{
+      const store=new AccountStore('sample')
+      await store.start()
+      expect(await store.confirmTracker(proposal)).toBe(when==='mismatch'?'unverified':'verified')
+      expect(calls).toEqual(when==='before'?['GET','PUT','GET','PUT','GET']:['GET','PUT','GET'])
+      expect(new Set(writes).size).toBe(1)
+      expect(JSON.parse(writes[0])).toMatchObject({items:{},base:6,id:proposal.id,proposalRef:'test'})
+      if(when==='mismatch')await expect(store.tracker({action:'preview',config:defaults},0)).rejects.toThrow('sync')
+    }finally{vi.unstubAllGlobals()}
+  })
+})
 
 describe('Supplier Status Tracker · Workflow Assistant', () => {
   it('checks intent, semantic content and the full draft in both interface languages', () => {

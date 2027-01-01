@@ -13,6 +13,7 @@ import { TrackerSchedule, useTrackerState } from './Schedule'
 import { TaskReview } from './TaskReview'
 import { Sheet, Gmail } from './Review'
 import { maskLocal } from './privacy'
+import { describeChanges, describeImpact, formParameters, toProposal, trackerMessage, type Proposal } from './verifiedEdits'
 import './editor.css'
 
 const emptyPositions:NodePositions = {}
@@ -57,9 +58,11 @@ export function SupplierEditor({launch,back,showActivity,hiddenPanel,openQuery}:
   const panel = modal.name
   const [skills,showSkills]=useState(false)
   const [action,change] = useState<Command['action']>()
-  const working = !!action
+  const [confirming,confirm] = useState(false)
+  const working = !!action||confirming
   const [error,warn] = useState('')
-  const busy = working || status === 'saving'
+  const refreshNeeded=useSyncExternalStore(subscribe,()=>store.trackerNeedsRefresh)
+  const busy = working || status === 'saving'||refreshNeeded
   const close = () => open('')
   useEffect(() => {
     if (launch.current !== supplierId || busy) return
@@ -113,6 +116,11 @@ export function SupplierEditor({launch,back,showActivity,hiddenPanel,openQuery}:
         'Could not confirm this change. Check sync and reload the latest state before retrying.'))
     } finally { change(undefined) }
   }
+  useEffect(()=>{
+    const preview=()=>{if(!panel&&!pending)void command({action:'preview'})}
+    window.addEventListener('atoms:supplier-preview',preview)
+    return ()=>window.removeEventListener('atoms:supplier-preview',preview)
+  })
   const labels = {
     task:t('Duyệt tác vụ','Task review'), sheet:t('Bảng trạng thái','Supplier status'), gmail:'Gmail', settings:t('Cài đặt quy trình','Workflow settings'),
     replace:t('Chạy thử lại?','Start another preview?'),
@@ -126,6 +134,10 @@ export function SupplierEditor({launch,back,showActivity,hiddenPanel,openQuery}:
     <SupplierToolbar back={back} history={history} skills={skills} showSkills={showSkills}
       hiddenPanel={hiddenPanel} openQuery={openQuery} />
     {error && <div className="sd-warning" role="alert">{error}<button onClick={()=>warn('')}><X/></button></div>}
+    {refreshNeeded&&<div className="sd-warning" role="alert">
+      {t('Chưa xác minh được bản đã lưu.','Save could not be verified.')}
+      <button type="button" onClick={()=>location.reload()}>{t('Tải lại','Reload')}</button>
+    </div>}
     <SupplierCanvas {...review} history={history} addSkill={()=>showSkills(true)} reading={action==='preview'||action==='run'} config={config} positions={positions} onConfig={save}
       skills={skills} closeSkills={()=>showSkills(false)} onTask={()=>open('task')}
       onPositions={p=>void store.write({supplierPositions:p})} onActivity={showActivity}
@@ -133,7 +145,8 @@ export function SupplierEditor({launch,back,showActivity,hiddenPanel,openQuery}:
       onSheet={()=>open('sheet')} onGmail={()=>open('gmail')} onSettings={()=>open('settings')}/>
     {panel && <Window name={panel} title={labels[panel]} close={close} busy={working}>
       {panel === 'task' && <TaskReview {...review}/>}
-      {panel === 'settings' && <Settings config={config} save={c=>{save(c);close()}}/>}
+      {panel === 'settings' && <Settings config={config} save={c=>{save(c);close()}}
+        pending={pending} busy={busy} confirm={confirm} close={close}/>}
       {panel === 'sheet' && <Sheet {...review} close={close}/>}
       {panel === 'gmail' && <Gmail key={state.runId} {...review}/>}
       {panel === 'replace' && <div className="sd-pad">
@@ -147,15 +160,62 @@ export function SupplierEditor({launch,back,showActivity,hiddenPanel,openQuery}:
   </section>
 }
 
-function Settings({config,save}:{config:Config;save:(c:Config)=>void}) {
-  const {t} = useLanguage()
+function Settings({config,save,pending,busy,confirm,close}:{config:Config;save:(c:Config)=>void
+  pending:boolean;busy:boolean;confirm:(saving:boolean)=>void;close:()=>void}) {
+  const {t,vi} = useLanguage()
+  const store=account!
+  const [base]=useState(()=>({config,revision:store.revision}))
+  const revision=useSyncExternalStore(subscribe,()=>store.revision)
   const [next,set] = useState(config)
+  const [error,warn]=useState('')
+  const [offer,propose]=useState<{config:Config;proposal:Proposal}>()
+  const verified=store.verifiedEdits
+  const stale=base.revision!==revision||!equal(config,base.config)
+  const edits=verified?formParameters(base.config,next):[]
+  const mixed=edits.length>0&&(['owner','mail','mailSummary','extract','gmail'] as const).some(k=>base.config[k]!==next[k])
+  const proposal=offer?.config===next?offer.proposal:undefined
+  const blocked=pending||stale||mixed||edits.length>6
+  useEffect(()=>{
+    warn('')
+    propose(undefined)
+    const changes=formParameters(base.config,next)
+    if(!verified||!changes.length||blocked||changes.some(c=>Number.isNaN(c.value)))return
+    const controller=new AbortController()
+    const timer=window.setTimeout(async()=>{
+      try{
+        const response=await store.assist(supplierId,vi?'Cài đặt quy trình':'Workflow settings',vi?'vi':'en',
+          'ask',undefined,{signal:controller.signal,focus:''},changes)
+        if(controller.signal.aborted)return
+        const proposal=toProposal(response,base.config,base.revision)
+        if(!proposal||proposal.changes.length!==changes.length||
+          !proposal.changes.every(c=>c.after===next[c.field])){
+          warn(trackerMessage(response.outcome?.reasonCode??'unverified',vi,response.outcome?.field))
+          return
+        }
+        propose({config:next,proposal})
+      }catch{
+        if(!controller.signal.aborted)warn(trackerMessage('advisor_unavailable',vi))
+      }
+    },250)
+    return ()=>{window.clearTimeout(timer);controller.abort()}
+  },[store,verified,base,next,vi,blocked])
+  const submit=async()=>{
+    if(busy||blocked)return
+    if(!edits.length)return save({...next,owner:maskLocal(next.owner.trim())})
+    if(!proposal)return
+    confirm(true)
+    try{
+      const result=await store.confirmTracker(proposal)
+      if(result==='verified')close()
+      else warn(trackerMessage(result,vi))
+    }finally{confirm(false)}
+  }
   const numeric = (key:'minDays'|'limit'|'hour'|'reminderDays',label:string,min=0,max=365) =>
     <label>{label}<input type="number" required min={min} max={max} defaultValue={next[key]}
       onChange={e=>set({...next,[key]:e.target.valueAsNumber})}/></label>
   const toggle = (key:'mail'|'extract'|'mailSummary'|'gmail'|'readyOnly'|'activeOnly',label:string) =>
     <label><input type="checkbox" checked={next[key]??true} onChange={e=>set({...next,[key]:e.target.checked})}/>{label}</label>
-  return <form className="sd-pad" onSubmit={e=>{e.preventDefault();save({...next,language:'en',owner:maskLocal(next.owner.trim())})}}>
+  return <form className="sd-pad" onSubmit={e=>{e.preventDefault();void submit()}}>
     <h2>{t('Cài đặt quy trình','Workflow settings')}</h2>
     <p>{t('Thay đổi có hiệu lực sau khi chạy thử và duyệt lại.', 'Preview and approve changes before they take effect.')}</p>
     <div className="sd-fields">
@@ -166,6 +226,13 @@ function Settings({config,save}:{config:Config;save:(c:Config)=>void}) {
       {numeric('minDays',t('Thời gian chờ tối thiểu (ngày)','Min. days waiting'))}
       {numeric('limit',t('Số dòng tối đa','Row limit'),1,100)}
       {numeric('reminderDays',t('Nhắc sau (ngày)','Remind after (days)'))}
+      {verified&&<label>{t('Ngôn ngữ thư','Draft language')}
+        <select value={next.language} disabled={!next.gmail}
+          onChange={e=>set({...next,language:e.target.value as Config['language']})}>
+          <option value="en">{t('Tiếng Anh','English')}</option>
+          <option value="vi">{t('Tiếng Việt','Vietnamese')}</option>
+        </select>
+      </label>}
     </div>
     <div className="sd-checks">
       {toggle('activeOnly',t('Chỉ đang hoạt động','Active suppliers only'))}
@@ -175,6 +242,14 @@ function Settings({config,save}:{config:Config;save:(c:Config)=>void}) {
       {toggle('mailSummary','AI Summary')}
       {toggle('gmail',t('Soạn thư nhắc','Draft reminders'))}
     </div>
-    <button className="sd-blue">{t('Lưu thay đổi','Save changes')}</button>
+    <div aria-live="polite" className="sd-changes">
+      {error|| (pending?trackerMessage('review_locked',vi):stale?trackerMessage('stale',vi):
+        mixed?t('Hãy lưu thay đổi nguồn hoặc người phụ trách riêng với bộ lọc và thư nhắc.',
+          'Save source and owner changes separately from filters and reminders.'):
+        edits.length>6?t('Mỗi lần có thể sửa tối đa 6 trường.','Change up to six fields at once.'):
+        proposal?describeChanges(proposal.changes,vi)+'\n'+describeImpact(proposal.preview,vi):
+        edits.length?t('Đang kiểm tra…','Checking changes…'):'')}
+    </div>
+    <button disabled={busy||blocked||!!edits.length&&!proposal} className="sd-blue">{t('Lưu thay đổi','Save changes')}</button>
   </form>
 }

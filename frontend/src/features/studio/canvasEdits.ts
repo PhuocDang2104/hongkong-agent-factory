@@ -16,6 +16,7 @@ export type Edit = {
 }
 export type Canvas = {config:Config; graph?:never;positions?:NodePositions}|{graph:Graph; config?:never}
 export type ChangeSet = {before:Canvas;after:Canvas;text:string;edits?:Edit[]
+  verified?:import('./supplier/verifiedEdits').Proposal;prompt?:string;notice?:'blocked'|'verified'|'unverified'
   requirement?:import('./intent').RevisionRequest; priorIntent?:import('./intent').Intent}
 const norm=(value:string)=>clean(value).replace(/[-_–]+/g,' ').replace(/\s+/g,' ').trim()
 const aliases:Record<string,string>={

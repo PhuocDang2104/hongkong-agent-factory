@@ -83,7 +83,8 @@ export function usePartner(work:Workshop,on:boolean,proposal:ChangeSet|undefined
     if(!prompt||work.busy)return
     if(!on||!before)return approved?assistant.applyDraft(approved,prompt):work.send(value)
     const q=clean(prompt).replace(/[.!]+$/,'')
-    const ok=approved??(/^(yes|ok|okay|apply|apply changes|do it|dong y|ap dung|duoc|co)$/.test(q)?proposal:undefined)
+    const verified=!!account?.verifiedEdits
+    const ok=approved??(!verified&&/^(yes|ok|okay|apply|apply changes|do it|dong y|ap dung|duoc|co)$/.test(q)?proposal:undefined)
     work.write('')
     finish()
     dismiss()
@@ -95,6 +96,13 @@ export function usePartner(work:Workshop,on:boolean,proposal:ChangeSet|undefined
       return finish(reply,undefined,!!changed)
     }
     const target=identify(before,focus.current)
+    if(verified&&before.config){
+      if(approved?.verified)return assistant.applyDraft(approved,prompt)
+      // Only navigation can skip the confirmation step. Keep server-bound offers
+      // out of recordTurn, which would otherwise invalidate their base revision.
+      if(!approved&&!quickPlan(before,prompt,target??'')?.every(edit=>edit.op==='focus_step'))
+        return assistant.askTracker(prompt,before,target)
+    }
     if(!ok&&refersHere(prompt)&&!target){
       const message=t('Trỏ vào một bước hoặc nói tên bước đó.','Point to a step or say its name.')
       void assistant.recordTurn(prompt,message)
@@ -156,7 +164,7 @@ export function usePartner(work:Workshop,on:boolean,proposal:ChangeSet|undefined
           return finish(node?.name??t('Xem câu trả lời trong khung chat.','See my answer in chat.'),node?.id??target)
         }
         plan=compileEdits(before,edits,vi)
-        if(!edits.every(e=>e.op==='focus_step')&&needsConfirmation(edits,prompt)){
+        if(!edits.every(e=>e.op==='focus_step')&&needsConfirmation(edits,prompt,verified)){
           assistant.propose(plan)
           void assistant.recordTurn(prompt,t('Đề xuất','Proposed change')+' · **'+plan.text+'**. '+t('Bấm Áp dụng để xác nhận.','Select Apply to confirm.'))
           return finish()
@@ -202,8 +210,8 @@ export function usePartner(work:Workshop,on:boolean,proposal:ChangeSet|undefined
         })
       }
       if(active.signal.aborted||flight.current)return
-      const verified=saved&&equal(plan.after,assistant.readCanvas())
-      finish(verified?t('Đã sửa bản nháp.','Draft updated.'):t('Kiểm tra trạng thái lưu.','Check the save status.'),last,verified)
+      const matches=saved&&equal(plan.after,assistant.readCanvas())
+      finish(matches?t('Đã sửa bản nháp.','Draft updated.'):t('Kiểm tra trạng thái lưu.','Check the save status.'),last,matches)
     }catch(error){
       if(!current())return
       const message=error instanceof Error&&!(error instanceof TypeError||error instanceof DOMException)&&error.message!=='sync'?

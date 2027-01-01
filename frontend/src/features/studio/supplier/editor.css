@@ -73,6 +73,8 @@ dialog.sd-settings,dialog.sd-replace { width:min(570px,94vw) }
 .sd-pad { padding:26px; line-height:1.6 }
 .sd-pad h2 { margin-right:35px }
 .sd-pad p { margin:12px 0 20px; color:var(--sub) }
+.sd-pad .sd-changes:not(:empty) { margin-bottom:14px; padding:12px; border-radius:10px; white-space:pre-line;
+  background:var(--soft); color:var(--ink); overflow-wrap:anywhere }
 .sd-fields,.sd-checks { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:24px 0 }
 .sd-fields label { display:grid; font-weight:550; gap:5px; min-width:0 }
 .sd-fields input,.sd-fields select { font:inherit; background:var(--soft); color:var(--ink); width:100%; min-width:0; padding:9px; border:1px solid var(--edge); border-radius:8px }
