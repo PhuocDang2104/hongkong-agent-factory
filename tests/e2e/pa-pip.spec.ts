@@ -1,9 +1,66 @@
 import {randomUUID} from 'node:crypto'
 import {expect,test} from '@playwright/test'
-import {shot} from './session'
+import {assessedBrief,shot} from './session'
 
 test.use({viewport:{width:1280,height:720},actionTimeout:12000,
   launchOptions:{headless:false,executablePath:process.env.PA_CHROME,args:['--disable-dev-shm-usage']}})
+
+for(const vi of [false,true])test('Pip compares source choices before preview '+(vi?'vi':'en'),async({page:p})=>{
+  await p.emulateMedia({reducedMotion:'reduce'})
+  await p.setExtraHTTPHeaders({'X-Atoms-Sandbox':randomUUID()})
+  if(vi)await p.setViewportSize({width:390,height:844})
+  const unit=vi?'ngày':'days'
+  const labels=['21 '+unit,'14 '+unit]
+  const choices=[...labels,vi?'Hủy':'Cancel']
+  const conflictId='b'.repeat(64),evidenceDigest='c'.repeat(64)
+  const options=labels.map((label,i)=>({source:i?'file':'user',sourceId:i?'file.0':'user.0',label,quote:label}))
+  const messages:string[]=[],previews:string[]=[]
+  const brief=vi?'Nhắc từ 14 ngày':'Remind from 14 days'
+  await p.route('**/learn/attachment',r=>r.fulfill({json:{text:brief,clipped:false}}))
+  await p.route('**/learn/project/preview',r=>{
+    previews.push(r.request().postDataJSON().brief)
+    return r.fulfill({json:{ticket:randomUUID()}})
+  })
+  await p.route('**/learn/chat',r=>{
+    const body=r.request().postDataJSON()
+    expect(body.decision_version).toBe(2)
+    expect(body.references[0].text).toBe(brief)
+    messages.push(body.message)
+    const assessment=assessedBrief()
+    if(messages.length===1){
+      expect(body.resolution).toBeUndefined()
+      return r.fulfill({json:{reply:vi?'Bạn chọn mốc nào?':'Which value should I use?',tools:[],memory:null,
+        proposal:null,discovery:{stage:'clarify',brief:'',choices},assessment:{blockers:['logic'],
+          decisions:{...assessment.decisions,logic:{status:'conflict',detail:labels.join(' · ')}},
+          conflict:{schemaVersion:1,conflictId,evidenceDigest,field:'reminderDays',anchor:'gmail',options}}}})
+    }
+    expect(body.resolution).toEqual({conflictId,evidenceDigest})
+    expect(body.message).toBe(labels[1])
+    return r.fulfill({json:{reply:brief,tools:[],memory:null,proposal:null,assessment,
+      discovery:{stage:'ready',brief,choices:[]}}})
+  })
+  await p.goto('/?view=pa&lang='+(vi?'vi':'en'))
+  const compose=p.locator('.pip-chat-compose')
+  await compose.locator('input[type=file]').setInputFiles({name:'rules.txt',mimeType:'text/plain',buffer:Buffer.from(brief)})
+  await expect(compose.locator('.pip-file')).toBeVisible()
+  await compose.locator('textarea').fill(vi?'Nhắc từ 21 ngày':'Remind from 21 days')
+  await compose.locator('textarea').press('Enter')
+  const select=p.locator('.pa-answers button')
+  await expect(select).toHaveCount(3)
+  await expect(select.nth(1)).toContainText(vi?'Tệp':'File')
+  await expect(p.locator('.pa-continue')).toHaveCount(0)
+  await select.first().focus()
+  await p.keyboard.press('Tab')
+  await expect(select.nth(1)).toBeFocused()
+  await expect(select.nth(1)).toBeInViewport()
+  expect(previews).toEqual([])
+  expect(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1)
+  await shot(p,'pip-source-choice-'+(vi?'vi':'en'))
+  await p.keyboard.press('Enter')
+  await expect(p.locator('.pa-brief textarea')).toHaveValue(brief)
+  expect(messages).toHaveLength(2)
+  expect(previews).toEqual([brief])
+})
 
 test('Dark Workspace restores the human notice on restart before either agent appears',async({page:p})=>{
   await p.emulateMedia({reducedMotion:'reduce'})

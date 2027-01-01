@@ -73,7 +73,7 @@ class PreviewBrief(CheckBrief):
     assessment: str = Field(pattern=IDENTIFIER)
 
 
-class Brief(RequestBrief):
+class Brief(CheckBrief):
     project: str = Field(pattern=IDENTIFIER)
     ticket: str = Field(pattern=IDENTIFIER)
 
@@ -191,11 +191,13 @@ class PipProjects:
                 self._prune(self.recommendations)
             return {"supported": True}
 
-    def _start(self, session, identity, recipes, checked_plan, device, *, check_only=False, effect="", intent=None):
+    def _start(self, session, identity, recipes, checked_plan, device, *, check_only=False, effect="", intent=None,
+               catalog=None):
         brief, language, input_reports = identity
         request = dict(brief=brief, language=language, input_reports=input_reports, recipes=recipes,
                        effect=(checked_plan or {}).get("effect", effect), intent=intent or {})
-        ctx = {"session": session, "catalog": self.learning.catalog(), "extensions": self.extensions,
+        ctx = {"session": session, "catalog": catalog if catalog is not None else self.learning.catalog(),
+               "extensions": self.extensions,
                "checked_plan": checked_plan, "device": device, "check_only": check_only}
         with observe("factory.handoff", "chain", check_only=check_only, prechecked=bool(checked_plan),
                      payload={"request": request, "checked_plan": checked_plan}) as record:
@@ -212,14 +214,15 @@ class PipProjects:
     def preview(self, session, body: PreviewBrief):
         identity = self._identity(body)
         with self.learning.budget(session):
-            assessment = self.assessments.verify(session, body.assessment, identity)
+            catalog = self.learning.catalog()
+            assessment = self.assessments.verify(session, body.assessment, identity, body, catalog)
             checked = assessment.checked_plan
             intent = {"decisions": assessment.facts["decisions"]}
             if self.extensions and checked and "contract" in checked:
                 exact = self.extensions.approved_match(session, checked["design"], checked["contract"])
                 if exact:
                     checked = {"id": exact, "design": checked["design"]}
-            result = self._start(session, identity, body.recipes, checked, body.device, intent=intent)
+            result = self._start(session, identity, body.recipes, checked, body.device, intent=intent, catalog=catalog)
             if "issue" in result:
                 raise Conflict
             if "clarify" in result:
@@ -237,7 +240,7 @@ class PipProjects:
     def build(self, session, body: Brief):
         key = (session, body.project)
         identity = self._identity(body)
-        fingerprint = digest([*identity, body.ticket])
+        fingerprint = digest([*identity, body.ticket, body.device.model_dump(), [x.model_dump() for x in body.recipes]])
         with self.learning.budget(session):
             with self.learning.lock:
                 self._prune(self.completed)
@@ -257,11 +260,12 @@ class PipProjects:
                         approval = TableApproval.model_validate(table)
                         self.factory.verify_cached(approval, self._catalog(session, approval.design), *identity[:2])
                     return cached
-                assessment = self.assessments.verify(session, offer[3], identity)
+                catalog = self.learning.catalog()
+                assessment = self.assessments.verify(session, offer[3], identity, body, catalog)
                 if hasattr(job, "execution"):
                     result = self.automation.build(session, body.project, job, body.device)
                 else:
-                    result = job.finish(self.learning.catalog())
+                    result = job.finish(catalog)
                     result["intent"] = {"decisions": assessment.facts["decisions"]}
                     result["realized"] = graph_effects(result["factory"]["graph"])
             result["review"] = offer[4]

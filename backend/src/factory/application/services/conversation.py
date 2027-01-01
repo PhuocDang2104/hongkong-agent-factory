@@ -81,8 +81,9 @@ def context(request: Chat, catalog, draft, job, visible, links: Links):
     return {
         "discovery": view.discovery,
         **({"capabilities": capabilities(catalog, request.input_reports, request.device)} if view.discovery else {}),
-        **({"references": [{"name": clean(f.name), "text": clean(f.text)[:60_000], "clipped": f.clipped}
-                            for f in request.references]} if request.references else {}),
+        **({"references": [{"name": clean(f.name), "text": text[:60_000],
+                            "clipped": f.clipped or len(text) > 60_000}
+                            for f in request.references for text in [clean(f.text)]]} if request.references else {}),
         "language": request.locale, "today_in_Vietnam": datetime.now(timezone(timedelta(hours=7))).date().isoformat(),
         "workspace": {"page": view.page, "section": clean(view.section), "canvas_agent": clean(view.agent),
                       "demo_role": clean(view.role), "matching_role_sample": clean(view.sample),
@@ -194,7 +195,8 @@ class Tools:
             # A combined report is internal to this tool call. It never comes from the browser.
             assessment = None
             if "decisions" in args or "feasibility" in args:
-                assessment = {"decisions": args.pop("decisions"), "feasibility": args.pop("feasibility")}
+                assessment = {"decisions": args.pop("decisions"), "feasibility": args.pop("feasibility"),
+                              "claims": args.pop("claims", [])}
             if args.get("stage") == "ready" and args.get("brief") == "$request":
                 args["brief"] = self.data["latest_user_message"]
             turn = QueryTurn.model_validate(args)
@@ -273,12 +275,11 @@ class Conversation:
                 data["workspace"]["automations"] = [{"slot": i, "title": item["title"],
                                                     "lookup_key": "" if "source" in item["tabs"] else item["match"]}
                                                      for i, item in enumerate(saved_items or [], 1)]
-                selected_plan = self.assessments.previous(session, request.thread, data, catalog,
-                                                          request.browser, request.device)
+                selected_plan, decision_check = self.assessments.previous(session, request, data, catalog)
                 if suggestion and "selected_scope" not in data:
                     data["selected_scope"] = data["latest_user_message"]
                     selected_plan = suggestion
-                if data.get("selected_scope") == "":
+                if data.get("selected_scope") == "" or decision_check and decision_check.cancel:
                     self.assessments.pause(session, request.thread)
                     return {"reply": ("Mình dừng ở đây. Khi muốn tiếp tục, bạn có thể mở lại cuộc trò chuyện này."
                                       if request.locale == "vi" else "I’ll pause here. You can return to this chat later."),
@@ -297,6 +298,8 @@ class Conversation:
                 proposed = tools.discovery
                 if selected_plan:
                     proposed = {"stage": "ready", "brief": data["selected_scope"], "choices": []}
+                if not proposed and decision_check and decision_check.answer:
+                    proposed = {"stage": "ready", "brief": data["latest_user_message"], "choices": []}
                 if not proposed:
                     audit = self.assessments.audit(learning, {
                         "phase": "chat", "user": data["latest_user_message"], "answer": result["reply"],
@@ -320,7 +323,7 @@ class Conversation:
                 if proposed:
                     self.assessments.check(session, request, data, proposed, result, learning, catalog,
                                            links=links, allow_retry=monotonic() - started < 165,
-                                           selected_plan=selected_plan, inline=tools.assessment,
+                                           selected_plan=selected_plan, inline=tools.assessment, decision_check=decision_check,
                                            check_alternative=check_alternative if monotonic() - started < 145 else None)
             with learning.lock:
                 space = learning.current(session)

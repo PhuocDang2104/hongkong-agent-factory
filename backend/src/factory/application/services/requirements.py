@@ -18,6 +18,7 @@ from factory.domain.workflow import digest
 from factory.sovereign.recorder import Conflict
 from .automation import INTERACTIVE
 from .feasibility import check_feasibility, policy
+from .intake_decisions import DecisionCheck, Intake, bind_assessment, environment
 from .skill_registry import dag_skills
 from .teaching import shareable, training_message
 from .workflow_assistant import mask, mask_brief
@@ -32,11 +33,15 @@ class Review:
     references: str
     offers: dict[str, tuple[str, dict | None]]
     checked_plan: dict | None
+    intake: Intake | None
+    environment: str
+    approvals: tuple
 
 
 def reference_key(data):
     return digest([data.get("references", []), data["language"], data["capabilities"]["feasibility"],
-                   data["capabilities"].get("approved", []), data.get("library_revision")])
+                   data["capabilities"].get("approved", []), data.get("library_revision"),
+                   data["workspace"].get("demo_role")])
 
 
 def verified_scope(plan):
@@ -58,7 +63,10 @@ def verified_scope(plan):
 
 
 class Assessments:
-    def __init__(self, model: RequirementAssessor, extensions=None):
+    def __init__(self, model: RequirementAssessor, extensions=None, *, decision_checks_v2="1"):
+        if decision_checks_v2 not in {"0", "shadow", "1"}:
+            raise ValueError("INVALID_DECISION_MODE")
+        self.decision_checks_v2 = decision_checks_v2
         self.model = model
         self.extensions = extensions
         self.lock = Lock()
@@ -76,32 +84,49 @@ class Assessments:
                     "pass" if audit.intent == "dialogue" else "revise")
             return audit
 
-    def previous(self, session, thread, data, catalog, browser, device=None):
-        if device:
-            data["library_revision"] = digest(device.model_dump())
+    def previous(self, session, body, data, catalog):
+        thread, browser, device = body.thread, body.browser, body.device
+        approved = self.extensions.available(session, catalog) if self.extensions else []
+        approvals = tuple(sorted((item["id"], item["hash"]) for item in approved))
+        profile = environment(body, catalog)
+        data["library_revision"] = digest([profile, approvals, [ref.model_dump() for ref in body.references]])
         data["capabilities"]["feasibility"] = policy(data["capabilities"], self.extensions, browser,
                                                      device.protocol if device else 0,
                                                      len(device.recordings) if device else 0)
         if self.extensions:
             data["capabilities"]["approved"] = [
-                {k: item[k] for k in ("name", "purpose", "source")} for item in self.extensions.available(session, catalog)
+                {k: item[k] for k in ("name", "purpose", "source")} for item in approved
             ]
-        if not thread:
-            return
+        selected_plan = prior = None
+        references = reference_key(data)
         with self.lock:
             self._prune()
-            for record in reversed(self.records.values()):
-                if record.thread == (session, thread) and record.references == reference_key(data):
-                    data["prior_assessment"] = record.facts
+            for token, record in reversed(self.records.items()):
+                if record.thread != (session, thread):
+                    continue
+                if record.references != references:
+                    # Revoke even on Q&A or a provider failure. A read-only alternative
+                    # has no grant. It can still be re-assessed in its exact original context.
+                    if record.identity or record.intake and (record.intake.decisions.conflicts or record.intake.answers):
+                        del self.records[token]
+                elif thread:
+                    prior = record.intake
+                    data["prior_assessment"] = {k: v for k, v in record.facts.items() if k != "conflict"}
                     selected = record.offers.get(data["latest_user_message"])
                     last = data["conversation"][-1] if data["conversation"] else {}
                     if selected is not None and data["latest_user_message"] in last.get("discovery", {}).get("choices", []):
                         data["selected_scope"] = selected[0]
-                        return selected[1]
-                    break
+                        selected_plan = selected[1]
+                break
+        if body.resolution and self.decision_checks_v2 != "1":
+            raise Conflict
+        check = None
+        if self.decision_checks_v2 != "0":
+            check = DecisionCheck(session, body, data, catalog, prior, references, profile, approvals)
+        return selected_plan, check
 
     def check(self, session, body, data, proposed, result, learning, catalog, *, links, allow_retry=True,
-              check_alternative=None, selected_plan=None, inline: Evaluation | None = None):
+              check_alternative=None, selected_plan=None, inline: Evaluation | None = None, decision_check=None):
         if selected_plan:
             proposed = dict(stage="ready", brief=data["selected_scope"], choices=[])
         vi = body.locale == "vi"
@@ -120,12 +145,22 @@ class Assessments:
             report = inline or learning.provider(lambda: Evaluation.model_validate(self.model.assess(data, proposed)))
             discovery, question, facts = evaluate(report, evidence, proposed, vi)
             check.update(creating=report.creating, blocker_count=len(facts["blockers"]))
+        intake = None
+        if report.creating and decision_check:
+            outcome = decision_check.resolve(report.claims)
+            decisions = outcome.decisions
+            reason = "conflict" if decisions.conflicts else "needs_input" if decisions.missing else "verified"
+            with observe("pip.decision", reason_code=reason,
+                         blocker_count=len(decisions.conflicts) + len(decisions.missing)):
+                if self.decision_checks_v2 == "1":
+                    intake = outcome
         # A paraphrased quotation can look like a gap. Repair only citations, once,
         # without letting a second call override a genuine open question or change the brief.
         missing_quotes = [key for key in facts["blockers"]
                           if facts["decisions"][key]["status"] == "assumed"
                           and getattr(report.decisions, key).status in ("user", "file", "app")]
         if (allow_retry and report.creating and report.brief and not report.question
+                and not (intake and (intake.decisions.conflicts or intake.decisions.missing))
                 and missing_quotes and len(missing_quotes) == len(facts["blockers"])):
             retry = {name: getattr(report.decisions, name).model_dump() for name in missing_quotes}
             with observe("pip.recheck_evidence", "evaluator"):
@@ -143,6 +178,14 @@ class Assessments:
         identity = ""
         checked = None
         if report.creating:
+            if intake and (blocked := decision_check.project(intake, facts, discovery)):
+                question, choices = blocked
+                for field in facts["decisions"].values():
+                    field["detail"] = links.plain(training_message(field["detail"], catalog))
+                result.update(reply=question, memory=None, assessment=facts,
+                              discovery={"stage": "clarify", "brief": "", "choices": choices})
+                self._remember(session, body, data, facts, intake=intake, check=decision_check)
+                return
             discovery, question, offers = check_feasibility(
                 report, discovery, question, facts, data, catalog, vi, check_alternative)
             for field in facts["decisions"].values():
@@ -167,7 +210,7 @@ class Assessments:
                                                     decisions=facts["decisions"])
                     except (Busy, Unavailable):
                         # A retry can use these facts, but no old approval, plan or offer.
-                        self._remember(session, body, data, facts)
+                        self._remember(session, body, data, facts, intake=intake, check=decision_check)
                         raise
                 if checked and checked.get("issue") == "business_check":
                     question = ("Factory chạy thử nhưng kết quả chưa khớp yêu cầu, nên mình chưa tạo agent. "
@@ -205,7 +248,7 @@ class Assessments:
                         facts["blockers"] = ["input"]
                         checked = None
                     else:
-                        identity = digest([brief, body.locale, body.input_reports])
+                        identity = [brief, body.locale, body.input_reports]
                         if audit.intent != "dialogue" or proposed["stage"] != "ready":
                             result["reply"] = ("Bạn xem lại phạm vi bên dưới trước khi tạo agent nhé."
                                                if vi else "Review the scope below before creating the agent.")
@@ -233,17 +276,21 @@ class Assessments:
         if not report.creating:
             self.pause(session, body.thread)
             return
-        token = self._remember(session, body, data, facts, identity, offers, checked)
+        token = self._remember(session, body, data, facts, identity, offers, checked,
+                               intake=intake, check=decision_check)
         result["assessment"] = {**facts, **({"id": token} if identity else {})}
 
-    def _remember(self, session, body, data, facts, identity="", offers=None, checked=None):
+    def _remember(self, session, body, data, facts, identity="", offers=None, checked=None, *, intake=None, check=None):
         token = str(uuid4())
+        profile, approvals = (check.profile, check.approvals) if intake else ("", ())
+        if identity:
+            identity = bind_assessment(identity, profile, intake.proof if intake else "", facts)
         with self.lock:
             for key, prior in list(self.records.items()):
                 if prior.thread == (session, body.thread):
                     del self.records[key]
             self.records[token] = Review(monotonic() + 1800, (session, body.thread), identity,
-                                         facts, reference_key(data), offers or {}, checked)
+                                         facts, reference_key(data), offers or {}, checked, intake, profile, approvals)
             self._prune()
         return token
 
@@ -253,10 +300,18 @@ class Assessments:
                 if record.thread == (session, thread):
                     del self.records[key]
 
-    def verify(self, session, token, identity):
+    def verify(self, session, token, identity, body, catalog):
         with self.lock:
             self._prune()
             record = self.records.get(token)
-            if not record or record.thread[0] != session or record.identity != digest(list(identity)):
+            if not record or record.thread[0] != session or not record.identity:
                 raise Conflict
-            return record
+        profile = environment(body, catalog) if record.intake else ""
+        proof = record.intake.proof if record.intake else ""
+        if profile != record.environment or bind_assessment(identity, profile, proof, record.facts) != record.identity:
+            raise Conflict
+        if self.extensions and record.approvals:
+            live = {(item["id"], item["hash"]) for item in self.extensions.available(session, catalog)}
+            if not live.issuperset(record.approvals):
+                raise Conflict
+        return record

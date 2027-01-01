@@ -9,7 +9,7 @@ from factory.domain.projects import PIP_OUTPUT_TOKENS
 from factory.sovereign.model_config import ROUTES
 
 from .conversation import encode, function, respond
-from .intake import DECISIONS, FEASIBILITY, STRING, options
+from .intake import DECISIONS, FEASIBILITY, SOURCES, STRING, options, with_claims
 
 CHECK = """You review a proposed ATOMS agent request independently of the assistant. Check the actual
 user's intent, not confidence or length. Read latest_user_message, earlier turns, app context,
@@ -213,9 +213,11 @@ class StudioAssessor:
         return tool_call(AUDIT["name"], calls[0], structured=True)
 
     def assess(self, context, candidate):
+        rules = CHECK + ("\n" + SOURCES if "decision_sources" in context or "confirmed_parameters" in context else "")
+        report = with_claims(REPORT, context)
         data, _ = respond(monotonic() + 65, model=ROUTES["product_business"], store=False,
-                          instructions=CHECK, input=encode(context | {"candidate": candidate}),
-                          tools=[ValidatedContract(REPORT, Evaluation)], tool_choice="required", parallel_tool_calls=False,
+                          instructions=rules, input=encode(context | {"candidate": candidate}),
+                          tools=[ValidatedContract(report, Evaluation)], tool_choice="required", parallel_tool_calls=False,
                           reasoning={"effort": "low"}, max_output_tokens=PIP_OUTPUT_TOKENS)
         calls = [item for item in data["output"] if item["type"] == "function_call"]
         if data["status"] != "completed" or len(calls) != 1 or calls[0]["name"] != REPORT["name"]:

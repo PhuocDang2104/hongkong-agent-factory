@@ -3,12 +3,14 @@ import { type Revision, type Session, count, packageTool } from '../factory'
 import { block, checkGraph, evaluate, type Graph, type Choice } from '../pipeline'
 import { inputKinds, needsInput } from '../inputReport'
 import { request } from '../recorder/flow'
+import { browserInventory } from '../recorder/learn/browserBridge'
 import { account, equal, type AccountStore } from '../shared'
 import { maskLocal } from '../supplier/privacy'
 import {exchanges,recentHistory,replyChars} from './history'
 import { projectChat, projectMemory, summarizeMemory } from '../conversation'
 import { validRecipe, type Recipe } from '../recipes'
 import type { PipRequest } from './queryProject'
+import { planningRecipes } from './recipeLibrary'
 
 type BuiltProject = {
   intent?:Revision['intent']
@@ -54,8 +56,10 @@ export function probeGraph(graph:Graph){
 
 export async function buildPipProject(project:PipRequest, vi:boolean, signal:AbortSignal) {
   const started=Date.now()/1000
+  const {device}=await browserInventory()
   const result=await request<BuiltProject|{clarify:string}>('learn/project',{
     project:project.id, brief:project.brief, ticket:project.ticket, language:vi?'vi':'en', input_reports:!!account,
+    device,...planningRecipes(),
   },signal)
   if('clarify' in result)return result
   const {factory,spec,skills,checkpoints}=result

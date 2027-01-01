@@ -74,7 +74,14 @@ class Reference(Strict):
     clipped: bool = False
 
 
+class AnswerRef(Strict):
+    conflictId: str = Field(pattern=r"^[a-f0-9]{64}$")
+    evidenceDigest: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
 class Chat(Strict):
+    resolution: AnswerRef | None = None
+    decision_version: Literal[2] | None = None
     browser: Literal["unknown", "connected", "recorded", "busy"] = "unknown"
     device: Device = Field(default_factory=Device)
     thread: str | None = Field(default=None, pattern=r"^[a-f0-9-]{36}$")
@@ -82,6 +89,8 @@ class Chat(Strict):
 
     @model_validator(mode="after")
     def scope(self):
+        if self.resolution and (not self.view.discovery or not self.thread):
+            raise ValueError("INVALID_RESOLUTION")
         if self.references and (not self.view.discovery or sum(len(f.text) for f in self.references) > 120_000):
             raise ValueError("INVALID_CONTEXT")
         return self

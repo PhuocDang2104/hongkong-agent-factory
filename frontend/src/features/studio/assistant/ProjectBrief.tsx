@@ -37,6 +37,7 @@ export function ProjectBrief({discovery,disabled,reply,send,reject,changedFiles,
     return ()=>observer.disconnect()
   },[ready])
   const handoff=assessment?.recorder
+  const conflict=assessment?.conflict
   const recordLink=handoff==='screen'?'/?view=recorder&lang=':'/?view=recorder&tool=browser&lang='
   const recordLabel=handoff==='direct'?t('Thao tác trực tiếp trên web','Use browser directly')
     :handoff==='review'?t('Kiểm tra agent trình duyệt đã lưu','Review saved browser agents')
@@ -98,9 +99,18 @@ export function ProjectBrief({discovery,disabled,reply,send,reject,changedFiles,
           <span>{handoff==='setup'?t('Đã kết nối, kiểm tra lại','Connected, check again'):
             t('Đã chia sẻ kỹ năng, kiểm tra lại','Skill shared, check again')}</span><ArrowRight aria-hidden="true"/>
         </button>}
-      {discovery.choices.map(choice=><button key={choice} disabled={disabled} type="button" onClick={()=>reply(choice)}>
-        <span>{choice}</span><ArrowRight aria-hidden="true"/>
-      </button>)}
+      {conflict&&changedFiles&&<p role="status">
+        {t('Tệp đã thay đổi. Gửi lại yêu cầu để đối chiếu với tệp mới.',
+           'Files changed. Resend your request to compare the new sources.')}
+      </p>}
+      {discovery.choices.map(choice=>{
+        const evidence=conflict?.options.find(option=>option.label===choice)
+        return <button key={choice} disabled={disabled||!!(conflict&&changedFiles)} type="button" onClick={()=>reply(choice)}>
+          <span>{choice}
+            {evidence&&<small>{evidence.source==='file'?t('Tệp','File'):t('Tin nhắn','Chat')} · “{evidence.quote}”</small>}
+          </span><ArrowRight aria-hidden="true"/>
+        </button>
+      })}
     </div>}
     <div className={ready?'pa-methods':'pa-answer-tools'}>
       {!ready&&assessment&&<Decisions review={assessment}/>}
@@ -111,7 +121,7 @@ export function ProjectBrief({discovery,disabled,reply,send,reject,changedFiles,
         }}>{!discovery.ticket?t('Kiểm tra lại yêu cầu','Recheck brief'):revised?t('Kiểm thử lại','Test changes'):discovery.execution?t('Lưu agent','Save agent'):review?.generated?t('Duyệt kỹ năng và tạo agent','Approve skill and create agent'):review?t('Duyệt và tạo agent','Approve and create agent'):t('Tạo agent','Create agent')}<ArrowRight aria-hidden="true"/></button>}
       {review?.generated&&!revised&&<button className="skill-reject" type="button" disabled={disabled} onClick={reject}>
         {t('Từ chối','Reject')}</button>}
-      {!disabled&&!assessment?.recorder&&recorderEnabled&&<a href={recorderWorkspaceEnabled?workspace(language,'teach'):'/?view=recorder&lang='+language}><MousePointer2 aria-hidden="true"/>
+      {!disabled&&!conflict&&!assessment?.recorder&&recorderEnabled&&<a href={recorderWorkspaceEnabled?workspace(language,'teach'):'/?view=recorder&lang='+language}><MousePointer2 aria-hidden="true"/>
         {t('Dạy bằng thao tác','Teach by doing')}</a>}
       {!ready&&audio}
     </div>

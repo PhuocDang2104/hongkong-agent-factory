@@ -316,6 +316,13 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       if((e as Error).message==='409'){
         if(reviewed?.discovery&&retirePreview({id:thread.id,turn:reviewed.id,
           brief:reviewed.discovery.brief,ticket:reviewed.discovery.ticket}))return
+        const last=turns.at(-1)
+        if(action==='chat'&&last?.assessment?.conflict){
+          change(turns.map(item=>item===last?{...item,assessment:undefined,discovery:null}:item))
+          error(t('Lựa chọn đã hết hạn. Gửi lại yêu cầu để kiểm tra nguồn hiện tại.',
+            'This choice expired. Resend your request to check the current sources.'))
+          return
+        }
         invalidate(true)
       }
       if(!current.signal.aborted)error((e as Error).message==='409'?
@@ -342,8 +349,12 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       const [agent,inventory]=view.discovery?await Promise.all([studioContext(),browserInventory()]):[view.agent,undefined]
       if(signal.aborted||key!==conversationKey())return
       const history=historyForModel(turns,view.discovery)
+      const last=turns.at(-1)
+      const question=last?.fileKey===files.key?last.assessment?.conflict:undefined
       const answer=await request<Response>('learn/chat',{
-        message,locale:language,...(view.discovery?{input_reports:!!role,thread:thread.id,references:files.payload,...inventory,...planningRecipes()}:{}),
+        message,locale:language,...(view.discovery?{input_reports:!!role,thread:thread.id,references:files.payload,
+          decision_version:2,...inventory,...planningRecipes(),
+          resolution:question?.schemaVersion===1?{conflictId:question.conflictId,evidenceDigest:question.evidenceDigest}:undefined}:{}),
         view:{...view,agent,role:role?staff[role][language]:'',
           sample:bank&&role?lookup(bank,message,language==='vi')?.slice(0,1400):undefined},
         preferences:demo?[]:lib.notes,history,
@@ -379,7 +390,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       return command('save',async signal=>{
         const {device}=await browserInventory()
         const saved=await request<{execution:{id:string}}>('learn/project',{
-          project:turn.id,ticket,language,input_reports:!!employeeSession(),brief:maskLocal(brief.trim()),device,
+          project:turn.id,ticket,language,input_reports:!!employeeSession(),brief:maskLocal(brief.trim()),device,...planningRecipes(),
         },signal)
         if(signal.aborted||key!==conversationKey())return
         change(turns.map(x=>x!==turn?x:{...x,discovery:null,assessment:undefined,resume:saved.execution.id,

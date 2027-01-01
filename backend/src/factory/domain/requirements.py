@@ -85,7 +85,14 @@ class FeasibilityRequest(Strict):
     alternative: str = Field(default="", max_length=1800)
 
 
+class ClaimHint(Strict):
+    source: str = Field(pattern=r"^(user|file)\.[0-9]{1,2}$")
+    field: Literal["minDays", "reminderDays", "limit", "language", "threshold", "ceiling", "interval"]
+    quote: str = Field(min_length=1, max_length=160)
+
+
 class Evaluation(Strict):
+    claims: list[ClaimHint] = Field(default_factory=list, max_length=64)
     feasibility: FeasibilityRequest = Field(default_factory=FeasibilityRequest)
     creating: bool
     decisions: Requirements
@@ -94,14 +101,14 @@ class Evaluation(Strict):
     brief: str = Field(max_length=BRIEF_LIMIT)
 
     @classmethod
-    def from_turn(cls, turn: QueryTurn, *, decisions: dict, feasibility: dict):
+    def from_turn(cls, turn: QueryTurn, *, decisions: dict, feasibility: dict, claims=()):
         """Keep evidence verification server-side. A label is a citation only for sourced decisions."""
         if not isinstance(decisions, dict) or any(not isinstance(d, dict) or set(d) != {"detail", "status"}
                                                   for d in decisions.values()):
             raise ValueError("INVALID_DECISIONS")
         facts = {k: {**d, "quote": d["detail"] if d["status"] in ("user", "app", "file") else ""}
                  for k, d in decisions.items()}
-        return cls(decisions=facts, feasibility=feasibility, creating=True, choices=turn.choices,
+        return cls(decisions=facts, feasibility=feasibility, claims=list(claims), creating=True, choices=turn.choices,
                    question=turn.reply if turn.stage == "clarify" else "", brief="$candidate" if turn.brief else "")
 
 

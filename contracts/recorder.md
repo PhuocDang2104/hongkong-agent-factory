@@ -222,6 +222,21 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   session and chat. Preview requires the exact assessed brief, language and input mode plus the
   server-issued assessment ID. A build requires the resulting preview ticket. Edited requests
   return to assessment. The receipt authorizes no external operation.
+* With `ATOMS_DECISION_CHECKS_V2=1`, discovery checks scoped source claims before any Factory
+  precheck, including verified alternatives. `shadow` records only a comparison outcome and
+  `0` retains the legacy assessment. The server derives claim IDs, authority and digests.
+  A blocking response still has stage `clarify`, an empty brief and no assessment ID.
+  A scoped question carries `assessment.conflict` with `schemaVersion: 1`, `conflictId`,
+  `evidenceDigest`, `field`, `anchor` and localized options with short, masked citations.
+  No document text, permissions or plans belong in the confirmation payload.
+* Send a follow-up `learn/chat` with the same thread, previous user messages and files.
+  When replying to a scoped question, echo `resolution: {conflictId, evidenceDigest}`
+  with the chosen label or replacement as the user message. “Cancel” or “Hủy” stops intake.
+  A mismatched or expired confirmation returns 409. An ambiguous answer leaves the question
+  open. Each confirmation applies to just one conflict. Running and approving still require
+  separate user actions. A changed document, device, capability or revision invalidates the
+  previous assessment and its ticket even if the next message only asks a question.
+  Preview and build repeat the current device and eligible text recipes.
 * Pip asks Factory to check feasibility before returning suggested replies. Parameter choices clarify
   a decision. An executable alternative must use a path compiled against the session's available
   skills. A custom proposal must pass the same planner, compiler and critic as preview. This read-only
