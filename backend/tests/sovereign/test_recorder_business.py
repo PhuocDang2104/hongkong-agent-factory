@@ -195,3 +195,30 @@ def test_architecture_falls_back_only_on_transient_errors(monkeypatch):
     result = workflow_assistant.WorkflowAdvisor().project(view, deadline=monotonic()+22)
     assert calls == [(ROUTER + "/chat/completions", PLANNER), (KIMI, REASONER)]
     assert result["model"] == REASONER and result["reply"] == "Please clarify."
+
+
+@pytest.mark.parametrize("kind", ["report_rows", "register_rows", "lines"])
+@pytest.mark.parametrize("recover", [True, False])
+def test_only_pre_extracted_rows_require_canonical_example_inputs(monkeypatch, kind, recover):
+    from factory.application.ports.planning_errors import Unavailable
+
+    calls = []
+
+    def answer(body, timeout):
+        calls.append(body)
+        rows = ["A"] if len(calls) == 2 and recover else [" A ", ""]
+        cases = [dict(inputs=rows, expected=["A"], reviews=[]), dict(inputs=["B"], expected=["B"], reviews=[])]
+        return {"output": [{"arguments": json.dumps({"cases": cases})}]}, {}
+
+    monkeypatch.setattr("factory.adapters.models.examples.send", answer)
+    context = {"brief": "Deliver rows", "boundary": {"kind": kind}}
+    if not recover and kind != "lines":
+        with pytest.raises(Unavailable, match="ACCEPTANCE_EXAMPLES_UNAVAILABLE"):
+            ExampleAuthor()(context, monotonic() + 20)
+    else:
+        suite = ExampleAuthor()(context, monotonic() + 20)
+        assert suite["cases"][0]["inputs"] == ([" A ", ""] if kind == "lines" else ["A"])
+    assert len(calls) == (1 if kind == "lines" else 2)
+    if len(calls) == 2:
+        assert "expected_nonempty_unpadded_rows" in calls[1]["instructions"]
+        assert calls[0]["input"] == calls[1]["input"]

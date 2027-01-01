@@ -10,7 +10,13 @@ from factory.domain.projects import TableDesign
 from factory.domain.sheets import execute, number
 from factory.domain.table_partition import split_source
 from factory.domain.workflow import digest
-from .teaching import Unavailable
+from factory.application.ports.planning_errors import Unavailable
+
+
+def frozen_examples(brief, interface, suite, *, version, decisions=None):
+    """The same binding is checked for published samples and model-authored cases."""
+    return {"fingerprint": digest([hide(brief), interface]), "kind": interface["kind"],
+            "intent": digest(decisions) if decisions else None, "suite": suite, "version": version}
 
 
 def boundary(plan, compiled, catalog):
@@ -78,8 +84,11 @@ class BusinessChecks:
         if not prior:
             with observe("factory.examples", "chain", payload=case_input) as record:
                 suite = self.author(case_input, state["deadline"])
-                prior = {"fingerprint": fingerprint, "kind": interface["kind"], "intent": intent, "suite": suite}
+                prior = frozen_examples(request["brief"], interface, suite, version="generated@1",
+                                        decisions=case_input["decisions"])
                 record.update(payload=suite)
+        elif intent and not prior["intent"]:
+            prior = prior | {"intent": intent}
         tests = (SheetSuite if table else LineSuite).model_validate(prior["suite"]).cases
         with observe("factory.business_test", "evaluator", payload=prior,
                      attempt=state["attempt"], prechecked=bool(pinned)) as record:

@@ -47,6 +47,7 @@ export function restoreSession() {
   } catch { /* Continue as a guest. */ }
 }
 export function forgetSession() {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('studio:sign-out'))
   try {
     sessionStorage.removeItem(sessionKey)
     sessionStorage.removeItem(googleKey)

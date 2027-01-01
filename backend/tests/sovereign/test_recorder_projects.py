@@ -53,7 +53,18 @@ def test_pip_uses_factory_once_and_returns_the_verified_graph(monkeypatch, asses
         return original(*args, **kwargs)
 
     def answer(payload, timeout):
-        assert payload["reasoning"]["effort"] == "medium" and payload["max_output_tokens"] == 12_000
+        from factory.adapters.models.model_api import PLANNER, REASONER, VERTEX, chat_request
+
+        review = payload["tools"][0]["name"] == "review_project"
+        assert payload["reasoning"]["effort"] == ("medium" if review else "low")
+        wire = chat_request(payload)
+        if review:
+            assert wire["model"] == REASONER and wire["reasoning_effort"] == "high"
+            assert wire["tool_choice"] == "required"
+        else:
+            assert wire["model"] == PLANNER and wire["reasoning"] == {"effort": "minimal"}
+            assert wire["provider"]["only"] == [VERTEX] and not wire["provider"]["allow_fallbacks"]
+        assert payload["max_output_tokens"] == 12_000
         assert "private-value" not in payload["input"]
         view = json.loads(payload["input"])
         assert view["intent"]["decisions"]["approval"]["status"] == "user"

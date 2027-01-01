@@ -8,6 +8,9 @@ from threading import Lock
 from time import monotonic
 from uuid import uuid4
 
+from factory.application.ports.planning_errors import (
+    Busy as Busy, CapacityBusy, HourlyLimit, SessionBusy, Unavailable as Unavailable,
+)
 from factory.application.ports.teaching import (
     Audio, Catalog, Demo, Findings, Revision, Speech, Suggestion, Teacher, Voice, Workshop,
 )
@@ -15,14 +18,6 @@ from factory.domain.sheets import Program, compile_sheet, ensure, execute
 from factory.domain.training_graph import planner_context
 from factory.sovereign.knowledge_store import SECRET, mask
 from factory.sovereign.recorder import Conflict
-
-
-class Busy(Exception):
-    pass
-
-
-class Unavailable(Exception):
-    pass
 
 
 @dataclass
@@ -119,8 +114,12 @@ class Learning:
             now = monotonic()
             while self.spent and self.spent[0] < now - 3600:
                 self.spent.popleft()
-            if session in self.inflight or len(self.inflight) >= 3 or len(self.spent) >= 120:
-                raise Busy
+            if len(self.spent) >= 120:
+                raise HourlyLimit(int(self.spent[0] + 3600 - now) + 1)
+            if session in self.inflight:
+                raise SessionBusy
+            if len(self.inflight) >= 3:
+                raise CapacityBusy
             self.spent.append(now)
             self.inflight.add(session)
         try:

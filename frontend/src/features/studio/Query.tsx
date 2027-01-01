@@ -408,8 +408,8 @@ export function Query({ work, skills, returnToChat }: { work: Workshop; skills: 
           {run.revision?.error && <small role="alert">{systemCopy(run.revision.error, vi)}</small>}
           {opening && <div className="pip-build">
             {opening.error?<><p role="alert">{opening.error}</p>
-              <a href={home(language)}>{t('Sửa yêu cầu','Edit brief')}</a>
-              <button type="button" onClick={opening.retry}>{t('Thử lại','Retry')}</button></>:
+              <a href={home(language)}>{opening.retry?t('Sửa yêu cầu','Edit brief'):t('Xem lại với Pip','Review with Pip')}</a>
+              {opening.retry&&<button type="button" onClick={opening.retry}>{t('Thử lại','Retry')}</button>}</>:
               <p role="status"><Pip motion="thinking"/>{t('Factory đang tạo agent…','Factory is building your agent…')}</p>}
           </div>}
           {work.answering && <div className="run-link" role="status">{pip?'Pip':'ATOMS'} · {t('Đang trả lời…','Thinking…')}</div>}

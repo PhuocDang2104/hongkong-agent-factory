@@ -8,6 +8,7 @@ from factory.adapters.models import model_api
 from factory.adapters.models.discovery import REVIEW, build_tool, project_result
 from factory.adapters.models.output_schema import InvalidModelOutput
 from factory.adapters.models.workflow_assistant import WorkflowAdvisor
+from factory.application.ports.planning_errors import InvalidModelOutput as InvalidPlan, PlanningTimeout
 
 PASS = {"verdict": "pass", "issues": [], "question": ""}
 REVISE = {"verdict": "revise", "issues": ["Restore the requested approval."], "question": ""}
@@ -71,12 +72,13 @@ def test_review_timeout_retries_only_inside_remaining_graph_budget(monkeypatch, 
     monkeypatch.setattr(httpx, "post", post)
     view = {"skills": {"business": {}, "execution": {"sheet": []}, "sources": []},
             "knowledge": {"available_skills": ["input", "output"]}}
-    result = WorkflowAdvisor().project(view, review=True, deadline=budget)
-    assert len(calls) == expected and calls[0] == 35
     if expected == 2:
+        result = WorkflowAdvisor().project(view, review=True, deadline=budget)
         assert 0 < calls[1] <= budget - 35.1 and result == PASS
     else:
-        assert result is None
+        with pytest.raises(PlanningTimeout, match="PLANNING_TIMEOUT"):
+            WorkflowAdvisor().project(view, review=True, deadline=budget)
+    assert len(calls) == expected and calls[0] == 35
 
 
 @pytest.mark.parametrize("review", [PASS, REVISE, CLARIFY])
@@ -120,6 +122,9 @@ def test_semantic_error_retries_the_critic_once_without_replaying_the_plan(monke
     monkeypatch.setattr(model_api.httpx, "post", post)
     view = {"skills": {"business": {}, "execution": {"sheet": []}, "sources": []},
             "knowledge": {"available_skills": ["operation", "output"]}}
-    result = WorkflowAdvisor().project(view, review=True)
+    if recover:
+        assert WorkflowAdvisor().project(view, review=True) == PASS
+    else:
+        with pytest.raises(InvalidPlan, match="INVALID_MODEL_OUTPUT"):
+            WorkflowAdvisor().project(view, review=True)
     assert len(sent) == 2
-    assert result == (PASS if recover else None)

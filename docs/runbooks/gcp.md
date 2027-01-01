@@ -19,6 +19,14 @@ Bản demo chạy trên `phuoc-web-vm` trong `/srv/vnpt-agent-factory`. Compose 
 
 Mã nguồn và `.git` ở ngay `/srv/vnpt-agent-factory`. Các thư mục trạng thái `deploy/`, `qa/` và `evidence/` nằm ngoài Git và ngữ cảnh dựng image. Không dùng `git clean -x` trên máy chủ.
 
+### Chuyển phiên bản Studio công khai
+
+Trên VM, dùng `d /run/atoms-hk-switch 2750 dev-phuoc caddy -` trong `/etc/tmpfiles.d/atoms-hk-switch.conf` và chạy `systemd-tmpfiles --create /etc/tmpfiles.d/atoms-hk-switch.conf`. Sao lưu Caddyfile, chỉ thay khối Studio bằng mẫu trong `infra/deploy/gcp/Caddyfile` với hai tên miền đã cấu hình, kiểm tra `caddy validate` trước khi reload. Nếu kiểm tra HTTPS thất bại, khôi phục khối cũ và reload. Không đưa endpoint thử nghiệm vào cấu hình công khai.
+
+Khi thư mục trên đã được cấp quyền, `deploy` và `web` mở tạm Nginx từ image hiện hành trong lúc giữ khóa triển khai. Nginx này tách mạng, chỉ phục vụ trang và tài nguyên công khai. Một tiến trình API riêng chỉ có quyền đọc và không chạy lịch. Caddy chỉ chuyển GET /api/v1/office đến socket này khi cổng chính ngắt kết nối. Các yêu cầu đọc khác có thể phải đợi tới 60 giây. Trước khi thay dịch vụ, kiểm tra khởi tạo Studio trong image API công khai, kiểm tra cả hai socket rồi dừng proxy cũ trước backend. Yêu cầu ghi có thể thất bại khi chuyển bản. Kiểm tra kết quả trong Studio trước khi chủ động gửi lại. Lệnh `rollback` vẫn dùng trực tiếp image dự phòng nếu bước chuẩn bị Nginx lỗi.
+
+Đo HTTPS mỗi giây ở `/login` và `/api/v1/office`, đối chiếu số lỗi và thời gian chờ với nhật ký Caddy. Kiểm tra hai container `atoms-hk-standby` và `atoms-hk-office-standby` đã dừng sau phát hành. Trước khi dựng, hệ thống cảnh báo khi còn dưới 10 GiB và dừng nếu còn dưới 3 GiB. Giữ image hiện hành, bản khôi phục và mọi volume. Dùng `bash scripts/vnpt-gcp clean list` để xem phạm vi dọn dẹp.
+
 <a id="workspace-test"></a>
 ## Workspace trên server test
 

@@ -186,7 +186,8 @@ class Batch(Strict):
 
 @app.exception_handler(Busy)
 async def busy(request, exc):
-    return JSONResponse({"detail": "BUDGET_LIMIT"}, status_code=429)
+    return JSONResponse({"detail": "BUDGET_LIMIT"}, status_code=429,
+                        headers={"Retry-After": str(exc.retry_after)})
 
 
 @app.exception_handler(Unavailable)

@@ -53,7 +53,7 @@ function examples(t: Localize) {
       summary: t('So sánh hóa đơn với đơn mua hàng và tách riêng các dòng thiếu dữ liệu.',
         'Compare invoice and order totals and flag incomplete rows separately.'),
       prompt: t('Tạo agent đối chiếu hóa đơn với đơn mua hàng khi tôi bấm Chạy. Dùng bảng đơn hàng mẫu trong ATOMS. Với dòng đủ hai tổng tiền, lấy tiền hóa đơn trừ giá trị đơn mua hàng (VND). Chỉ hiện các dòng lệch, gồm mã đơn, số hóa đơn, hai tổng tiền và chênh lệch. Báo riêng dòng thiếu một trong hai tổng tiền, không coi giá trị thiếu là 0. Không kết nối hệ thống thật.',
-        'Create an agent to reconcile invoices on manual runs using only the ATOMS sample orders. Subtract the PO total from the invoice total in VND. Show only nonzero differences with PO code, invoice number, both totals and the difference. Report rows missing either total separately. Never treat missing amounts as zero.'),
+        'Create a manual invoice reconciliation agent using only the ATOMS sample orders table. Separate rows missing either the invoice total (billed) or PO total (amount) for review. Zero is a valid amount. For complete rows calculate the VND difference (delta) as billed minus amount. Show only nonzero differences in Studio with these columns in order — PO code (code), invoice number (invoice), billed, amount and delta.'),
       sample: { program: { source: 'orders', steps: [
         {skill:'compute',args:['billed','-','$amount','delta']}, {skill:'filter',args:['delta','!=','0']},
         {skill:'select',args:['code','invoice','billed','amount','delta']},

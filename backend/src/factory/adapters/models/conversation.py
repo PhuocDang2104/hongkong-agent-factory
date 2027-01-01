@@ -288,16 +288,19 @@ class StudioConversation:
         if demo == "supplier":
             instructions += "\n\n" + SUPPLIER
         calls = 0
+        initial = not any(context.get(k) for k in ("conversation", "memory_summary", "references", "selected_scope"))
+        initial = initial and not context.get("workspace", {}).get("automations")
         deadline = monotonic() + (235 if context.get("discovery") else 285)
         for turn in range(PIP_TOOL_CALLS + 1):
             # Reserve the last call for a visible answer, even near the time limit.
             final = turn == PIP_TOOL_CALLS or monotonic() + 12 >= deadline
-            data, _ = respond(deadline, intake=bool(context.get("discovery")) and turn == 0,
-                           model=PIP_MODEL, store=False, instructions=instructions,
+            level = "low"
+            if context.get("discovery"):
+                level = effort(context["latest_user_message"], initial=initial and turn == 0)
+            data, _ = respond(deadline, model=PIP_MODEL, store=False, instructions=instructions,
+                           intake=bool(context.get("discovery")) and turn == 0, _context_keys=tuple(context),
                            input=messages, tools=available, tool_choice="none" if final else "auto",
-                           _context_keys=tuple(context),
-                           include=["reasoning.encrypted_content"], reasoning={"effort": effort(context["latest_user_message"])
-                                       if context.get("discovery") else "low"},
+                           include=["reasoning.encrypted_content"], reasoning={"effort": level},
                            parallel_tool_calls=False, max_output_tokens=PIP_OUTPUT_TOKENS)
             if data.get("status") != "completed":
                 raise ValueError("INCOMPLETE")

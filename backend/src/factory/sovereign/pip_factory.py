@@ -16,7 +16,11 @@ from factory.application.services.skill_registry import graph_effects
 from factory.domain.intent import manifests
 from factory.domain.projects import ProjectReview
 from factory.application.services.studio_dag import compile_plan, library_index
-from factory.application.services.teaching import Unavailable
+from factory.application.ports.planning_errors import InvalidModelOutput, PlanningTimeout, Unavailable
+
+# A repair must leave time for a separate critic. Never accept a late, unreviewed repair.
+REVIEW_RESERVE_SECONDS = 8
+MIN_REPAIR_SECONDS = 8
 
 
 class FactoryState(TypedDict, total=False):
@@ -88,7 +92,8 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
         budget = 150
         if ctx.get("check_only"):
             budget = 90 if request.get("intent", {}).get("decisions") else 45
-        return {"knowledge": knowledge, "capabilities": capabilities, "reasoning": effort(goal),
+        initial = bool(ctx.get("check_only") and not request.get("effect") and not library)
+        return {"knowledge": knowledge, "capabilities": capabilities, "reasoning": effort(goal, initial=initial),
                 "attempt": 0, "deadline": monotonic() + budget}
 
     def view(state):
@@ -110,11 +115,14 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
     def plan(state, runtime: Runtime[ChatContext]):
         if (checked := runtime.context.get("checked_plan")) and not state["attempt"]:
             return {"candidate": {k: v for k, v in checked.items() if k not in {"_attempts", "_examples"}}, "attempt": 1}
+        deadline = state["deadline"] - REVIEW_RESERVE_SECONDS
+        if state["attempt"] and deadline - monotonic() < MIN_REPAIR_SECONDS:
+            raise PlanningTimeout
         if state["request"].get("effect"):
             context = execution_context(state, runtime.context)
             if state["attempt"]:
                 context.update(previous=state["candidate"], feedback=state["issues"])
-            proposed = automation.learning.provider(automation.advisor.plan, context, state["deadline"])
+            proposed = automation.learning.provider(automation.advisor.plan, context, deadline)
             candidate = {"issue": proposed} if isinstance(proposed, str) else {"automation": proposed.model_dump()}
             return {"candidate": candidate, "attempt": state["attempt"] + 1}
         context = view(state)
@@ -122,7 +130,7 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
             context.update(previous=state["candidate"], critique=state["issues"], reasoning="high")
             if example := state.get("counterexample"):
                 context["counterexample"] = example
-        candidate = require_response(advisor.project(context, deadline=state["deadline"]))
+        candidate = require_response(advisor.project(context, deadline=deadline))
         return {"candidate": candidate, "attempt": state["attempt"] + 1, "reasoning": context["reasoning"]}
 
     def critique(state, runtime: Runtime[ChatContext]):
@@ -153,7 +161,13 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
             reason = str(exc)[:180] if type(exc) is ValueError else "Check the node types, links and cycles"
             return {"issues": [protect(reason)], "verdict": "revise"}
         pinned = runtime.context.get("checked_plan")
-        examples, failure = checks.verify(state, compiled, runtime.context["catalog"], pinned)
+        # Budget examples and sandbox time against the same absolute deadline as the plan.
+        budget = state["deadline"] - (0 if pinned else REVIEW_RESERVE_SECONDS)
+        if monotonic() >= budget:
+            raise PlanningTimeout
+        examples, failure = checks.verify(state | {"deadline": budget}, compiled, runtime.context["catalog"], pinned)
+        if monotonic() >= budget:
+            raise PlanningTimeout
         if failure:
             if pinned:
                 return {"verdict": "clarify", "result": {"issue": "changed"}}
@@ -172,7 +186,7 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
         try:
             review = ProjectReview.model_validate(response)
         except ValidationError:
-            raise Unavailable("PROVIDER_UNAVAILABLE") from None
+            raise InvalidModelOutput from None
         if review.verdict == "clarify":
             return {"result": {"clarify": protect(review.question)}, "verdict": "clarify"}
         if review.verdict == "revise":
@@ -261,9 +275,8 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
                     result = isolated(factory_graph.invoke)({"request": request}, context=probe)["result"]
                     check["outcome"] = "checked" if "checked_plan" in result else "blocked"
                     check["payload"] = result
-            except (Unavailable, TimeoutError):
-                # Speculative offers must still be suppressed. A failed provider isn't lost user input.
-                return {"issue": "unavailable"} if decisions is not None else None
+            except TimeoutError:
+                raise PlanningTimeout from None
             except ValueError:
                 return None
             if decisions is not None and result.get("issue") == "business_check":

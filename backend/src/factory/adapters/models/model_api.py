@@ -27,12 +27,16 @@ DEEPSEEK = "https://api.deepseek.com/chat/completions"
 QWEN = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
 
 
+class ModelConfigurationError(ValueError):
+    """A local configuration failure, independent of the provider's response."""
+
+
 def configured(name: str) -> str:
     if not os.getenv(name + "_FILE"):
         return ""
     value = secret(name)
     if value and (not value.isascii() or not value.isprintable() or " " in value):
-        raise ValueError("Invalid model configuration")
+        raise ModelConfigurationError("Invalid model configuration")
     return value
 
 
@@ -60,7 +64,7 @@ def key_for(model):
         raise ValueError("Unsupported model")
     key = configured(name)
     if not key:
-        raise ValueError("Missing model credential")
+        raise ModelConfigurationError("Missing model credential")
     return {"Authorization": "Bearer " + key}
 
 

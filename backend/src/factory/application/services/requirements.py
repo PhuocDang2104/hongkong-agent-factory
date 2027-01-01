@@ -7,6 +7,7 @@ from time import monotonic
 from uuid import uuid4
 
 from factory.application.ports.conversation import RequirementAssessor
+from factory.application.ports.planning_errors import Busy, PlanningTimeout, Unavailable
 from factory.application.telemetry import observe
 from factory.domain.links import hide
 from factory.domain.projects import BRIEF_LIMIT
@@ -158,17 +159,17 @@ class Assessments:
                 effect = report.feasibility.interaction
                 if selected_plan and mask(scope) == data.get("selected_scope"):
                     checked = selected_plan
-                elif check_alternative:
-                    checked = check_alternative(brief, catalog, effect if effect in INTERACTIVE else "",
-                                                decisions=facts["decisions"])
-                if (checked and checked.get("issue") == "unavailable") or (not checked and not check_alternative):
-                    # Preserve confirmed decisions but issue no assessment ID or build ticket.
-                    question = ("Factory chưa kiểm tra xong yêu cầu này. Bạn thử gửi lại cùng yêu cầu sau ít phút nhé."
-                                if vi else "Factory couldn't finish checking this request. "
-                                "Please try sending the same request again in a moment.")
-                    discovery = {"stage": "clarify", "brief": "", "choices": []}
-                    checked = None
-                elif checked and checked.get("issue") == "business_check":
+                else:
+                    try:
+                        if not check_alternative:
+                            raise PlanningTimeout
+                        checked = check_alternative(brief, catalog, effect if effect in INTERACTIVE else "",
+                                                    decisions=facts["decisions"])
+                    except (Busy, Unavailable):
+                        # A retry can use these facts, but no old approval, plan or offer.
+                        self._remember(session, body, data, facts)
+                        raise
+                if checked and checked.get("issue") == "business_check":
                     question = ("Factory chạy thử nhưng kết quả chưa khớp yêu cầu, nên mình chưa tạo agent. "
                                 "Bạn cho mình một ví dụ đầu vào và kết quả mong muốn để kiểm tra lại nhé?" if vi else
                                 "Factory's test results did not match the brief, so I haven't created an agent. "
@@ -229,17 +230,22 @@ class Assessments:
                                "Bạn muốn làm gì tiếp theo?" if vi else "What would you like to do next?")
         discovery["choices"] = [links.plain(choice) for choice in discovery["choices"]]
         result["discovery"] = discovery if report.creating else None
+        if not report.creating:
+            self.pause(session, body.thread)
+            return
+        token = self._remember(session, body, data, facts, identity, offers, checked)
+        result["assessment"] = {**facts, **({"id": token} if identity else {})}
+
+    def _remember(self, session, body, data, facts, identity="", offers=None, checked=None):
         token = str(uuid4())
         with self.lock:
             for key, prior in list(self.records.items()):
                 if prior.thread == (session, body.thread):
                     del self.records[key]
-            if report.creating:
-                self.records[token] = Review(monotonic() + 1800, (session, body.thread), identity,
-                                             facts, reference_key(data), offers,
-                                             checked)
-                result["assessment"] = {**facts, **({"id": token} if identity else {})}
+            self.records[token] = Review(monotonic() + 1800, (session, body.thread), identity,
+                                         facts, reference_key(data), offers or {}, checked)
             self._prune()
+        return token
 
     def pause(self, session, thread):
         with self.lock:

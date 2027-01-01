@@ -4,7 +4,7 @@ import re
 from .automation import INTERACTIVE
 from .factory_context import protect
 from .studio_dag import compile_plan
-from .teaching import training_message
+from .teaching import Busy, Unavailable, training_message
 
 
 PATHS = {"register": ("operation", "output"),
@@ -97,6 +97,13 @@ def browser_handoff(interaction, browser, t):
 
 def check_feasibility(report, discovery, question, facts, data, catalog, vi, check_alternative):
     """Resolve unsupported goals before authorization. Suggestions carry no build ticket."""
+    def optional_check(*args):
+        # A failed alternative must not erase the original explanation or a verified choice.
+        try:
+            return check_alternative(*args) if check_alternative else None
+        except (Busy, Unavailable):
+            return None
+
     request = report.feasibility
     modes = data["capabilities"]["feasibility"]["modes"]
     reason = request.constraint
@@ -172,7 +179,7 @@ def check_feasibility(report, discovery, question, facts, data, catalog, vi, che
             and check_alternative):
         alternative = training_message(request.alternative.strip(), catalog)
         if alternative and not PRIVATE.search(alternative) and protect(alternative) == alternative:
-            checked = check_alternative(alternative, catalog, interaction)
+            checked = optional_check(alternative, catalog, interaction)
             if checked and "binding" in checked:
                 label = t("Chạy từng lượt khi tôi yêu cầu, dùng quyền tôi cấp trong tiện ích.",
                           "Run on request with the access I grant in the extension.")
@@ -209,7 +216,7 @@ def check_feasibility(report, discovery, question, facts, data, catalog, vi, che
     # the approved candidates server-side only. Suppress proposals we couldn't verify.
     verified = {}
     for mode, label, brief in offers:
-        candidate = check_alternative(brief, catalog) if check_alternative else None
+        candidate = optional_check(brief, catalog)
         if not candidate:
             continue
         if mode:

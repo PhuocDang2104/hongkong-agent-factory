@@ -2,9 +2,11 @@ import base64
 import json
 from collections import deque
 from io import BytesIO
-from uuid import uuid4
+from time import monotonic
+from uuid import UUID, uuid4
 from zipfile import ZipFile
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -14,6 +16,7 @@ from factory.adapters.reference_reader import extract
 from factory.application.services import pip_projects
 from factory.domain.requirements import FIELDS
 from factory.domain.workflow import digest
+from factory.sovereign import pip_factory
 from factory.entrypoints.recorder import app, assessments, conversation, learning, projects
 
 BASE = "/api/pa/learn/"
@@ -85,6 +88,14 @@ def combined(interview, monkeypatch):
 
 def test_scoped_summary_after_single_intake_and_real_precheck(combined, monkeypatch):
     client, body, answer, seen = combined
+
+    intake = chat_model.respond
+
+    def first_turn(deadline, **request):
+        assert request["reasoning"]["effort"] == "low"
+        return intake(deadline, **request)
+
+    monkeypatch.setattr(chat_model, "respond", first_turn)
 
     def wording(view):
         assert view["phase"] == "verified" and view["answer"] == answer["reply"]
@@ -174,23 +185,116 @@ def test_selected_register_is_evidence_for_defaults_only(combined, monkeypatch, 
     assert ("as free text" in result["discovery"]["brief"]) is ready
 
 
-def test_precheck_timeout_keeps_confirmed_inputs_without_authorizing_a_build(combined, monkeypatch):
-    client, body, _, _ = combined
+@pytest.fixture
+def observed_errors(monkeypatch):
+    errors = {}
 
-    def timeout(*_):
-        raise TimeoutError("synthetic provider timeout")
+    class Sink:
+        def start(self, root, session, parent, name, kind, fields):
+            class Span:
+                trace_id = "a" * 32
 
-    monkeypatch.setattr(workflow_assistant, "_response", timeout)
-    result = client.post(BASE + "chat", json=body).json()
-    assert result["discovery"] == {"stage": "clarify", "choices": [], "brief": ""}
-    assert "id" not in result["assessment"] and not result["assessment"]["blockers"]
-    assert result["assessment"]["decisions"]["input"]["status"] == "user"
-    assert "same request" in result["reply"] and "Which source" not in result["reply"]
+                def end(self, **changes):
+                    if "error_type" in changes:
+                        errors[name] = changes["error_type"]
+
+            return Span()
+
+    monkeypatch.setattr(app.state, "tracing", Sink(), raising=False)
+    return errors
+
+
+@pytest.mark.parametrize("failure,code,reason", [
+    ("timeout", "PLANNING_TIMEOUT", "PlanningTimeout"),
+    ("empty", "INVALID_MODEL_OUTPUT", "InvalidModelOutput"),
+    ("critic", "INVALID_MODEL_OUTPUT", "InvalidModelOutput"),
+    ("network", "PROVIDER_UNAVAILABLE", "Unavailable"),
+])
+def test_required_precheck_failure_is_not_missing_user_data(combined, monkeypatch, observed_errors,
+                                                            failure, code, reason):
+    client, body, *_ = combined
+    respond = workflow_assistant._response
+
+    def broken(payload, timeout):
+        if failure == "timeout":
+            raise httpx.ReadTimeout("SENSITIVE_TEST_MARKER")
+        if failure == "network":
+            raise httpx.ConnectError("SENSITIVE_TEST_MARKER")
+        if failure == "empty":
+            return {"status": "completed", "output": []}
+        result = respond(payload, timeout)
+        if payload["tools"][0]["name"] == "review_project":
+            result["output"][0]["arguments"] = '{"verdict":"pass","question":"SENSITIVE_TEST_MARKER"}'
+        return result
+
+    monkeypatch.setattr(workflow_assistant, "_response", broken)
+    response = client.post(BASE + "chat", json=body)
+    assert response.status_code == 503 and response.json() == {"detail": code}
+    assert observed_errors["pip.chat"] == observed_errors["factory.precheck"] == reason
+    assert not learning.inflight
+    records = [r for r in assessments.records.values() if str(r.thread[1]) == str(body["thread"])]
+    assert len(records) == 1
+    record = records[0]
+    assert not record.identity and not record.offers and record.checked_plan is None
+    assert not record.facts["blockers"] and set(record.facts["decisions"]) == set(FIELDS)
+    assert all(d["status"] == "user" for d in record.facts["decisions"].values())
+
+
+@pytest.mark.parametrize("elapsed", [14, 41, 46, 73, 75, 83, 91])
+def test_precheck_repair_shares_deadline_with_independent_review(combined, monkeypatch, elapsed):
+    client, body, *_ = combined
+    now, calls = [0], []
+    respond = workflow_assistant._response
+    monkeypatch.setattr(pip_factory, "monotonic", lambda: now[0])
+    monkeypatch.setattr(workflow_assistant, "monotonic", lambda: now[0])
+    monkeypatch.setattr("factory.application.services.business_checks.monotonic", lambda: now[0])
+
+    def repair(payload, timeout):
+        result = respond(payload, timeout)
+        calls.append((payload["tools"][0]["name"], timeout))
+        if len(calls) == 1:
+            now[0] += elapsed
+            output = result["output"][0]
+            args = json.loads(output["arguments"])
+            args["steps"][-1]["parents"] = ["unknown"]
+            output["arguments"] = json.dumps(args)
+        elif len(calls) == 2:
+            assert payload["reasoning"]["effort"] == "high"
+            now[0] += timeout - 1
+        return result
+
+    monkeypatch.setattr(workflow_assistant, "_response", repair)
+    response = client.post(BASE + "chat", json=body)
+    # A fully assessed request gets 90s. Helium's first read is capped at 9s
+    # on each call. After the plan, subtract test/repair time before critique.
+    if elapsed <= 73:
+        assert response.status_code == 200 and response.json()["assessment"]["id"]
+        assert calls == [("build_project", 9), ("build_project", 9), ("review_project", min(35, 90-elapsed-8))]
+    else:
+        assert response.status_code == 503 and response.json() == {"detail": "PLANNING_TIMEOUT"}
+        assert calls == [("build_project", 9)]
+
+
+@pytest.mark.parametrize("reason", ["SessionBusy", "CapacityBusy", "HourlyLimit"])
+def test_recommendation_budget_trace_keeps_public_contract(interview, monkeypatch, observed_errors, reason):
+    browser, *_ = interview
+    session = UUID(browser.headers["X-Recorder-Session"])
+    if reason == "SessionBusy":
+        monkeypatch.setattr(learning, "inflight", {("recommendation", session)})
+    elif reason == "CapacityBusy":
+        monkeypatch.setattr(learning, "inflight", {uuid4() for _ in range(3)})
+    else:
+        learning.spent.extend([monotonic()] * 120)
+    response = browser.post(BASE + "recommendation", json=OFFER)
+    assert response.status_code == 429 and response.json() == {"detail": "BUDGET_LIMIT"}
+    assert int(response.headers["Retry-After"]) > 0
+    assert observed_errors == {"pip.recommendation": reason}
 
 
 def test_no_summary_when_factory_rejects_combined_candidate(combined, monkeypatch):
     client, body, answer, _ = combined
-    monkeypatch.setattr(workflow_assistant, "_response", lambda *_: {"status": "completed", "output": []})
+    question = {"type": "message", "content": [{"type": "output_text", "text": "Which input?"}]}
+    monkeypatch.setattr(workflow_assistant, "_response", lambda *_: {"status": "completed", "output": [question]})
     result = client.post(BASE + "chat", json=body).json()
     assert result["discovery"]["stage"] == "clarify"
     assert "id" not in result["assessment"] and answer["reply"] not in result["reply"]

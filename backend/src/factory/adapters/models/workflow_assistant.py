@@ -5,10 +5,11 @@ from time import monotonic
 import httpx
 
 from factory.domain.projects import PIP_OUTPUT_TOKENS, PIP_REPLY_CHARS
-from .model_api import PLANNER, send
+from .model_api import PLANNER, ModelConfigurationError, send
 from .model_retry import generate
 from . import vertex_proactive
 from .proactive import review as review_canvas
+from factory.application.ports.planning_errors import CapacityBusy, InvalidModelOutput as InvalidPlan, PlanningTimeout
 from factory.application.services.factory_context import effort
 from factory.application.services.workflow_assistant import mask
 from factory.domain.intent import effect_for, opportunities
@@ -275,7 +276,7 @@ def _response(payload, timeout=None):
         return vertex_proactive.request(payload, timeout)
     if timeout is None:
         timeout = 120 if payload.get("max_output_tokens") == PIP_OUTPUT_TOKENS else 22
-    return send(payload, httpx.Timeout(timeout, connect=3))[0]
+    return send(payload, httpx.Timeout(timeout, connect=min(3, timeout)))[0]
 
 
 class WorkflowAdvisor:
@@ -323,14 +324,17 @@ class WorkflowAdvisor:
 
     def _plan(self, plan, reasoning="medium", deadline=None, department="product_business", *,
               review=False) -> dict | None:
+        project = department == "architecture"
         if not self.slots.acquire(blocking=False):
+            if project:
+                raise CapacityBusy
             return None
-        planning = department == "architecture" and not review
+        planning = project and not review
         model = PLANNER if planning else ROUTES[department]
 
         def complete(view, instructions, tools, timeout):
             payload = dict(model=model, store=False, reasoning={"effort": reasoning},
-                           instructions=instructions, input=json.dumps(view, ensure_ascii=False),
+                           instructions=instructions, input=json.dumps(view, ensure_ascii=False, separators=(",", ":")),
                            max_output_tokens=PIP_OUTPUT_TOKENS, tools=tools, parallel_tool_calls=False,
                            tool_choice="required" if review else "auto")
             if deadline is None:
@@ -340,9 +344,15 @@ class WorkflowAdvisor:
             # generate owns both attempts. send() observes the active budget and cannot nest a retry.
             def request(body, remaining):
                 nonlocal model
+                if remaining < 1:
+                    raise TimeoutError
                 model = body["model"]
                 cap = 18 if model == PLANNER else timeout
-                return _response(body, min(cap, remaining))
+                response = _response(body, min(cap, remaining))
+                # Transport timeouts are per operation. Even a successful response can be late.
+                if monotonic() >= deadline:
+                    raise TimeoutError
+                return response
 
             return generate(request, payload, deadline - monotonic(), clock=monotonic,
                             fallback_model=ROUTES[department] if planning else None)
@@ -353,7 +363,15 @@ class WorkflowAdvisor:
                 # Keep provider metadata out of the closed review contract.
                 return result
             return result | {"model": model} if result else None
-        except (KeyError, OSError, TypeError, ValueError, AttributeError, httpx.HTTPError):
+        except (TimeoutError, httpx.TimeoutException):
+            if project:
+                raise PlanningTimeout from None
+            return None
+        except (OSError, ModelConfigurationError, httpx.HTTPError):
+            return None
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError):
+            if project:
+                raise InvalidPlan from None
             return None
         finally:
             self.slots.release()

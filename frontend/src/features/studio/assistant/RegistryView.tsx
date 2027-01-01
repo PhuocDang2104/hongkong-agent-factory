@@ -5,7 +5,7 @@ import {
   Rss, ScanText, Table2, TrendingUp, UserRoundCheck, Workflow,
 } from 'lucide-react'
 import { useLanguage } from '../language'
-import { request } from '../recorder/flow'
+import { RateLimit, request } from '../recorder/flow'
 import { messageFor, nameOf, type Sheet } from '../recorder/learn/contracts'
 import { Pip } from '../recorder/workspace/Pip'
 import { libraryName, type Tool } from '../skillCatalog'
@@ -14,7 +14,7 @@ import { columnName, displayCell } from './tableFormat'
 import {
   businessLibrary, searchLibrary, studioExample, type Activity, type Family, type Registry,
 } from './businessLibrary'
-import { checkPrompt } from './recommendation'
+import { verifyExample, type Verdict } from './recommendation'
 import './registry-view.css'
 
 export function useRegistry(enabled: boolean, query: string) {
@@ -107,18 +107,58 @@ function Sample({sample}: {sample: NonNullable<Activity['sample']>}) {
   </div>
 }
 
+type Verification = { status: Verdict | 'checking' | 'unavailable' } | { status: 'limited'; retryAt?: number }
+
+function verificationText(check: Verification, t: ReturnType<typeof useLanguage>['t']) {
+  switch (check.status) {
+    case 'checking': return t('Factory đang kiểm tra xem có thể tạo agent này không…',
+      'Factory is checking whether it can build this agent…')
+    case 'ready': return t('Factory đã xác minh yêu cầu mẫu. Bạn có thể xem lại trước khi gửi.',
+      'Factory verified the example. Review the draft with Pip before sending.')
+    case 'ask': return t('Factory cần thêm thông tin. Hãy bổ sung yêu cầu cùng Pip.',
+      'Factory needs more details. Edit the request with Pip before sending.')
+    case 'unverified': return t('Factory chưa xác minh được quy trình. Hãy sửa yêu cầu cùng Pip hoặc kiểm tra lại.',
+      'Factory could not confirm this plan. Edit the request with Pip or check again.')
+    case 'continuous': return t('Yêu cầu này cần theo dõi nền. Hãy sửa yêu cầu cùng Pip để chạy từng lượt.',
+      'This request needs background monitoring. Edit it with Pip for a single run.')
+    case 'refused': return t('Factory không hỗ trợ yêu cầu này. Hãy chọn công việc khác.',
+      'Factory cannot support this request. Choose another task.')
+    case 'unavailable': return t('Dịch vụ xác minh đang gián đoạn. Hãy kiểm tra lại sau.',
+      'Verification is temporarily unavailable. Please check again later.')
+    case 'limited': {
+      if (!check.retryAt) return t('Bây giờ bạn có thể kiểm tra lại.', 'You can check again now.')
+      const time = new Date(check.retryAt).toLocaleTimeString()
+      return t('Đã chạm giới hạn yêu cầu. Kiểm tra lại lúc ' + time + '.',
+        'Request limit reached. Check again at ' + time + '.')
+    }
+  }
+}
+
 function Guide({item, startPip, detail}: Actions & {item: Activity}) {
   const {t,vi,language} = useLanguage()
-  const [outcome, checked] = useState<{brief: string; verified: boolean}>()
+  const fixedInvoice = item.id === 'invoice-reconciliation' && !!item.sample
+  const [check, checked] = useState<Verification>({status:'checking'})
   const [attempt, again] = useState(0)
-  const approved = outcome?.brief === item.prompt ? outcome.verified : undefined
+  const approved = check.status === 'ready'
+  const editable = check.status === 'ask' || check.status === 'unverified' || check.status === 'continuous'
+  const pending = check.status === 'checking'
+  const cooling = check.status === 'limited' && !!check.retryAt
   useEffect(() => {
     const abort = new AbortController()
-    void checkPrompt(item.prompt, item.title + ' ' + item.summary, language, abort.signal)
-      .then(verified => { if (!abort.signal.aborted) checked({brief:item.prompt,verified}) })
-      .catch(() => { if (!abort.signal.aborted) checked({brief:item.prompt,verified:false}) })
-    return () => abort.abort()
-  }, [item.prompt, item.title, item.summary, language, attempt])
+    let timer: number | undefined
+    void verifyExample(item.prompt, item.title + ' ' + item.summary, language, abort.signal, {
+      context: fixedInvoice ? 'example' : 'live', fresh: attempt > 0,
+    })
+      .then(status => { if (!abort.signal.aborted) checked({status}) })
+      .catch(error => {
+        if (abort.signal.aborted) return
+        if (error instanceof RateLimit) {
+          checked({status:'limited',retryAt:error.retryAt})
+          timer = window.setTimeout(() => checked({status:'limited'}), Math.max(0, error.retryAt - Date.now()))
+        } else checked({status:'unavailable'})
+      })
+    return () => { abort.abort(); window.clearTimeout(timer) }
+  }, [item.prompt, item.title, item.summary, language, fixedInvoice, attempt])
   const [preview, toggle] = useState(false)
   const [copy, copied] = useState(false)
   const [busy, wait] = useState(false)
@@ -126,7 +166,7 @@ function Guide({item, startPip, detail}: Actions & {item: Activity}) {
   async function start() {
     wait(true)
     try { await startPip(item.prompt) }
-    catch { fail(t('Chưa mở được Pip. Hãy sao chép yêu cầu và mở Trợ lý.', 'Could not open Pip. Copy the prompt and open Assistant.')) }
+    catch { fail(t('Chưa mở được Pip. Hãy thử mở lại.', 'Could not open Pip. Please try again.')) }
     finally { wait(false) }
   }
   async function copyText() {
@@ -134,16 +174,17 @@ function Guide({item, startPip, detail}: Actions & {item: Activity}) {
     catch { fail(t('Chọn nội dung bên dưới để sao chép thủ công.', 'Select the prompt below to copy it manually.')) }
   }
   return <div className="pip-task-details">
-    {approved ? <div className="pip-prompt">
+    <div role="status" className="pip-verification" data-verification={check.status}>
+      {verificationText(check, t)}
+    </div>
+    {approved && <div className="pip-prompt">
       <div>{t('Yêu cầu mẫu','Example prompt')}
         <button onClick={copyText}>{copy ? <Check/> : <Copy/>}
           {copy ? t('Đã sao chép','Copied') : t('Sao chép','Copy')}
         </button>
       </div>
       <p>{item.prompt}</p>
-    </div> : <div role="status">{approved === undefined
-      ? t('Factory đang kiểm tra yêu cầu mẫu…','Factory is checking the example…')
-      : t('Chưa xác minh được mẫu này với những kỹ năng đang có.', 'Could not verify this example with the available skills.')}</div>}
+    </div>}
     <div className="pip-task-bindings">
       {item.source && <span>{t('Bảng mẫu','Sample table')} · {nameOf(t,item.source)}</span>}
       {item.fields && <span>{item.fields}</span>}
@@ -158,12 +199,17 @@ function Guide({item, startPip, detail}: Actions & {item: Activity}) {
         {preview ? <ChevronDown/> : <Play/>}
         {preview ? t('Ẩn mẫu','Hide sample') : t('Thử với dữ liệu mẫu','Try sample data')}
       </button>}
-      {approved && <button className="primary" disabled={busy} onClick={() => void start()}>
-        {t('Tạo agent với Pip','Create agent with Pip')} <ArrowRight/>
+      {(approved || editable) && <button className="primary" disabled={busy} onClick={() => void start()}>
+        {approved ? t('Tạo agent với Pip','Create agent with Pip') : t('Sửa yêu cầu cùng Pip','Edit request with Pip')} <ArrowRight/>
       </button>}
-      {approved === false && <button onClick={() => {checked(undefined);again(n => n + 1)}}>
-        {t('Kiểm tra lại', 'Check again')}
-      </button>}
+      {!approved && check.status !== 'refused' && (!pending || attempt > 0) &&
+        <button disabled={busy || pending || cooling} onClick={() => {
+          fail('')
+          checked({status:'checking'})
+          again(n => n + 1)
+        }}>
+          {t('Kiểm tra lại', 'Check again')}
+        </button>}
     </div>
     {preview && item.sample && <Sample sample={item.sample}/>}
   </div>
@@ -180,7 +226,7 @@ function ActivityRow({item, expanded, change, ...actions}: Actions & {
       <span><strong>{item.title}</strong><span className="tool-detail">{item.summary}</span></span>
       <ChevronDown/>
     </button>
-    <div id={id} hidden={!expanded}>{expanded && <Guide item={item} {...actions}/>}</div>
+    <div id={id} hidden={!expanded}>{expanded && <Guide key={item.prompt} item={item} {...actions}/>}</div>
   </div>
 }
 

@@ -1,5 +1,25 @@
 # Nghiệm thu ATOMS
 
+## Hong Kong · Tách phụ thuộc và bảo vệ lượt đọc khi thay bản · 01/01/2027
+
+Khi phát hành `df415c3`, khởi tạo Studio trong API công khai kéo theo thư viện lưu trữ chỉ có ở Recorder. Hệ thống đã tự quay về bản trước. Trong cửa sổ đo mỗi giây, 313 lượt mở trang đăng nhập đều trả 200, có lượt chờ gần 38 giây. API văn phòng trả 286 mã 200, 17 mã 502 và 10 mã 504. Trong lúc backend cũ dừng, Nginx cũ còn tiếp nhận yêu cầu.
+
+Đã tách ngoại lệ dùng chung và thêm kiểm tra khởi tạo các thành phần Studio từ chính image runtime không có mạng. Tái hiện lỗi ở image cũ và xác nhận khởi tạo thành công trên bản sửa. Hai lần diễn tập độc lập qua Caddy sau đó đều phục vụ đủ 8 lượt mở trang và 8 lượt đọc API qua hai socket. Tiến trình API tạm thời chỉ có quyền đọc, không nhận thông tin xác thực từ trình duyệt. Hai ca Chromium bổ sung với phản hồi 409 giả lập đều đạt khi sửa nội dung và bấm đúp.
+
+## Hong Kong · Khôi phục khi Pip gặp lỗi và chuyển phiên bản · 01/01/2027
+
+Ứng viên từ `eb87087` đã qua Ruff, 298 bài Recorder, 10 bài về giao tiếp và lựa chọn model, ESLint, TypeScript, 469 bài Vitest và bản dựng web trên máy chủ dự án. Hai ca Chromium dùng phản hồi giả lập xác nhận người dùng giữ được yêu cầu sau lỗi 503 và cần kiểm tra lại, xác nhận lại sau lỗi 409. Ca 409 thử cả màn hình 390 px và xác nhận đúng một lần tạo thành công sau khi tải lại. Kiểm thử đơn vị kiểm tra gộp đề xuất trùng và thời gian chờ sau 429.
+
+Trong hai lần ngắt máy chủ thử độc lập, Caddy phục vụ 8/8 lượt mở trang đăng nhập từ image đang chạy qua socket riêng. Cả 8 lượt đọc API chờ được máy chủ chính trở lại. Mỗi lần có một yêu cầu ghi thử lúc mất kết nối, cả hai đều báo lỗi và không bị phát lại. Đã thử lại hai yêu cầu ghi mới sau khi kết nối phục hồi. Đây là diễn tập với máy chủ giả. Cần đo riêng thời gian chờ của Pip và luồng nghiệp vụ sau phát hành.
+
+## Hong Kong · Kiểm tra lại HK-01 đến HK-06 · 01/01/2027
+
+Từ bản `26e5da6`, tách kết quả đối soát khỏi xác minh, gửi lại yêu cầu mới khi bấm Check again và giữ kết quả khi dịch vụ gián đoạn. Hai mẫu một lượt dùng kế hoạch đã duyệt trong mã cho đúng nội dung và ngữ cảnh, vẫn biên dịch và thử trong sandbox ở lần kiểm tra. Chỉ bước gửi đã được người dùng chọn mới sang khâu đánh giá yêu cầu. Mẫu theo dõi nền giữ nguyên cảnh báo.
+
+Nháp giữ theo tài khoản và cuộc trò chuyện trong bộ nhớ của màn hình Studio. Không ghi nội dung nháp vào bộ nhớ trình duyệt và không tự gửi. Đổi sang yêu cầu mới cần xác nhận khi có thể mất nội dung. Đăng xuất hoặc tải lại trang sẽ xóa nháp. Nút đăng nhập đổi theo hai ô thông tin. Archive công khai mở Activity, còn chế độ 3D có liên kết riêng.
+
+Đã kiểm tra bản ứng viên trên máy chủ dự án. Ruff và 180 bài Python trong bốn tệp kiểm tra Recorder, ESLint, 464 bài Vitest, TypeScript và bản dựng web atomix đều đạt. 11/11 ca Chromium đạt với tài nguyên web của bản ứng viên trong trình duyệt và phiên QA riêng, gồm màn hình 320, 390, 1366 và 1440 px. Bộ thử mô phỏng phản hồi xác minh, chat và giới hạn 429 ở từng ca để kiểm tra được cả lỗi, việc phục hồi và số yêu cầu gửi đi. Bài Python kiểm tra riêng quy trình biên dịch và chạy thử hai mẫu. Chưa dùng dữ liệu tài chính thật.
+
 ## Factory · Độ trễ lập kế hoạch và kiểm tra đầu ra thực thi · 01/01/2027 UTC
 
 Bản `2396d8a0fd9b986c` của nhánh `codex/proactive-review` trên cổng 8104. Dựng và chạy trên phuoc-web-vm. Giữ nền web test hiện có, không đồng bộ thay đổi mới của production vào bản thử nghiệm. So sánh định danh container và trạng thái triển khai trước và sau khi đổi phiên bản. Cả sáu dịch vụ thử nghiệm khỏe, Assistant trả HTTP 200, production và DB thử nghiệm không đổi. Bản quay lui gần nhất là `79b799ea910518f8`.
@@ -3127,6 +3147,10 @@ The project cloud host was unreachable. With permission, verification used a loc
 
 Across 36 page and viewport combinations at 320, 390 and 1440 px, the page language remained English and there was no horizontal overflow. Recorders and the supplier workspace showed their English fallback states where service data was unavailable. A separate check reopened an existing synthetic chat and verified English responses after a new prompt and after starting a new conversation. No cloud deployment or live provider test was performed.
 
+### README architecture figure · 2027-01-01
+
+Verified the README image and full-size link point to the same 2048 × 2048 Blender render. The PNG matches the approved Hong Kong stack export by SHA-256.
+
 ### 2027-01-01 · Pre-merge review of main 85f08a7 into codex/proactive-review 3abfd2c
 
 On phuoc-web-vm, the Git merge preview had seven conflicted files. Only the clean frontend was staged in isolated QA. TypeScript, lint, 479 unit tests and 17 Chromium scenarios with controlled APIs passed. An additional edit from five rows to two required a new assessment, created one project on double click and sent nothing on reload. The live English Skills invoice card failed against the existing 8104 backend (trace `88a8b170f0447bb3ce3c08eef3ed8cb6`). Two direct retries returned supported. The main reviewed example returned supported twice.
@@ -3134,3 +3158,24 @@ On phuoc-web-vm, the Git merge preview had seven conflicted files. Only the clea
 Isolated synthetic replays used the two original server images with live models, not a resolved backend. Feedback Cleanup reached TESTED on the branch and timed out twice on main. Contract Review reached TESTED on main and on two of three branch runs. A generated table fixture with a blank row blocked the other branch run (`be4ad7d1ebff1c1ddb307223f856333b`). Both invoice agents passed independent amount checks on the original and changed batches. Both servers rejected altered or cross-session approvals. With controlled model replies, a contradictory pass with unresolved issues issued an assessment on main only. A mandatory timeout yielded 503 on main and clarification without an assessment on the branch.
 
 The automatically combined test_recorder_projects.py run against the branch passed 11 tests and failed one low versus medium effort assertion. Supplying the two reviewed main plans to the branch without model access still required business examples. These findings need resolution before the full merged backend can be tested. No deployment or change to either running stack.
+
+### 2027-01-01 · 8104, Pip and Factory after integrating main 1e5ec98
+
+Resolved the seven reviewed paths on codex/proactive-review. The additional main revision since 85f08a7 changed documentation only. The deployment on phuoc-web-vm uses test release `8097de21bad117db`, previous `2396d8a0fd9b986c`. Verified the combined frontend source, assets, nginx files and E2E tests against the previously built QA tree before reusing its public image. The Studio runtime loaded its editor services without the Recorder dependencies. All six test services were healthy. Production container IDs, the deployment markers and the test database container were unchanged.
+
+Offline on the VM, Ruff passed, 357 Recorder tests passed, and the contract and reviewed procurement run passed 335 tests. The initial run exposed four tests with inconsistent clocks and two tests still expecting a null result on terminal failure. The regression checks now assert typed timeout and invalid-output errors, bounded retry counts and preservation of all seven decisions without a grant. The contract run was repeated as the snapshot owner after its first read-only mount denied access to OpenAPI. The previous combined frontend passed 479 unit tests, TypeScript and lint.
+
+Live synthetic checks on 8104 measured chat through first creation, excluding a separate starter check, deliberate stale requests, reruns and duplicate submissions. Each row represents one run. All six reached TESTED with seven decisions and two passing business cases. An unchanged retry returned the same project. Changed brief, wrong session and another project using the same ticket returned 409.
+
+| Flow | Seconds | Chat trace |
+| --- | ---: | --- |
+| Feedback Cleanup | 22.44 | `0f66a209941a1a0ee2d5f5e2828bbf2e` |
+| Contract Review | 61.25 | `4f18b15cbcec2b195e22d58f3c95eb1f` |
+| Vietnamese reconciliation | 30.16 | `21f7e8653d2472bba0c987288cdc392c` |
+| English Skills invoice, report input off | 7.72 | `b8784f62742e93976db5d550a486346d` |
+| Procurement table, one manual run | 9.58 | `45be5c7e27c679954ccc40b0c742d70a` |
+| English Skills invoice, report input on | 10.29 | `9616184b31a83bc7000c0a17acc52ba1` |
+
+The two invoice starter checks took 0.13 and 0.19 seconds. The procurement starter check took 0.33 seconds. These exact examples had versioned tests and real compilation and execution without a generation in the recommendation trace. The approved agent still went through Pip and Factory. Reconciliation returned PO-008 at +80,000 VND and six rows on the changed batch. Checked each nonzero difference independently. Replayed the returned feedback, contract and procurement graphs on two additional synthetic batches each. Review counts were 0, 1 and 1 respectively per batch. For extracted reports this checks delivery and approval after extraction, not extraction accuracy. No external delivery.
+
+On the slower Contract Review trace, intake took 26.59 seconds. The example writer generated a padded row. It retried before freezing the cases and the first plan passed without replanning. Chromium passed 18 controlled scenarios and three live checks, including a Skills draft, a Feedback Cleanup project that survived reload and Contract Review via demo sign-in. The latter had exactly one HITL and no duplicate proposal (query trace `6469ed6aec8e4d9cc16341c12254b928`, no additional generation). Feedback's Proactive trace `be92ffe798d0d698efd3b7619a601b12` returned SKIP.

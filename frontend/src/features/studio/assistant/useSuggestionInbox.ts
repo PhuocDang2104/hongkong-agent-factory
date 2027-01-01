@@ -6,7 +6,7 @@ import { sampleReview, withSampleContext } from '../mirror/sampleActivity'
 import type { MirrorState } from '../mirror/useMirror'
 import { preference, savePreference } from '../preference'
 import {checkOffers} from './recommendation'
-import type {Analysis} from '../mirror/analysis'
+import type {Analysis, Suggestion} from '../mirror/analysis'
 
 export type PipNotice = {
   at: number
@@ -19,23 +19,51 @@ export type PipNotice = {
 export function useSuggestionInbox({ review, sample }: MirrorState, enabled: boolean, viewing: boolean) {
   const { vi,language,t } = useLanguage()
   const [attempt, retry] = useState(0)
+  const account = employeeSession()
   const current = useMemo(() => {
     if (!enabled) return
     if (!sample) return review
-    return review ? { ...review, analysis: withSampleContext(review.analysis, vi) } : sampleReview(vi)
-  }, [enabled, review, sample, vi])
-  const account = employeeSession()
+    return review ? { ...review, analysis: withSampleContext(review.analysis, vi) } : sampleReview(vi, !!account)
+  }, [enabled, review, sample, vi, account])
   const [verified,show]=useState<{source:Analysis;account:typeof account;checked:Analysis;pending?:boolean;failed?:boolean}>()
   useEffect(()=>{
     if(!enabled||!viewing||!current)return
     const abort=new AbortController()
     const source=current.analysis
-    void checkOffers(source,language,abort.signal,items=>{
-      if(!abort.signal.aborted)show({source,account,checked:{...source,suggestions:items},pending:true})
-    },sample&&!review&&language==='en'?'example':'live').then(checked=>{
-      if(!abort.signal.aborted)show({source,account,checked})
+    const example = sample && !review
+    const context = example && language === 'en' ? 'example' : 'live'
+    let checked: Analysis = {...source, suggestions: []}
+    const publish = (suggestions: Suggestion[]) => {
+      checked = {...source, suggestions}
+      if (!abort.signal.aborted) show({source, account, checked, pending: true})
+    }
+    async function verify() {
+      // Factory checks one request at a time per session. A failure of the manual
+      // example should not take away the independent monitoring discussions.
+      const ready: Suggestion[] = []
+      let failed = false
+      let remaining = source.suggestions
+      if (example && account) {
+        const [manual, ...monitoring] = remaining
+        remaining = monitoring
+        try {
+          const result = await checkOffers({...source, suggestions: [manual]}, language, abort.signal, undefined, context)
+          const item = result.suggestions[0]
+          if (item?.ask) failed = true
+          else if (item) {
+            ready.push(item)
+            publish(ready)
+          }
+        } catch { failed = true }
+      }
+      if (abort.signal.aborted) return
+      const result = await checkOffers({...source, suggestions: remaining}, language, abort.signal,
+        items => publish([...ready, ...items]), context)
+      if (!abort.signal.aborted) show({source, account, checked: {...source, suggestions: [...ready, ...result.suggestions]}, failed})
+    }
+    void verify().catch(() => {
+      if (!abort.signal.aborted) show({source, account, checked, failed: true})
     })
-      .catch(()=>{if(!abort.signal.aborted)show({source,account,checked:{...source,suggestions:[]},failed:true})})
     return ()=>abort.abort()
   },[current,enabled,viewing,language,attempt,account,sample,review])
   const gate=verified?.account===account && verified?.source===current?.analysis?verified:undefined

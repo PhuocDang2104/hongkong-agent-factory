@@ -1041,3 +1041,60 @@ def test_workspace_planner_binds_order_and_denies_wrong_actions(catalog, monkeyp
     body["message"]["code"] = "PO-999"
     proposal.update(actions=["read", "database", "search", "lookup"], outcome="missing")
     assert client.post(path, json=body).status_code == 200
+
+
+@pytest.mark.parametrize("signed_in", [False, True])
+def test_reviewed_invoice_is_compiled_against_current_catalog(catalog, monkeypatch, signed_in):
+    from collections import deque
+    from factory.application.services.reviewed_invoice import INVOICE_BRIEF, INVOICE_DESCRIPTION
+    from factory.entrypoints.recorder import assessments, projects
+
+    monkeypatch.setattr(learning, "spent", deque())
+    client = pa_client()
+    body = {"brief": INVOICE_BRIEF, "description": INVOICE_DESCRIPTION, "language": "en", "input_reports": signed_in}
+    url = BASE + "recommendation"
+    monkeypatch.setattr(assessments, "audit", lambda *_: pytest.fail("Unexpected call to external audit"))
+    monkeypatch.setattr("factory.adapters.models.examples.ExampleAuthor.__call__",
+                        lambda *_: pytest.fail("Do not regenerate a reviewed invoice suite"))
+    assert client.post(url, json=body).json() == {"supported": True}
+    key = next(reversed(projects.recommendations))
+    suite = projects.recommendations[key][1]["_examples"]
+    assert suite["kind"] == "sheet" and suite["version"] == "reviewed-invoice@1"
+    assert suite["suite"]["cases"][1]["exceptions"] == [0, 1]
+    plan = projects.recommendations[key][1]["design"]
+    assert plan["required"] == ["billed", "amount"]
+    assert plan["steps"][0]["args"] == ["billed", "-", "$amount", "delta"]
+    del catalog["tables"]["orders"]["fields"]["billed"]
+    assert client.post(url, json=body).json() == {"supported": False, "ask": True, "reason": "unverified"}
+    assert key not in projects.recommendations
+
+
+def test_changed_invoice_requires_normal_assessment(monkeypatch):
+    from types import SimpleNamespace
+    from collections import deque
+    from factory.application.services.reviewed_invoice import INVOICE_BRIEF, INVOICE_DESCRIPTION
+    from factory.entrypoints.recorder import assessments
+
+    monkeypatch.setattr(learning, "spent", deque())
+    client = pa_client()
+    body = {"brief": INVOICE_BRIEF, "description": INVOICE_DESCRIPTION, "language": "en"}
+    monkeypatch.setattr(assessments, "audit", lambda *_: SimpleNamespace(intent="restricted", interaction="none"))
+    for change in ({"brief": INVOICE_BRIEF + " Send it."}, {"description": ""}, {"language": "vi"},
+                   {"device": {"protocol": 2}}):
+        verdict = client.post(BASE + "recommendation", json=body | change).json()
+        assert verdict == {"supported": False, "ask": False, "reason": "unsafe"}
+
+
+def test_recommendation_tells_client_when_to_retry(monkeypatch):
+    from collections import deque
+    from factory.application.services import teaching
+
+    monkeypatch.setattr(teaching, "monotonic", lambda: 3594.5)
+    client = pa_client()
+    monkeypatch.setattr(learning, "spent", deque([20.0] * 120))
+    monkeypatch.setattr(learning, "inflight", {"a", "b", "c"})
+    for delay in (26, 5):
+        response = client.post(BASE + "recommendation", json={"brief": "Test", "language": "en"})
+        assert response.status_code == 429
+        assert response.headers["retry-after"] == str(delay)
+        learning.spent.clear()

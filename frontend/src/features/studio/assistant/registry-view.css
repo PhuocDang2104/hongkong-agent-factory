@@ -59,6 +59,10 @@
 .pip-task-toggle > svg { width: 18px; height: 18px; color: var(--sub) }
 .pip-task-toggle[aria-expanded=true] > svg { transform: rotate(180deg) }
 .pip-task-details { padding: 0 0 19px 55px; display: grid; gap: 14px; overflow-wrap: anywhere; grid-template-columns: minmax(0,1fr) }
+.pip-verification { line-height: 1.5; font-size: 14px; color: var(--sub) }
+.pip-verification:is([data-verification="unavailable"],[data-verification="limited"],[data-verification="unverified"]) {
+  color: var(--ink); border-left: 3px solid var(--primary); padding-left: 10px;
+}
 .pip-prompt,.pip-sample { background: var(--inset); border-radius: 14px; padding: 14px 18px }
 .pip-prompt p,.pip-sample p { color: var(--ink); line-height: 1.6; margin: 6px 0 0 }
 .pip-prompt > div { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 555; color: var(--sub) }

@@ -1,5 +1,6 @@
-import {useEffect, useRef, useState} from 'react'
-import {employeeSession, scoped, staff} from './employee'
+import {useEffect, useRef, useState, useSyncExternalStore, type SetStateAction} from 'react'
+import {employeeSession, googleName, scoped, staff} from './employee'
+import {PromptDrafts} from './assistant/promptDrafts'
 import {request} from './recorder/flow'
 import {browserInventory} from './recorder/learn/browserBridge'
 import type {ExecutionPlan} from './assistant/execution'
@@ -8,7 +9,7 @@ import {planningRecipes} from './assistant/recipeLibrary'
 import {studioContext,useReferences} from './assistant/references'
 import type {Assessment} from './assistant/Intake'
 import {exchanges,recentHistory,replyChars} from './assistant/history'
-import {briefLimit,preparePipProject, projectUrl, type Discovery, type PipRequest, type TableReview} from './assistant/queryProject'
+import {briefLimit,finishTransfer,preparePipProject, projectUrl, type Discovery, type PipRequest, type TableReview} from './assistant/queryProject'
 import {lookup, type Bank} from './bank'
 import {messageFor, type Batch, type Draft, type Edit, type Localize, type Mode, type Program, type Revision} from './recorder/learn/contracts'
 
@@ -103,6 +104,31 @@ export function projectChat(id:string):Exchange[]{
 export function removeProjectChat(id:string){
   try{localStorage.removeItem(projectKey(id))}catch{ /* Device storage blocked. */ }
 }
+
+// A 409 invalidates the approval, not the person's brief. Drop the tab transfer as
+// well, so refreshing Canvas cannot replay the stale write. Never replace a later
+// turn or a preview obtained in a different tab.
+export function retirePreview(request:PipRequest){
+  finishTransfer(request.id,request)
+  const key=conversationKey()
+  const library=load(key)
+  const thread=library.threads.find(item=>item.id===request.id)
+  const turn=thread?.turns.at(-1)
+  if(!thread||!turn||turn.project||turn.id!==request.turn||turn.discovery?.stage!=='ready'
+    ||turn.discovery.ticket!==request.ticket)return false
+  turn.discovery={stage:'ready',brief:turn.discovery.brief,choices:[]}
+  delete turn.assessment
+  store(key,{...library,selected:thread.id})
+  window.dispatchEvent(new Event('pip:preview-expired'))
+  return true
+}
+
+export function currentPreview(request:PipRequest){
+  const turn=load(conversationKey()).threads.find(item=>item.id===request.id)?.turns.at(-1)
+  return !!request.ticket&&turn?.id===request.turn&&!turn.project&&turn.discovery?.stage==='ready'
+    &&turn.discovery.ticket===request.ticket&&turn.discovery.brief===request.brief
+}
+
 export function attachProjectChats(ids:Set<string>){
   const key=conversationKey()
   const lib=load(key)
@@ -171,11 +197,12 @@ export function historyForModel(turns:ChatTurn[],discovery=false){
 }
 
 export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
-  onAdopt:(draft:Draft)=>void,lock?:(busy:boolean)=>void,bank?:Bank){
+  onAdopt:(draft:Draft)=>void,lock?:(busy:boolean)=>void,bank?:Bank,sessionDrafts?:PromptDrafts){
   const key=conversationKey()
   const demo=view.page==='workspace'&&view.workspaceDemo
   const [lib,update]=useState(()=>demo?fresh():load(key))
-  const [text,write]=useState('')
+  const [localDrafts]=useState(()=>new PromptDrafts())
+  const drafts=sessionDrafts??localDrafts
   const [pending,wait]=useState('')
   const [problem,error]=useState('')
   const [stale,invalidate]=useState(false)
@@ -183,6 +210,11 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
   const abort=useRef<AbortController|undefined>(undefined)
   const thread=lib.threads.find(x=>x.id===lib.selected)!
   const turns=thread.turns
+  const profile=googleName()
+  const draftKey=(item:Thread)=>JSON.stringify([key,profile,item.turns.length?item.id:null])
+  const draftFor=(item:Thread)=>drafts.read(draftKey(item))
+  const text=useSyncExternalStore(drafts.subscribe,()=>draftFor(thread))
+  const write=(value:SetStateAction<string>)=>drafts.write(draftKey(thread),value)
   const files=useReferences(key+':'+thread.id,t)
   const busy=!!pending||!!files.loading
   const input=useRef<HTMLTextAreaElement>(null)
@@ -192,7 +224,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       // A page frozen for Back/Forward must not restore the temporary transcript.
       function reset(){
         abort.current?.abort()
-        update(fresh());write('');error('');invalidate(false)
+        update(fresh());drafts.clear();error('');invalidate(false)
       }
       window.addEventListener('pagehide',reset)
       return ()=>window.removeEventListener('pagehide',reset)
@@ -206,16 +238,19 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
     function changed(e:StorageEvent){
       if(e.key!==key)return
       abort.current?.abort()
-      update(load(key));write('')
+      update(load(key))
       error(t('Cuộc trò chuyện vừa được cập nhật ở tab khác.','Conversation updated in another tab.'))
     }
+    function expired(){update(load(key))}
     window.addEventListener('storage',changed)
     window.addEventListener('pip:history',refresh)
+    window.addEventListener('pip:preview-expired',expired)
     return ()=>{
       window.removeEventListener('storage',changed)
       window.removeEventListener('pip:history',refresh)
+      window.removeEventListener('pip:preview-expired',expired)
     }
-  },[key,t,demo])
+  },[key,t,demo,drafts])
   useEffect(()=>()=>{abort.current?.abort()},[])
   useEffect(()=>{
     const list=feed.current
@@ -237,14 +272,20 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
   }
   function switchTo(next:Library){
     files.clear()
-    save(next);write('');error('');input.current?.focus()
+    save(next);error('');input.current?.focus()
   }
-  function start(){
+  function start(starter=''){
     const other=lib.threads.find(x=>x.turns.length===0)??blank()
+    const unsent=draftFor(other)
+    if(unsent.trim()&&unsent!==starter&&!confirm(t(
+      'Bỏ yêu cầu chưa gửi trong cuộc trò chuyện mới?', 'Discard the unsent prompt in your new chat?')))return false
+    drafts.write(draftKey(other),starter)
     switchTo({...lib,selected:other.id,threads:[other,...lib.threads.filter(x=>x.id!==other.id)]})
+    return true
   }
   function discard(){
     if(!confirm(t('Xóa cuộc trò chuyện này? Các ghi nhớ đã lưu vẫn được giữ.','Delete this chat? Saved preferences are kept.')))return
+    write('')
     const rest=lib.threads.filter(x=>x.id!==thread.id)
     if(!rest.length)rest.push(blank())
     switchTo({...lib,selected:rest[0].id,threads:rest})
@@ -265,13 +306,18 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
     change(turns.map(x=>x===turn?{...x,memory:null}:x),yes?next:lib.notes)
     if(yes)error('')
   }
-  async function command(action:string,run:(signal:AbortSignal)=>Promise<void>){
+  async function command(action:string,run:(signal:AbortSignal)=>Promise<void>,reviewed?:ChatTurn){
     if(abort.current||busy||conversationKey()!==key)return
     const current=new AbortController()
     abort.current=current;wait(action);lock?.(true);error('')
     try{await run(current.signal)}
     catch(e){
-      if((e as Error).message==='409')invalidate(true)
+      if(current.signal.aborted||key!==conversationKey())return
+      if((e as Error).message==='409'){
+        if(reviewed?.discovery&&retirePreview({id:thread.id,turn:reviewed.id,
+          brief:reviewed.discovery.brief,ticket:reviewed.discovery.ticket}))return
+        invalidate(true)
+      }
       if(!current.signal.aborted)error((e as Error).message==='409'?
         t('Phiên đã đổi hoặc đề xuất hết hạn. Mở lại trang và kiểm tra trước khi thử lại.',
           'Session changed or proposal expired. Reload and review before trying again.'):messageFor(t,e))
@@ -317,7 +363,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       }
       if(demo)answer.memory=null
       change([...turns,{...answer,id:crypto.randomUUID(),user:message,fileKey:files.key}])
-      write('')
+      if(value===text)write('')
       requestAnimationFrame(()=>{
         if(!feed.current?.contains(document.activeElement))input.current?.focus()
       })
@@ -340,7 +386,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
           reply:t('Mình đã lưu agent. Bạn có thể chạy ngay hoặc mở lại từ Agent của tôi.',
                   'Agent saved. Run it here or reopen it from My agents.')}))
         window.dispatchEvent(new Event('atoms:workflows'))
-      })
+      },turn)
     }
     if(turn.discovery.review?.generated){
       if(brief.trim()!==turn.discovery.brief)return
@@ -355,7 +401,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
     return command('skill',async signal=>{
       await request('learn/skills/decision',{id:skill.id,digest:review.approval.digest,decision},signal)
       if(!signal.aborted&&key===conversationKey())after()
-    })
+    },turn)
   }
   function rejectSkill(turn:ChatTurn){
     return decideSkill(turn,'reject',()=>change(turns.map(x=>x===turn?{...x,discovery:null,skillRejected:true}:x)))
@@ -383,7 +429,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       onAdopt(draft)
     })
   }
-  return {lib,thread,turns,text,write,input,feed,files,start,discard,remember,ask,adopt,createAgent,rejectSkill,busy,pending,problem,volatile,stale,
+  return {lib,thread,turns,text,write,draftFor,input,feed,files,start,discard,remember,ask,adopt,createAgent,rejectSkill,busy,pending,problem,volatile,stale,
     choose:(selected:string)=>switchTo({...lib,selected}),
     forget:(value:string)=>save({...lib,notes:lib.notes.filter(n=>n!==value)}),
     dismiss:(turn:ChatTurn)=>change(turns.map(x=>x===turn?{...x,proposal:null}:x)),

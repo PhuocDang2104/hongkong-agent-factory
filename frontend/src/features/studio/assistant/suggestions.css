@@ -25,6 +25,10 @@
 .pa-suggestions {
   color: var(--ink); font-size: 16px; line-height: 1.55; overflow-wrap: anywhere;
 }
+.pa-suggestions .pa-advanced {
+  margin: 24px 0 12px; padding-top: 14px; border-top: 1px solid var(--edge);
+  font-size: 14px; font-weight: 600; color: var(--sub);
+}
 .pa-incoming { display: flex; align-items: flex-start; gap: 12px }
 .pa-incoming > svg.wk-pip { width: 34px; height: 34px; margin-top: 3px }
 .pa-incoming + .pa-incoming { margin-top: 16px }

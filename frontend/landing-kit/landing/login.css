@@ -65,6 +65,7 @@
   margin:0 0 28px -.045em;text-wrap:balance
 }
 .shared-account-note{font-size:13px;line-height:1.45;color:var(--label);margin:-8px 0 16px;text-wrap:balance}
+.shared-account-note span:not([hidden]){display:block;font-weight:550}
 .field-heading{display:block;line-height:22px;margin-bottom:7px;font-size:14px;font-weight:520;color:var(--label)}
 .input-row{
   display:flex;align-items:center;height:50px;padding-left:16px;border-radius:var(--radius);

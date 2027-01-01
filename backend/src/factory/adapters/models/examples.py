@@ -4,7 +4,7 @@ from time import monotonic
 
 import httpx
 
-from factory.application.services.teaching import Unavailable
+from factory.application.ports.planning_errors import PlanningTimeout, Unavailable
 from factory.domain.acceptance import LINE_CONVENTIONS, LineSuite, SheetSuite
 from factory.domain.sheets import number
 from .model_api import PLANNER, send
@@ -55,6 +55,12 @@ class ExampleAuthor:
             data = send(body, min(12, remaining))[0]
             args = data["output"][0]["arguments"]
             suite = model.model_validate_json(args)
+            if context["boundary"]["kind"] in {"report_rows", "register_rows"}:
+                # These inputs enter after extraction. Raw line inputs can legitimately
+                # contain whitespace. Reject invalid fixtures before running any graph.
+                for case in suite.cases:
+                    if any(not row or row != row.strip() for row in case.inputs):
+                        raise InvalidModelOutput("expected_nonempty_unpadded_rows", "$.cases.inputs")
             if sheet:
                 b = context["boundary"]
                 if any(len(row) != len(b[field]) for c in suite.cases for field, rows in
@@ -72,6 +78,11 @@ class ExampleAuthor:
             return suite.model_dump()
 
         try:
-            return generate(complete, payload, min(23, deadline - monotonic()))
+            suite = generate(complete, payload, min(23, deadline - monotonic()))
+            if monotonic() >= deadline:
+                raise PlanningTimeout
+            return suite
+        except (TimeoutError, httpx.TimeoutException):
+            raise PlanningTimeout from None
         except (ValueError, OSError, KeyError, httpx.HTTPError) as exc:
             raise Unavailable("ACCEPTANCE_EXAMPLES_UNAVAILABLE") from exc

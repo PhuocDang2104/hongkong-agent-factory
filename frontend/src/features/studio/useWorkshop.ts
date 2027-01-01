@@ -8,7 +8,7 @@ import { paQueryEnabled } from './deployment'
 import { finishTransfer, projectFromRoute, type PipRequest } from './assistant/queryProject'
 import {readRecipes} from './assistant/recipeLibrary'
 import { buildPipProject, projectAnswer } from './assistant/pipProject'
-import { attachProjectChats, conversationKey, projectChat, watchChatExpiry } from './conversation'
+import { attachProjectChats, conversationKey, currentPreview, projectChat, retirePreview, watchChatExpiry } from './conversation'
 import { messageFor } from './recorder/learn/contracts'
 import {useRecordingQuery} from './recorder/learn/useRecordingQuery'
 import { account, equal } from './shared'
@@ -158,6 +158,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
   })
   const [recipes, storeRecipes] = useState<Recipe[]>(readRecipes)
   const [buildError, setBuildError]=useState('')
+  const [staleBuild, setStaleBuild]=useState<typeof projectEntry>()
   const [attempt,retryBuild]=useState(0)
   const [skillSets, storeSets] = useState<SkillSet[]>(readSets)
   function saveRecipe(next?: Recipe, previous?: Recipe) {
@@ -297,6 +298,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
   function startPipProject(project:PipRequest){
     const existing=w.sessions.find(s=>s.id===project.id)
     setBuildError('')
+    setStaleBuild(undefined)
     assembly.current = project.id
     setProjectEntry(project)
     retryBuild(n=>n+1)
@@ -705,7 +707,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
   const recording=useRecordingQuery(projectEntry,session.id)
   const submitted = useRef(false)
   useEffect(()=>{
-    if(!pipBuild?.turn||!pipBuild.brief)return
+    if(!pipBuild?.turn||!pipBuild.brief||pipBuild===staleBuild)return
     const request:PipRequest={id:pipBuild.id,brief:pipBuild.brief,turn:pipBuild.turn,ticket:pipBuild.ticket}
     const {id,turn}=request
     const key=conversationKey()
@@ -714,7 +716,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     const current=()=>!signal.aborted&&key===conversationKey()
     const t=(vn:string,en:string)=>vi?vn:en
     async function submit(){
-      if(projectChat(id).at(-1)?.id!==turn)throw Error('409')
+      if(!currentPreview(request))throw Error('409')
       const library=readRecipes()
       const result=await buildPipProject(request,vi,signal)
       if(!current())return
@@ -745,10 +747,18 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
         sessions:[next,...old.sessions.filter(s=>s.id!==id)]}))
     }
     void submit().catch(error=>{
-      if(current())setBuildError(messageFor(t,error))
+      if(!current())return
+      if(error instanceof Error&&error.message==='409'){
+        const restored=retirePreview(request)
+        setStaleBuild(pipBuild)
+        setBuildError(restored?t('Bản xem trước đã hết hiệu lực. Mở lại yêu cầu với Pip để kiểm tra và duyệt bản mới.',
+          'This preview is no longer valid. Return to Pip to recheck the brief and approve a new preview.'):
+          t('Cuộc trò chuyện đã thay đổi. Mở Pip để xem phiên bản mới nhất.',
+            'The conversation changed. Open Pip to review the latest version.'))
+      }else setBuildError(messageFor(t,error))
     })
     return ()=>controller.abort()
-  },[pipBuild,attempt,vi])
+  },[pipBuild,attempt,vi,staleBuild])
   useEffect(() => {
     if (!projectEntry?.brief || session.id!==projectEntry.id) return
     if(projectEntry.turn){
@@ -774,7 +784,7 @@ export function useWorkshop(data: Studio, now: number, startBlank = false, canva
     recording,
     assembly,
     startPipProject,
-    pipBuild:pipBuild&&{brief:pipBuild.brief,error:buildError,retry:()=>{
+    pipBuild:pipBuild&&{brief:pipBuild.brief,error:buildError,retry:pipBuild===staleBuild?undefined:()=>{
       setBuildError('')
       retryBuild(n=>n+1)
     }},

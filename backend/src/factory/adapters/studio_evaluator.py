@@ -2,14 +2,14 @@
 import json
 import subprocess
 
-from factory.application.services.teaching import Unavailable
+from factory.application.ports.planning_errors import PlanningTimeout, Unavailable
 
 BUNDLE = "/app/checks/evaluate.mjs"
 
 
 def evaluate_studio(graph, batches, timeout):
     if timeout <= 0:
-        raise Unavailable("ACCEPTANCE_TIMEOUT")
+        raise PlanningTimeout
     try:
         result = subprocess.run(
             ["/usr/local/bin/node", "--permission", "--allow-fs-read=" + BUNDLE,
@@ -21,5 +21,7 @@ def evaluate_studio(graph, batches, timeout):
         if not isinstance(outcomes, list) or len(outcomes) != len(batches):
             raise ValueError("Invalid runner response")
         return outcomes
+    except subprocess.TimeoutExpired as exc:
+        raise PlanningTimeout from exc
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
         raise Unavailable("STUDIO_EVALUATION_UNAVAILABLE") from exc
