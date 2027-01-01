@@ -6,7 +6,7 @@ import { quickPlan, verbalConfirmation } from './collaboration/commands'
 import type { Tracker, NodePositions } from './supplier/types'
 import { scoped } from './employee'
 import { paQueryEnabled } from './deployment'
-import { finishTransfer, projectFromRoute, type PipRequest } from './assistant/queryProject'
+import { finishTransfer, resolveCanvasRoute, type QueryProject, type PipRequest } from './assistant/queryProject'
 import {readRecipes} from './assistant/recipeLibrary'
 import { buildPipProject, projectAnswer } from './assistant/pipProject'
 import { attachProjectChats, conversationKey, currentPreview, projectChat, retirePreview, watchChatExpiry } from './conversation'
@@ -124,25 +124,38 @@ function provision(sessions: Session[], tasks: readonly Extra[]) {
       versions:[{spec,request,started,checkpoints:Array.from({length:count},(_,i)=>started+i+1)}]})
   }
 }
-export function useWorkshop(data: Studio, now: number, startBlank = false, canvas?:RefObject<WorkflowDraft|undefined>) {
+// Called after account synchronization and loading the role-specific catalog.
+export function openWorkshop(data: Studio) {
+  const startBlank = new URLSearchParams(location.search).get('view') === 'canvas'
+  const sessions = account ? loadWorkspace().sessions : loadWorkspace().sessions.map(withLegacyChat)
+  if (data.bank) provision(sessions, duties(data.bank))
+  const hideDemo = !account && exampleRemoved()
+  const ids = sessions.map(s => s.id)
+  if (!data.bank && !hideDemo) ids.push(starter.id)
+  const route = startBlank && paQueryEnabled ? resolveCanvasRoute(ids) : {kind:'blank'} as const
+  if (route.kind === 'unavailable') return null
+  const project:QueryProject|undefined = route.kind === 'existing' ? {id:route.id}
+    : route.kind === 'transfer' ? route.project : undefined
+  return {sessions, startBlank, project, hideDemo}
+}
+
+export function useWorkshop(data: Studio, now: number, initial: NonNullable<ReturnType<typeof openWorkshop>>,
+  canvas?:RefObject<WorkflowDraft|undefined>) {
   const { vi } = useLanguage()
   const tasks = data.bank ? duties(data.bank) : []
   const firstDesk = tasks.length ? 'acb-' + tasks[0] : supplierId
   const assembly = useRef('')
-  const [hideDemo,hide]=useState(()=>!account && exampleRemoved())
+  const [hideDemo,hide]=useState(initial.hideDemo)
   const firstAvailable=(sessions:Session[])=>{
     if(!sessions.length)sessions.push(newSession())
     const target=sessions.find(s=>s.id===firstDesk)??sessions[0]
     return {sessions,current:target.id,version:target.versions.length}
   }
-  const [projectEntry, setProjectEntry] = useState(() => startBlank && paQueryEnabled ? projectFromRoute() : undefined)
+  const [projectEntry, setProjectEntry] = useState(initial.project)
   const [w, set] = useState(() => {
-    const sessions = account ? loadWorkspace().sessions : loadWorkspace().sessions.map(withLegacyChat)
-    if (data.bank) {
-      provision(sessions,tasks)
-      if (!startBlank) return firstAvailable(sessions)
-    }
-    if (!startBlank) return hideDemo?firstAvailable(sessions):{ sessions, current: starter.id, version: 1 }
+    const sessions = initial.sessions.slice()
+    if (!initial.startBlank) return data.bank || hideDemo ? firstAvailable(sessions) : {sessions,current:starter.id,version:1}
+    if (!data.bank && !hideDemo && projectEntry?.id === starter.id) return {sessions,current:starter.id,version:1}
     // A PA transfer has its own identity. Never borrow another session's empty draft.
     if (projectEntry) {
       const selected = sessions.find(s => s.id === projectEntry.id)

@@ -57,7 +57,7 @@ import { baySize, slots } from '@/plugins/office3d/atomix/Bays'
 import { account, connectAccount } from './shared'
 import { supplierId } from './supplier/types'
 import { AccountSync } from './AccountSync'
-import { useWorkshop } from './useWorkshop'
+import { openWorkshop, useWorkshop } from './useWorkshop'
 import { RoomIcon, info, type Page } from './Workspace'
 import { Sidebar, DirectoryPage, Finder, ArchiveTabs, type ArchiveView, type Mode } from './Panels'
 import type { WorkflowDraft } from './Workflows'
@@ -200,10 +200,22 @@ function FactoryOffice() {
         )}
       </main>
     )
-  return <StudioView data={data} now={connected ? (time + offset) / 1000 : data.now} connected={connected} />
+  return <ReadyStudio data={data} now={connected ? (time + offset) / 1000 : data.now} connected={connected} />
 }
 
-function StudioView({ data, now, connected }: { data: Studio; now: number; connected: boolean }) {
+type ReadyProps = { data: Studio; now: number; connected: boolean }
+
+function ReadyStudio(props:ReadyProps) {
+  const { t, language } = useLanguage()
+  const [initial] = useState(() => openWorkshop(props.data))
+  if (!initial) return <main className={preference('theme') === 'dark' ? 'factory-start night' : 'factory-start'}>
+    <span role="alert">{t('Không mở được dự án trong không gian làm việc này.', 'This project is unavailable in this workspace.')}</span>
+    <a href={'/?view=agents&mode=2d&lang='+language}>{t('Về danh sách agent', 'Back to my agents')}</a>
+  </main>
+  return <StudioView {...props} initial={initial}/>
+}
+
+function StudioView({ data, now, connected, initial }: ReadyProps & {initial: NonNullable<ReturnType<typeof openWorkshop>>}) {
   const { language, vi, t } = useLanguage()
   const member = employeeSession()
   const google = googleName()
@@ -263,7 +275,7 @@ function StudioView({ data, now, connected }: { data: Studio; now: number; conne
     : page === 'Archive' ? archiveView !== 'Factory' : entry === 'canvas' || page !== 'Office')
   const sceneVisible = !flat && (page === 'Office' || page === 'Agents' || page === 'Archive')
   const visibleGraph = useRef<WorkflowDraft | undefined>(undefined)
-  const work = useWorkshop(data, now, entry === 'canvas', visibleGraph)
+  const work = useWorkshop(data, now, initial, visibleGraph)
   const { run } = work
   const operations = useOperations(work.sessions.filter((s) => s.deskSince !== undefined), data.bank)
   const ops = vi ? { ...operations, problem: systemCopy(operations.problem, vi), desks: operations.desks.map(d => ({

@@ -1,6 +1,26 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { activeChats, attachProjectChats, conversationKey, currentPreview, projectChat, retirePreview } from '../src/features/studio/conversation'
-import { preparePipProject, projectFromRoute, projectUrl } from '../src/features/studio/assistant/queryProject'
+import { preparePipProject, projectFromRoute, projectUrl, resolveCanvasRoute } from '../src/features/studio/assistant/queryProject'
+
+it('reloads only permitted projects and never treats an existing title or ID as a transfer',()=>{
+  const id=crypto.randomUUID()
+  const storage=new Map<string,string>()
+  vi.stubGlobal('sessionStorage',{getItem:(k:string)=>storage.get(k)??null,setItem:(k:string,v:string)=>storage.set(k,v)})
+  const project=preparePipProject(id,'turn','Create a table',crypto.randomUUID())
+  const visit=(key:string)=>vi.stubGlobal('location',new URL(projectUrl('en',key),'https://studio.example'))
+  visit('desk-shipping_west')
+  expect(resolveCanvasRoute(['desk-shipping_west'])).toEqual({kind:'existing',id:'desk-shipping_west'})
+  expect(resolveCanvasRoute([])).toEqual({kind:'unavailable'})
+  visit(id)
+  expect(resolveCanvasRoute([])).toEqual({kind:'transfer',project})
+  expect(resolveCanvasRoute([id])).toEqual({kind:'existing',id})
+  storage.clear()
+  expect(resolveCanvasRoute([])).toEqual({kind:'unavailable'})
+  vi.stubGlobal('location',new URL('https://studio.example/?view=canvas'))
+  expect(resolveCanvasRoute([])).toEqual({kind:'blank'})
+  vi.stubGlobal('location',new URL('https://studio.example/?project=bad&project=other'))
+  expect(resolveCanvasRoute(['bad','other'])).toEqual({kind:'unavailable'})
+})
 
 const week=7*86400000
 const turn={id:'turn',user:'My question',reply:'My draft',tools:[],memory:null,proposal:null}

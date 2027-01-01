@@ -71,6 +71,18 @@ export function prepareProject(value:string, recording?:Recording) {
   return {id,brief}
 }
 
+// A project link is a lookup in the current workspace. Only a locally
+// staged transfer may create a project. The two ID domains differ.
+export function resolveCanvasRoute(available: readonly string[]) {
+  const ids = new URLSearchParams(location.search).getAll('project')
+  if (!ids.length) return {kind:'blank'} as const
+  if (ids.length !== 1 || !ids[0]) return {kind:'unavailable'} as const
+  const id = ids[0]
+  if (available.includes(id)) return {kind:'existing',id} as const
+  const project = projectFromRoute()
+  return project?.brief ? {kind:'transfer',project} as const : {kind:'unavailable'} as const
+}
+
 export function projectFromRoute(): QueryProject | undefined {
   const id = new URLSearchParams(location.search).get('project')
   if(!id || !validId.test(id))return
