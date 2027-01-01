@@ -99,6 +99,26 @@ def test_preview_filters_and_optional_nodes():
         assert end["phase"] == "complete" and end["drafts"] == []
 
 
+def test_catalog_compiles_independent_filter_and_draft_thresholds():
+    from factory.application.services.edit_capabilities import EditDevice, editable_parameters
+
+    cfg = SupplierConfig()
+    device = EditDevice(version=2, verified_edits_v2=True, revision=2, baseRevision=2)
+    specs = {p.id: p for p in editable_parameters(cfg, "procurement", device)}
+    rows = preview()["rows"]
+    waits = sorted({row["days"] for row in rows if not row["ready"]})
+    cfg = specs["minDays"].compile(cfg, waits[0], op="gt")
+    cfg = specs["reminderDays"].compile(cfg, waits[-2], op="ge")
+    draft = step(idle(), "preview", config=cfg)
+    assert draft["rows"] == [row for row in rows if row["days"] > waits[0]]
+    review = step(draft, "run")
+    assert not review["drafts"] and review["phase"] == "review"
+    pending = step(review, "review")["drafts"]
+    assert [d["id"] for d in pending] == [
+        row["id"] for row in draft["rows"] if not row["ready"] and row["days"] >= waits[-2]]
+    assert pending and all(d["status"] == "pending" for d in pending)
+
+
 def test_step_approval_holds_release_and_never_skips_sheet_review():
     frozen = preview(checks=["filter", "summary", "suppliers"])
     first = step(frozen, "run")

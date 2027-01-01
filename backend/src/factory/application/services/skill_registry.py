@@ -8,6 +8,22 @@ from factory.domain.sheets import OPERATORS
 
 SKILLS = list(get_args(Native))
 
+# Only data values with a server compiler. A visible node or a valid SupplierConfig
+# field alone never makes a control editable by Pip.
+TRACKER_PARAMETERS = {
+    "minDays": ("filter", "calendar_day", "Retain contracts waiting at least this many days."),
+    "limit": ("filter", "row", "Keep at most this many rows after filtering and sorting."),
+    "activeOnly": ("filter", None, "Require an active supplier when enabled."),
+    "readyOnly": ("filter", None, "Require a contract ready for signature when enabled."),
+    "sort": ("filter", None, "Order by longest wait (age) or supplier name (supplier)."),
+    "reminderDays": ("gmail", "calendar_day",
+                     "Draft reminders for unready filtered contracts waiting at least this many days."),
+    "language": ("gmail", None, "Language of internal reminder drafts."),
+}
+REPORT_PARAMETERS = {
+    "reportRules": ("tableReport", None, "Ordered operations on reviewed report columns."),
+}
+
 # Describe the operators implemented by Studio's pipeline.ts and aiSkills.ts.
 # In particular, a skill identifier like "analyze" alone suggests a much broader capability.
 SKILL_GUIDE = {

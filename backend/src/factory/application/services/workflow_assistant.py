@@ -11,8 +11,9 @@ from factory.domain.projects import BRIEF_LIMIT, PIP_EXCHANGES, PIP_REPLY_CHARS
 from factory.domain.report_rules import ReportRules
 from pydantic import Field, model_validator
 
-from factory.application.ports.studio import SUPPLIER, Key, Model, NodeSkill, SupplierConfig
+from factory.application.ports.studio import SUPPLIER, Key, Model, NodeData, NodeSkill, SupplierConfig
 from factory.bfsi import LIBRARIES
+from .edit_capabilities import EditDevice, edit_catalog
 from .skill_registry import SKILLS
 
 
@@ -58,6 +59,8 @@ class Question(Model):
     canvas: CanvasOutline | None = None
     proactive: bool = False
     focus: str = Field(default="", max_length=80)
+    editVersion: int | None = Field(default=None, ge=1)
+    baseRevision: int | None = Field(default=None, ge=0)
 
     @model_validator(mode="after")
     def suggestion_scope(self):
@@ -181,7 +184,9 @@ def project_contract(workflow, revision):
                                 if item["op"] == "add_step"})
 
 
-def context(question: Question, role: str, items: dict):
+def context(question: Question, role: str, items: dict, *,
+            revision: int | None = None, verified_edits_v2: bool = False):
+    negotiate = verified_edits_v2 or question.editVersion is not None
     session = items.get("session:" + question.desk, {})
     observing = question.mode == "suggest"
     messages = [] if observing else session.get("messages", [])
@@ -196,6 +201,11 @@ def context(question: Question, role: str, items: dict):
     elif question.desk == SUPPLIER:
         config = SupplierConfig.model_validate(items.get("supplierConfig", {}))
         workflow = supplier_view(config)
+        if negotiate:
+            device = EditDevice(version=question.editVersion, verified_edits_v2=verified_edits_v2,
+                                revision=revision, baseRevision=question.baseRevision,
+                                phase=items.get("tracker", {}).get("phase", "idle"))
+            workflow["editCapabilities"] = edit_catalog(config, role, device)
         if question.proactive:
             workflow["visible_canvas"] = tracker_outline(config, workflow["edit_targets"])
             workflow["phase"] = items.get("tracker", {}).get("phase", "idle")
@@ -203,14 +213,14 @@ def context(question: Question, role: str, items: dict):
             revisions = session.get("versions") or [{}]
             workflow["goal"] = hide(mask(revisions[-1].get("request", "")))
     else:
-        revision = session["versions"][-1]
+        draft = session["versions"][-1]
         record = items.get("desk:" + question.desk, {})
         graph = (items.get("flow:" + question.desk) or record.get("workflow")
-                 or (revision.get("factory") or {}).get("graph") or {})
+                 or (draft.get("factory") or {}).get("graph") or {})
         workflow = {
-            "agent": mask(revision["spec"]["title"]), "goal": hide(mask(revision["request"])),
-            "policy": revision.get("policy"),
-            "fields": [mask(f["name"]) for f in revision["spec"]["fields"]],
+            "agent": mask(draft["spec"]["title"]), "goal": hide(mask(draft["request"])),
+            "policy": draft.get("policy"),
+            "fields": [mask(f["name"]) for f in draft["spec"]["fields"]],
             "nodes": [{"id": n["id"], "skill": n["data"]["skill"], "label": mask(n["data"].get("label") or "")}
                       for n in graph.get("nodes", [])[:40]],
             "connections": [(e["source"], e["target"]) for e in graph.get("edges", [])[:64]],
@@ -234,6 +244,13 @@ def context(question: Question, role: str, items: dict):
                          for k, v in rule.model_dump().items()}
                         for rule in canvas.reportRules
                     ]
+                    if negotiate:
+                        device = EditDevice(version=question.editVersion, verified_edits_v2=verified_edits_v2,
+                                            revision=revision, baseRevision=question.baseRevision,
+                                            columns=tuple(workflow["fields"]),
+                                            phase="review" if record.get("pendingReview") else "idle")
+                        report = NodeData(skill="tableReport", reportRules=canvas.reportRules)
+                        workflow["editCapabilities"] = edit_catalog(report, role, device)
                 for node, skill in zip(visible["steps"], canvas.skills, strict=True):
                     node["skill"] = skill
                     if node["id"] in canvas.operators:
@@ -243,9 +260,10 @@ def context(question: Question, role: str, items: dict):
                 workflow["required_reviews"] = review_boundaries(visible)
             if observing:
                 # Only the currently visible graph matters, even if a published version differs.
-                workflow = {k: workflow[k] for k in ("agent", "goal", "fields", "visible_canvas", "required_reviews")
+                workflow = {k: workflow[k] for k in ("agent", "goal", "fields", "visible_canvas",
+                                                      "required_reviews", "editCapabilities")
                             if k in workflow}
-        if revision.get("policy"):
+        if draft.get("policy"):
             workflow["source"] = "Read-only ACB policy register, filtered to the confirmed IDs. HTML with PDF/DOCX links."
     view = {"workflow": workflow, "recent_conversation": history, "ui_language": question.lang}
     if memory:

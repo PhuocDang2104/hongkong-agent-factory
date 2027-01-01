@@ -11,13 +11,15 @@ from .report_editor import edit_report
 from . import vertex_proactive
 from .proactive import review as review_canvas
 from factory.application.ports.planning_errors import CapacityBusy, InvalidModelOutput as InvalidPlan, PlanningTimeout
+from factory.application.ports.studio import Outcome
+from factory.application.services.edit_capabilities import outcome_payload, parameter_candidates
 from factory.application.services.factory_context import effort
 from factory.application.services.workflow_assistant import mask
 from factory.domain.intent import effect_for, opportunities
 from factory.domain.requirements import FIELDS
 from factory.application.telemetry import tool_call
 from factory.sovereign.model_config import ROUTES
-from .discovery import RULE, STRING, choice, discover, many, plan_project, tool
+from .discovery import RULE, STRING, choice, discover, many, obj, plan_project, tool
 from factory.application.services.studio_dag import validate_recipe
 
 INSTRUCTIONS = """You are Pip, the ATOMS assistant continuing the same conversation beside the user's canvas.
@@ -89,6 +91,28 @@ an insertion. Never add connect or disconnect for it. New node IDs do not exist 
 Return up to six dependent operations in execution order in one call. Never infer permission to remove
 an approval, act on a different workflow, or start a run. A stop or cancellation requests no new edits."""
 
+PARAMETERS = """
+On Tracker use workflow.editCapabilities.parameters as the complete list of executable settings.
+For a setting request use propose_canvas_edits once with op, target (parameter ID), and a typed value.
+Choose ge for an inclusive minimum or gt for a strict minimum. Give the original whole days. The
+server normalizes the boundary. For other settings use set. Preserve each requested constraint,
+including conflicting ones. Contract age for the sheet and age for drafting reminders are independent.
+Keep parameter edits together and separate from layout or graph changes. Never substitute a note,
+another field, a fixed step or another language. Only use propose_requirement for an explicit note.
+When a requested action requires a person, is unsupported, or lacks a value, use one explain edit
+with the corresponding reason as target and empty after. Use unsupported_language for unavailable
+draft languages. Answer ordinary questions directly. Never claim an edit has already happened."""
+
+EXPLANATIONS = {
+    "manual_action_required": Outcome(kind="policy_denied", reasonCode="manual_action_required",
+                                      nextAction="review"),
+    "unsupported_parameter": Outcome(kind="unsupported", reasonCode="unsupported_parameter",
+                                     nextAction="revise"),
+    "unsupported_language": Outcome(kind="unsupported", reasonCode="unsupported_language",
+                                    field="language", anchor="gmail", nextAction="revise"),
+    "missing_value": Outcome(kind="needs_input", reasonCode="missing_value", nextAction="clarify"),
+}
+
 EDIT_OPS = ["add_review", "remove_review", "add_step", "remove_step", "move_step", "limit", "repair"]
 CURSOR_OPS = ["set_platform", "focus_step", "connect", "disconnect", "position"]
 TOOL_NAME = "propose_canvas_edits"
@@ -147,15 +171,24 @@ def _transform(args, workflow):
     return [{"op": "add_step", "target": "recipe", "after": anchor, "recipe": recipe}]
 
 
-def edit_tool(ops):
+def edit_tool(ops, catalog=None):
     step = {"type": "object", "additionalProperties": False, "required": ["op", "target", "after"],
             "properties": {"op": {"type": "string", "enum": ops},
                            "target": {"type": "string"}, "after": {"type": "string"}}}
     fields = {"edits": {"type": "array", "items": step}}
+    if catalog:
+        parameters = catalog["parameters"]
+        operations = sorted({op for spec in parameters for op in spec["operators"]})
+        parameter = obj(op=choice(operations), target=choice(p["id"] for p in parameters),
+                        value={"type": ["integer", "boolean", "string"]})
+        reason = obj(op=choice(["explain"]), target=choice(EXPLANATIONS), after=choice([""]))
+        step["properties"]["op"] = choice(op for op in ops if op not in {"limit", "remove_review"})
+        fields["edits"].update(minItems=1, maxItems=6, items={"anyOf": [parameter, reason, step]})
     return {
         "type": "function", "name": TOOL_NAME, "strict": True,
-        "description": "Propose draft edits for the current canvas. For limit use a row count as target. "
-                       "For repair reconnect Tracker's existing steps. No operational commands.",
+        "description": ("Propose typed Tracker settings, graph edits, or explain an unavailable change."
+                        if catalog else "Propose draft edits for the current canvas. For limit use a row count "
+                        "as target. For repair reconnect Tracker's existing steps. No operational commands."),
         "parameters": {"type": "object", "additionalProperties": False, "required": list(fields),
                        "properties": fields},
     }
@@ -184,13 +217,31 @@ def proposal(output, workflow=None):
     calls = [o for o in output if o.get("type") == "function_call"]
     if len(calls) != 1 or calls[0].get("name") != TOOL_NAME:
         return None
-    return tool_call(TOOL_NAME, calls[0], lambda args: _edits(args["edits"], workflow),
-                     structured=True)
+    def validate(args):
+        if not isinstance(args, dict) or set(args) != {"edits"}:
+            return None
+        return _edits(args["edits"], workflow)
+
+    return tool_call(TOOL_NAME, calls[0], validate, structured=True)
 
 
 def _edits(edits, workflow):
     if not isinstance(edits, list) or not 1 <= len(edits) <= 6:
         return None
+    catalog = (workflow or {}).get("editCapabilities")
+    if catalog:
+        if "blocked" in catalog:
+            return outcome_payload(Outcome.model_validate(catalog["blocked"]))
+        if not all(isinstance(edit, dict) for edit in edits):
+            return None
+        if any(edit.get("op") == "remove_review" for edit in edits):
+            return outcome_payload(EXPLANATIONS["manual_action_required"])
+        if len(edits) == 1 and edits[0].get("op") == "explain":
+            reason = edits[0].get("target")
+            if isinstance(reason, str) and reason in EXPLANATIONS and edits[0].get("after") == "":
+                return outcome_payload(EXPLANATIONS[reason])
+        if any("value" in edit or edit.get("op") in ("set", "ge", "gt", "limit") for edit in edits):
+            return parameter_candidates(workflow, edits)
     canvas = (workflow or {}).get("visible_canvas", {})
     ids = {node["id"] for node in canvas.get("steps", [])}
     edits = _collapse_insert(edits, canvas, ids)
@@ -389,8 +440,24 @@ class WorkflowAdvisor:
             self.slots.release()
 
     def answer(self, context: dict, scope: bool) -> dict | None:
-        if not self.slots.acquire(blocking=False):
+        catalog = context.get("workflow", {}).get("editCapabilities")
+        if catalog and "blocked" in catalog:
+            block = Outcome.model_validate(catalog["blocked"])
+            reply = None
+            if block.nextAction == "upgrade" and "latest_question" in context:
+                reply = ("Phiên bản này chỉ cho xem. Hãy cập nhật Studio để chỉnh sửa."
+                         if context["ui_language"] == "vi" else
+                         "This version is read-only. Update Studio to edit the draft.")
+            return outcome_payload(block, reply=reply)
+
+        def unavailable(reason):
+            if catalog:
+                return outcome_payload(Outcome(kind="transient_error", reasonCode=reason,
+                                               nextAction="retry", retryable=True), reply=None)
             return None
+
+        if not self.slots.acquire(blocking=False):
+            return unavailable("advisor_busy")
         try:
             model = ROUTES["product_business"]
             workflow = context["workflow"]
@@ -401,7 +468,14 @@ class WorkflowAdvisor:
             if suggest:
                 return review_canvas(context, vertex_proactive.MODEL, _response)
             if proactive and "report_rules" in workflow and "table_plan" not in workflow:
-                return edit_report(context, _response)
+                report = edit_report(context, _response)
+                if catalog and report and "reportRules" in report:
+                    if workflow["report_rules"] == report["reportRules"]:
+                        return outcome_payload(Outcome(kind="no_change", reasonCode="already_configured",
+                                                       nextAction="view"), model=model)
+                    return outcome_payload(Outcome(kind="proposed", reasonCode="parameters_selected",
+                                                   nextAction="preview"), **report)
+                return report
             instructions = SCOPE if scope else INSTRUCTIONS
             if "table_plan" in workflow:
                 instructions = ("You are Pip. Explain the tested read-only table workflow in the user's language. "
@@ -411,6 +485,8 @@ class WorkflowAdvisor:
                                 "Pip preview. Do not claim that edits or external actions have happened.")
             elif proactive:
                 instructions = INSTRUCTIONS + COLLABORATE
+                if catalog:
+                    instructions += PARAMETERS
             level = effort(context.get("latest_question", ""), len(workflow.get("visible_canvas", {}).get("steps", [])))
             payload = dict(model=model, store=False, reasoning={"effort": level},
                            instructions=instructions,
@@ -420,7 +496,7 @@ class WorkflowAdvisor:
                                               "strict": True, "schema": PLAN}}
             elif "table_plan" not in workflow and ("edit_targets" in workflow or "visible_canvas" in workflow):
                 ops = EDIT_OPS + CURSOR_OPS if proactive else EDIT_OPS
-                payload.update(tools=[edit_tool(ops)], parallel_tool_calls=False)
+                payload.update(tools=[edit_tool(ops, catalog)], parallel_tool_calls=False)
             custom = proactive and "edit_targets" not in workflow and "table_plan" not in workflow
             if custom:
                 payload["tools"].append(TRANSFORM)
@@ -429,12 +505,17 @@ class WorkflowAdvisor:
                 payload["tools"].append(REQUIREMENT)
             data = _response(payload, 28)
             if data["status"] != "completed":
-                return None
+                return unavailable("incomplete_answer")
             if can_update and (change := requirement_proposal(data["output"], context)):
+                if catalog:
+                    return outcome_payload(Outcome(kind="intent_only", reasonCode="requirement_note",
+                                                   nextAction="save_note"), model=model, requirement=change)
                 return {"model": model, "requirement": change}
             if custom and (edits := transform_proposal(data["output"], workflow)):
                 return {"model": model, "edits": edits}
             if payload.get("tools") and (edits := proposal(data["output"], workflow if proactive else None)):
+                if isinstance(edits, dict):
+                    return {"model": model, **edits}
                 return {"model": model, "edits": edits}
             text = next(p["text"] for item in data["output"] for p in item.get("content", [])
                         if p["type"] == "output_text").strip()
@@ -448,7 +529,9 @@ class WorkflowAdvisor:
                     return None
                 reply.update(codes=list(dict.fromkeys(result["codes"])), depth=result["depth"])
             return reply
-        except (KeyError, OSError, TypeError, StopIteration, ValueError, AttributeError, httpx.HTTPError):
-            return None
+        except (OSError, httpx.HTTPError):
+            return unavailable("advisor_unavailable")
+        except (KeyError, TypeError, StopIteration, ValueError, AttributeError):
+            return unavailable("invalid_answer")
         finally:
             self.slots.release()
