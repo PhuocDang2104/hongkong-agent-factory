@@ -225,3 +225,16 @@ def test_bound_csv_correction_cannot_use_an_unmapped_neighbor():
     finding = corrected.findings[1]
     assert source[finding.start:finding.end] == "-1,250.50"
     assert corrected.result().review.canApprove and corrected.result().rows == []
+
+
+def test_invalid_format_recheck_stays_inside_the_label():
+    source = "Ref: Q-1; Amount: USD -1,250.50; Other: 93"
+    draft = amount_draft(source, "USD -1,250.50")
+    assert not draft.result().review.canApprove
+    with pytest.raises(ValueError):
+        review_cells(draft, decision(draft, "93"))
+    checked = review_cells(draft, decision(draft, "", "recheck"), "93")
+    assert checked.result().review.findings[0].suggestion == ""
+    assert checked.result().review.findings[0].excerpt == "USD -1,250.50"
+    corrected = review_cells(draft, decision(draft, "-1,250.50"))
+    assert corrected.result().review.canApprove and corrected.result().rows == []

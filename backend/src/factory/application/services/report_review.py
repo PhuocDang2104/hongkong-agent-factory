@@ -105,7 +105,7 @@ def stage_report(items, body, view, table, *, enabled=True):
                 finding.impact = impact
             if finding.status != "uncertain" and not rule.accepts(table.rows[index].cells[column]):
                 finding.status, finding.reason = "uncertain", "invalid_format"
-                start, end, finding.excerpt = snippet(record, finding.start - record.start, column)
+                start, end, finding.excerpt = snippet(record, finding.start - record.start, column, table.columns)
                 finding.start, finding.end = record.start + start, record.start + end
     _record(findings)
     if not enabled and any(x.status == "uncertain" for x in findings):

@@ -120,11 +120,12 @@ def _kind(spec, table, column):
 def _label_bounds(text, name, columns):
     """Keep labelled evidence local, even when the next field lacks a separator."""
     absent = re.search(rf"(?i)(?<!\w)(?:no|without|chưa có|không có)\s+{re.escape(name)}(?!\w)", text)
-    if absent:
-        return [absent.span()], True
-    labels = list(_label(name).finditer(text))
+    labels = [m for m in _label(name).finditer(text)
+              if not absent or not absent.start() <= m.start() < absent.end()]
     owner = _OWNER.fullmatch(name.strip())
     if not labels:
+        if absent:
+            return [absent.span()], True
         if owner and (negative := _UNASSIGNED.search(text)):
             # Assignment is a person field. A separate delivery or status
             # statement cannot establish that the assignee is unknown.
@@ -136,7 +137,7 @@ def _label_bounds(text, name, columns):
     stops = {m.start() for m in re.finditer(r"[;\n。]|[.,](?=\s|$)|(?<!\w)[^\W\d_]\w*\s*[:=：]", text)
              if m.start() not in interior}
     stops.update(m.start() for key in columns for m in _label(key).finditer(text))
-    spans = []
+    spans = [absent.span()] if absent else []
     for label in labels:
         start = label.end()
         end = min((s for s in stops if s >= start), default=len(text))
@@ -206,7 +207,7 @@ def assess_cells(records: list[Record], table: ReportTable, field_specs) -> list
                 status, reason = "uncertain", "required_missing"
             excerpt = ""
             if status == "uncertain":
-                start, end, excerpt = snippet(record, start, j, bounds[0] if len(bounds) == 1 else None)
+                start, end, excerpt = snippet(record, start, j, table.columns)
             findings.append(CellFinding(
                 recordId=f"r{index}", column=j, status=status, reason=reason,
                 start=record.start + start, end=record.start + end, excerpt=excerpt,
@@ -214,7 +215,7 @@ def assess_cells(records: list[Record], table: ReportTable, field_specs) -> list
     return findings
 
 
-def snippet(record, position, column, bound=None):
+def snippet(record, position, column, columns):
     # The same excerpt restricts both manual corrections and model suggestions.
     # A binding can point into a group heading, before the current row.
     if column in record.bindings:
@@ -222,8 +223,8 @@ def snippet(record, position, column, bound=None):
         text = record.bindings[column] if start < 0 else record.source[start:end]
         offset = start
         start = 0
-    elif bound:
-        offset, end = bound
+    elif len(bounds := _label_bounds(record.source, columns[column], columns)[0]) == 1:
+        offset, end = bounds[0]
         text, start = record.source[offset:end], 0
     else:
         text, offset = record.source, 0
