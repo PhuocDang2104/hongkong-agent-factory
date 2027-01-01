@@ -201,6 +201,8 @@ class BusinessChecks:
                 coverage = result.summary()
                 if "browser_png_ocr" in result.checks:
                     coverage["untested"] = ["candidate_layout_ocr", "jpeg", "image_classification"]
+                if any(n["data"]["skill"] == "documentInput" for n in compiled["graph"]["nodes"]):
+                    coverage.setdefault("untested", []).extend(["candidate_document_layout", "remote_document_tools"])
                 if prior:
                     prior = prior | {"coverage": coverage}
                 event.update(outcome="passed" if result.passed else "failed",

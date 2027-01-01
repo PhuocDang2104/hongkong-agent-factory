@@ -38,9 +38,10 @@ TOOLS = {
 
 def catalog(enabled):
     result = {}
+    providers = {provider: enabled(provider) for provider in {"SCNet", "OpenRouter"}}
     for key, tool in TOOLS.items():
         remote = tool.provider not in {"browser", "ATOMS"}
-        status = "disabled" if remote and not enabled(tool.provider) else (
+        status = "disabled" if remote and not providers[tool.provider] else (
             "experimental" if tool.experimental else "configured" if remote else "available")
         result[key] = {"version": 1, "provider": tool.provider, "status": status,
                        "extensions": tool.extensions, "outputs": tool.outputs,

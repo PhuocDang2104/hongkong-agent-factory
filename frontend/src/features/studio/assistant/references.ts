@@ -12,7 +12,7 @@ export async function readFile(file:File,signal:AbortSignal,reader:Reader='defau
   const suffix=file.name.toLowerCase().match(/\.[a-z]+$/)?.[0]??''
   if(!formats.split(',').includes(suffix)||file.name.length>180)throw Error('format')
   const image=['.png','.jpg','.jpeg'].includes(suffix)
-  if(!file.size||file.size>(image?5:3)*1024*1024)throw Error('size')
+  if(!file.size||file.size>(image?5:3)*1024*1024)throw Error(reader==='default'?'size':'document-size')
   const name=maskLocal(file.name)
   if(image&&reader==='default'){
     const {readSource}=await import('../readSource')

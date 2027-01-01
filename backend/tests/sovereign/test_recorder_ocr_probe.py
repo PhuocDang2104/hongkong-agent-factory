@@ -98,3 +98,9 @@ def test_invalid_review_graph_fails_before_requesting_paid_extraction(proof):
 def test_text_only_does_not_require_ocr():
     (_, failure), calls = run_probe(["textInput"], lambda _: pytest.fail("Unexpected image probe"))
     assert not failure and len(calls) == 1
+
+
+def test_document_verification_covers_reviewed_rows_without_uploading_files():
+    (examples, failure), calls = run_probe(["documentInput"], lambda _: pytest.fail("Unexpected image probe"))
+    assert not failure and len(calls) == 1
+    assert examples["coverage"]["untested"] == ["candidate_document_layout", "remote_document_tools"]

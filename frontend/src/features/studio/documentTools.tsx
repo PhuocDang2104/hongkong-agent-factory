@@ -53,6 +53,8 @@ export function readerProblem(reason:string,t:Localize){
   switch(reason){
     case 'document-size': return t('Chọn tệp có nội dung, tối đa 3 MB.','Choose a nonempty file up to 3 MB.')
     case 'document-format': return t('Công cụ đã chọn không hỗ trợ định dạng này.','The selected tool does not support this file type.')
+    case '422': return t('Không đọc được chữ. Hãy kiểm tra định dạng, khóa tệp và liên kết ngoài.',
+      'No readable text. Check the format, file protection and external links.')
     case '403': return t('Công cụ này chưa được bật.','This tool is disabled.')
     case '429': return t('Đang có yêu cầu khác. Thử lại sau nhé.','Busy. Try again shortly.')
     case '504': return t('Đã hết thời gian chờ. Nhà cung cấp có thể vẫn đang xử lý tệp.',
@@ -85,7 +87,7 @@ export function DocumentTools({reader,change,disabled,kind}:Selection){
           const {name,tool}=routes[key]
           const item=catalog?.[tool]
           const enabled=item?.version===1&&['configured','experimental'].includes(item.status)
-          const status=!catalog?t('Đang kiểm tra','Checking'):!enabled?t('Chưa bật','Disabled'):
+          const status=!catalog?t('Đang kiểm tra','Checking'):!item?t('Chưa xác minh','Unverified'):!enabled?t('Chưa bật','Disabled'):
             item.status==='experimental'?t('Thử nghiệm','Experimental'):t('Đã cấu hình','Configured')
           return <option key={key} value={key} disabled={!enabled}>{name} · {status}</option>
         })}

@@ -67,19 +67,20 @@ export function InputDialog({desk,kinds,rules,close,finish}:Props) {
     if(!file||busy)return
     const controller=active.current=new AbortController()
     setProgress(image?t('Đang đọc ảnh…','Reading image…'):t('Đang đọc…','Reading…'))
-    reset()
     try{
       if(remote||documentFile){
         const extension=file.name.toLowerCase().match(/\.[a-z]+$/)?.[0]??''
         if(!accept.split(',').includes(extension))throw Error('document-format')
         const result=await readDocument(file,remote?file.name:'sample'+extension,controller.signal,reader,t)
         if(controller.signal.aborted)return
+        reset()
         setFile(file.name)
         change(result.text)
         setArtifact(result.artifact)
         markClipped(result.clipped)
         return
       }
+      reset()
       const value=await readSource(file,image,controller.signal,n=>setProgress('OCR · '+n+'%'))
       if(controller.signal.aborted)return
       setFile(file.name)
@@ -88,7 +89,7 @@ export function InputDialog({desk,kinds,rules,close,finish}:Props) {
       if(controller.signal.aborted)return
       if(remote||documentFile){
         const reason=(e as Error).message
-        if(reason!=='cancel')setError(readerProblem(reason,t))
+        if(reason!=='cancel'){reset();setError(readerProblem(reason,t))}
         return
       }
       if(e instanceof UncertainScan){

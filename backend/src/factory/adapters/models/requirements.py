@@ -75,11 +75,13 @@ Never offer a browser path to bypass a missing permission. When the task is form
 do not label a manual Studio fallback as if it performs that same action. Only provide fallback
 columns if keeping a separate register or extraction table would actually help the user.
 For feasibility.constraint report:
-- live_access for unsupported external writes, native files or real connections with no such access.
+- live_access for unsupported external writes, direct filesystem access or unavailable connections.
   Browser interactions in approved tabs and pinned synthetic reads instead use constraint=none.
   Never ask who approves an impossible write. Sample previews are not live.
 - report_input if the task needs pasted text, CSV, image, PDF or Office extraction into fields. This is different
   from reference files in chat, processing lines with a recipe, or manually filling a register.
+  Use documentInput for a text PDF, DOCX, XLSX or PPTX explicitly supplied at manual Run.
+  Optional remote tools require a fresh per-file choice. Never infer permission from attachments.
 - choose_input if you need to offer alternative entry methods for a table.
 - unavailable for another impossible operation. Otherwise none. Built-in analytics, explicit
   Studio samples and a new pure per-row skill in the sandbox are not missing live connectors.
