@@ -318,6 +318,11 @@ def plan_project(view, complete, *, review=False):
     if "acceptance" in view:
         instructions += """
 The acceptance object describes the agreed output independently of the proposed implementation.
+source_identity describes verified invariants of the current register. A unique_record_key already
+holds for each input row. Do not impose an additional operation for an invariant. Distinguish an
+explicit user request to detect violations in future data from a fact about the selected source.
+For acceptance.source register_rows use operation, for lines use input, and for report_rows use
+textInput or imageInput followed by tableReport. A specification file alone does not change that path.
 The required array belongs to the primary source, before any join or calculation. Only columns in
 skills.sources[design.source] can be partitioned there. Related inputs are checked separately by the
 unique lookup and complete_fields of each linked source. Never add computed or joined fields to required.

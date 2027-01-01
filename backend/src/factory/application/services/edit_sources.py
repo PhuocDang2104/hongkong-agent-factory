@@ -32,15 +32,22 @@ _BYPASS = re.compile(r"\b(?:skip|ignore|override|waive|disable|bypass|omit|remov
                      r"bo qua|loai bo|bo|tat|tu dong duyet|mien)\b|略過|跳過|跳过|取消")
 _NOTE = re.compile(r"\b(?:note|record this|document this|save (?:this|the) requirement|"
                    r"ghi chu|ghi nhan|luu yeu cau)\b|備註|記錄|备注")
+_MANUAL = re.compile(
+    r"(?:^|[,;.]\s*|\b(?:and|then|please|automatically|va|roi|hay|tu dong)\s+)"
+    r"(?:auto[- ]?)?(?:approve|sign|send|publish|dispatch|ky|gui|phe duyet)\b"
+    r"|^(?:請|请|自動|自动)?(?:簽署|签署|發送|发送|审批|批准)"
+)
 
 
 def control_intent(prompt: str):
     """A mandatory control cannot be removed by requesting an unrelated parameter or note."""
     plain = unicodedata.normalize("NFKD", prompt.casefold().replace("đ", "d"))
     text = "".join(c for c in plain if not unicodedata.combining(c))
-    if _BYPASS.search(text) and _CONTROL.search(text):
+    if (_BYPASS.search(text) and _CONTROL.search(text)) or _MANUAL.search(text.strip()):
         return "protected"
     return "note" if _NOTE.search(text) else "ask"
+
+
 _UNSUPPORTED = re.compile(
     r"[?？<≤%$]|\b(?:what|why|when|whether|if|should|do not|don['’]t|never|without|or|unless|except|"
     r"approve|sign automatically|send|publish|working|business|hours?|weeks?|months?|under|less than|"

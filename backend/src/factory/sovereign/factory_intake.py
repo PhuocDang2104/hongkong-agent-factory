@@ -11,7 +11,7 @@ from factory.application.telemetry import observe
 from factory.domain.generated_skill import Candidate, SkillContract
 from factory.domain.projects import TableDesign
 from factory.domain.sheets import ensure
-from factory.domain.training_graph import MEANINGS
+from factory.domain.training_graph import MEANINGS, record_key
 from factory.domain.workflow import digest
 
 from .recorder import Conflict
@@ -59,6 +59,7 @@ class FactoryIntake(StudioProject):
             for key, table in catalog["tables"].items()
         }
         return {"skills": skills, "complete_fields": complete,
+                "source_identity": {k: record_key(table) for k, table in catalog["tables"].items()},
                 "meanings": {k: MEANINGS.get(k, k) for k in skills["sources"]},
                 "joins": [{k: p[k] for k in ("from", "key", "to")} for p in catalog["paths"]]}
 

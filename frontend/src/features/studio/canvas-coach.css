@@ -29,7 +29,10 @@
   @keyframes coach-show {from{opacity:0;transform:translateY(-5px)}}
 }
 @media(max-width:700px){
-  .canvas-coach .coach-card{margin:0 10px}
+  .studio .query-body.canvas-coach:has(> .coach-card) > .query-select{display:none}
+  .studio main:has(.workflow-editor) .query-body:has(> .coach-card) .conversation{min-height:0;padding-block:4px}
+  .studio .query-body:has(> .coach-card) .conversation > .query-intro:only-child{display:none}
+  .studio .canvas-coach .coach-card{margin:0 10px;max-height:calc(100% - 92px)}
   .studio .coach-controls button{gap:4px;padding:4px}
   .coach-card{padding:7px 9px;margin:2px 0;font-size:12px}
 }

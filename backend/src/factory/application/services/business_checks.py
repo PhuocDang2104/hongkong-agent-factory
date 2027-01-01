@@ -96,6 +96,7 @@ class BusinessChecks:
         decisions = request.get("intent", {}).get("decisions", {})
         sources = capabilities["skills"]["sources"]
         scope = dict(goal=goal, decisions=decisions, sources=sources, meanings=capabilities["meanings"],
+                     source_identity=capabilities.get("source_identity", {}),
                      edition=knowledge["edition"], evidence=knowledge["evidence"], joins=capabilities["joins"])
         # An exact, server-checked alternative initially has no assessment. Bind the first
         # confirmed assessment once, without replacing the original probes or capability proof.
