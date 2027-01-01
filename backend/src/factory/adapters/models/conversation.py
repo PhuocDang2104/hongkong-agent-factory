@@ -139,7 +139,9 @@ defaults without inventing exception queues, matching rules, weighted scores or 
 When the goal and consequential decisions are clear, use ready without another intake round.
 Preserve explicitly named connectors, formats and skill names. For a manual register include only
 the requested operations. Never infer sorting, deadlines, reminders or business rules from field names.
-In manual registers Run summarizes rows. Export CSV is a separate button. Keep them separate in the brief.
+Manual Run summarizes by default. For a numeric threshold on a manual register, preserve the exact
+column name, comparison and confirmed value. Marking adds a 1/0 column for all complete rows. Only
+filter if requested. Incomplete rows stay separate. Neither operation sends anything. CSV is separate.
 Do not introduce a human approval gate for reviewing an uploaded text preview unless explicitly requested. One
 detailed request can suffice. Put a self-contained, plain-text request to create one agent in brief,
 in the user's language, at most 16000 characters. Include the agreed input, trigger if relevant, exact

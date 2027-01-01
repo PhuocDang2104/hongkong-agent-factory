@@ -1,4 +1,5 @@
 import { NodeLog } from './runtimeTrace'
+import { registerOf, registerLines } from './manualRegister'
 import { procurementWorkflow } from './procurementWorkflows'
 import { recordingLines } from './ranking'
 
@@ -90,7 +91,7 @@ function waitingReceipt(receipt:Receipt, review:PendingReview):Receipt {
 // Running the visible draft writes one receipt. Only Apply changes the graph
 // used for scheduled execution and handoffs.
 export function executeCanvas(desk: Desk, state: RecordState, graph: Graph, now: number, table?:ReportTable, board?:TenderEdition, recordings?:string[]) {
-  const log=new NodeLog(!!table)
+  const log=new NodeLog(!!table || !!registerOf(graph))
   const base = { at: now, version: desk.version, trigger: 'Canvas', action: state.settings.action, next: '' }
   try {
     if (lockedRules(desk.session)) checkWorker(graph)
@@ -100,7 +101,7 @@ export function executeCanvas(desk: Desk, state: RecordState, graph: Graph, now:
         throw Error('The report must be verified against its source before release.')
     }
     else if(needsInput(desk.session.skills)||needsInput(graph.nodes.map(n=>n.data.skill)))throw Error('Review the input before running.')
-    const output = table ? {lines:reportLines(table),summary:'Report · '+table.columns.length+' columns'} : operationResult(desk,state)
+    const output = table ? {lines:reportLines(table),summary:'Report · '+table.columns.length+' columns'} : operationResult(desk,state,undefined,graph)
     const result = evaluate(graph, output.lines, desk.bank?.policies, [], board?.lines, recordings,log)
     const pendingReview = checkpoint(desk,graph,output.lines,state.seen,'Canvas',result)
     if(pendingReview && board) pendingReview.apify=board.lines
@@ -108,6 +109,7 @@ export function executeCanvas(desk: Desk, state: RecordState, graph: Graph, now:
     if(pendingReview&&table)pendingReview.table=table
     const receipt: Receipt = {
       ...(!pendingReview && table ? {table}:{}),
+      ...(result.sheet ? {sheet:result.sheet} : {}),
       ...base, lines: result.lines, status:'COMPLETED',
       summary: (board?.label ?? output.summary) + ' · Workflow output ' + result.lines.length,
     }
@@ -161,7 +163,7 @@ export function initialRecord(desk: Desk): RecordState {
   return {
     edit: 0,
     settings: {
-      action: desk.session.versions[desk.version-1]?.factory?.table || desk.session.versions.at(-1)?.policy || needsInput(desk.session.skills) ? 'report' : bankAction(desk.id) ?? (desk.bank && reportFor(prompt) ? 'report' :
+      action: registerOf(desk.session.versions[desk.version-1]?.factory?.graph) || desk.session.versions[desk.version-1]?.factory?.table || desk.session.versions.at(-1)?.policy || needsInput(desk.session.skills) ? 'report' : bankAction(desk.id) ?? (desk.bank && reportFor(prompt) ? 'report' :
         desk.id === starter.id ? 'radar' : news ? 'digest' : brief ? 'summary' : 'report'),
       keywords: keywords.join(', '),
       source: bankAction(desk.id) ? '' : sampleFeed,
@@ -295,7 +297,8 @@ export function configure(
   if (!desk) throw Error('Agent unavailable. Reopen the agent list.')
   const old = records[id] ?? initialRecord(desk)
   if (old.pendingReview) throw Error('Resolve the pending approval before changing settings.')
-  if ((desk.session.versions[desk.version-1]?.factory?.table || needsInput(desk.session.skills)) && (settings.frequency!=='off'||settings.next||settings.action!=='report'))
+  const factory=desk.session.versions[desk.version-1]?.factory
+  if ((registerOf(factory?.graph) || factory?.table || needsInput(desk.session.skills)) && (settings.frequency!=='off'||settings.next||settings.action!=='report'))
     throw Error('This report needs fresh input. Run it manually on Canvas.')
   if (edit !== old.edit) throw Error('Settings changed in another tab. Reopen Configure.')
   if (
@@ -451,9 +454,10 @@ export function execute(
     const readsBoard = flow?.nodes.some(n => n.data.skill === 'apify')
     const board = readsBoard ? editions?.board : undefined
     if (!board && readsBoard) throw Error('Refresh the tender board and run again.')
-    const log=new NodeLog()
+    if (registerOf(flow) && (scheduled || input || next)) throw Error('Run this register manually without a handoff.')
+    const log=new NodeLog(!!registerOf(flow))
     if(!flow)log.begin('operation','operation',input??[settings.source],[],action,settings.keywords)
-    const output = operationResult(resolved, state, input)
+    const output = operationResult(resolved, state, input, flow)
     if(!flow)log.end(output.lines)
     const execution = flow && evaluate(flow, output.lines, desk.bank?.policies, [], board?.lines, editions?.recordings, log)
     const pendingReview = execution && flow && checkpoint(desk,flow,output.lines,output.seen,trigger,execution)
@@ -461,6 +465,7 @@ export function execute(
     if (pendingReview && editions?.recordings) pendingReview.recordings=editions.recordings
     input = execution ? execution.lines : output.lines
     const receipt: Receipt = {
+      ...(execution?.sheet ? {sheet:execution.sheet} : {}),
       at: now,
       version: desk.version,
       trigger,
@@ -519,11 +524,23 @@ export function decideReview(desks:Desk[], records:Registry, id:string, token:st
   return {result,records:next ? execute(desks,updated,next,now,false,editions,{input:receipt.lines,from:desk.title}) : updated}
 }
 
-export function operationResult(desk: Desk, state: RecordState, input?: string[]) {
+export function operationResult(desk: Desk, state: RecordState, input?: string[], graph?:Graph) {
   const { settings } = state
   const { action } = settings
   let output
   const vi = typeof document !== 'undefined' && document.documentElement.lang === 'vi'
+  const revision=desk.session.versions[desk.version-1]
+  const register=registerOf(revision?.factory?.graph)
+  const active=registerOf(graph ?? state.workflow ?? revision?.factory?.graph)
+  if (register || active) {
+    if (!register || !equal(register,active) || action!=='report' || input ||
+        !equal(register.fields,revision.spec.fields.map(({name,type})=>({name,type}))))
+      throw Error('Restore the verified register for this version before running.')
+    const key=rowsKey(desk.id,desk.version)
+    const saved=account ? account.read(key)??[] : JSON.parse(localStorage.getItem('atomix.tool.'+desk.id+'.'+desk.version)??'[]')
+    const lines=registerLines(saved)
+    return {lines,seen:state.seen,summary:(vi?'Sổ nhập tay':'Manual register')+' · v'+desk.version+' · '+lines.length}
+  }
   if (action === 'sourcing' || action === 'banking' || action === 'signals') {
     if (!desk.bank) throw Error('ACB edition unavailable.')
     const result = action === 'sourcing' ? procurement(desk.bank, vi)
@@ -568,7 +585,7 @@ export function publishWorkflow(desk: Desk, records: Registry, edit: number, wor
     if (lockedRules(desk.session)) checkWorker(workflow)
     if (desk.id !== starter.id && !workflow.nodes.some((n) => n.data.skill === 'operation' || n.data.skill === 'apify' || aiSource(n.data.skill)))
       throw Error('Connect the agent’s data source.')
-    evaluate(workflow, operationResult(desk, state).lines, desk.bank?.policies)
+    evaluate(workflow, operationResult(desk, state, undefined, workflow).lines, desk.bank?.policies)
   }
   return { ...records, [desk.id]: { ...state, workflow, edit: edit + 1 } }
 }

@@ -17,7 +17,7 @@ from factory.domain.training_graph import MEANINGS
 from factory.domain.workflow import digest
 from factory.sovereign.recorder import Conflict
 from .automation import INTERACTIVE
-from .business_checks import criteria_failure, unverified_parameters
+from .business_checks import criteria_failure, register_controls, unsupported_rows, unverified_parameters
 from .feasibility import check_feasibility, policy
 from .intake_decisions import DecisionCheck, Intake, bind_assessment, environment
 from .skill_registry import dag_skills
@@ -60,6 +60,8 @@ def verified_scope(plan):
         return {"table": table, "meaning": MEANINGS.get(design.get("source"), ""),
                 "needs_skill_review": "contract" in plan}
     steps = [s["skill"] for s in plan.get("steps", [])]
+    if register := (plan.get("_verification") or {}).get("register"):
+        return {"steps": steps, "register": register, "trigger": "manual", "delivery": "Studio sheet and CSV"}
     descriptions = dag_skills("tableReport" in steps)
     return {"steps": steps, "meaning": {key: descriptions[key] for key in steps if key in descriptions}}
 
@@ -211,6 +213,7 @@ class Assessments:
                         binding = assessment_scope(body.thread, reference_key(data), intake)
                         checked = check_alternative(brief, catalog, effect if effect in INTERACTIVE else "",
                                                     source_scope=binding,
+                                                    controls=register_controls(intake.decisions if intake else None),
                                                     decisions=facts["decisions"])
                     except (Busy, Unavailable):
                         # A retry can use these facts, but no old approval, plan or offer.
@@ -220,11 +223,7 @@ class Assessments:
                 if uncovered:
                     with observe("factory.verification", "evaluator", criteria_required=len(uncovered),
                                  criteria_checked=0, outcome="blocked", reason_code="unverified"):
-                        reason = ("Sổ nhập tay chỉ cung cấp số liệu tổng hợp khi chạy. Mình chưa xác minh được "
-                                  "quy tắc trên từng dòng. Bạn muốn giữ quy tắc và đổi nguồn, hay chỉ tạo sổ nhập tay?"
-                                  if vi else "The manual register only supplies a summary at run time. "
-                                  "I couldn't verify the rule on individual rows. Would you like to keep the rule "
-                                  "and change the source, or create just the manual register?")
+                        reason = unsupported_rows(vi)
                         checked = {"issue": "business_check", "reasonCode": "unverified", "clarify": reason}
                 if checked and checked.get("issue") and checked.get("reasonCode"):
                     result["reasonCode"] = checked["reasonCode"]

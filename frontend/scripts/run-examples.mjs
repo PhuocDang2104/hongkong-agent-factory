@@ -9,6 +9,7 @@ const outcomes = batches.map(rows => {
   const reviews = []
   for (;;) {
     const state = evaluate({ ...graph, nodes }, rows, undefined, approved)
+    if (state.sheet) return state.sheet
     if (!state.waiting) return { rows: state.lines, reviews }
     if (state.lines.length || approved.length >= nodes.length || approved.includes(state.waiting))
       throw new Error('Invalid approval boundary')

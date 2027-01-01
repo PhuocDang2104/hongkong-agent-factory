@@ -9,6 +9,8 @@ import { useLanguage } from './language'
 import './run-document.css'
 import { TraceLink } from './TraceLink'
 import { TableResult } from './assistant/TableResult'
+import { registerOf } from './manualRegister'
+import { RegisterDownload, RegisterLink } from './RegisterControls'
 
 function Reader({file,close}:{file:BriefFile;close:()=>void}){
   const {t}=useLanguage()
@@ -37,7 +39,16 @@ export function RunViewer({desk,entry,close,stepName}:{desk:Desk;entry:Receipt;c
   const {vi,t}=useLanguage()
   const rev=desk.session.versions[entry.version-1]
   const title=stepName??rev?.spec.title??desk.title
-  if(entry.sheet)return <CanvasWindow title={title} close={close} actions={<TraceLink run={entry.traceRun}/>}><TableResult sheet={entry.sheet} source={rev?.factory?.table?.design.source??''}/></CanvasWindow>
+  if(entry.sheet){
+    const register=registerOf(rev?.factory?.graph)
+    return <CanvasWindow title={title} close={close} actions={<>
+      {register && entry.version===desk.version && <RegisterLink desk={desk}/>}
+      {register && <RegisterDownload sheet={entry.sheet}/>}
+      <TraceLink run={entry.traceRun}/>
+    </>}>
+      <TableResult sheet={entry.sheet} source={register?'register_rows':rev?.factory?.table?.design.source??''}/>
+    </CanvasWindow>
+  }
   const rows=entry.lines.map(readRank)
   if(rows.length && rows.every(r=>r!==undefined))return <RankSheet title={title} traceRun={entry.traceRun} rows={rows} at={entry.at} close={close} provenance={entry.summary}/>
   if(!readable(entry))return <CanvasWindow close={close} title={title}><div className="flow-items">{t('Không có kết quả phù hợp.','No matches.')}</div></CanvasWindow>

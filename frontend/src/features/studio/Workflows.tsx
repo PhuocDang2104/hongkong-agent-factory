@@ -6,6 +6,7 @@ import { WorkflowGrid, WorkflowLayout, type WorkflowBack } from './WorkflowLayou
 import { AgentSchedule } from './AgentSchedule'
 import { CanvasStart } from './CanvasStart'
 import { RunViewer } from './RunDocument'
+import { RegisterInfo, RegisterLink } from './RegisterControls'
 import { InputDialog } from './InputDialog'
 import { canApproveStep, inputKinds, needsInput, reportRules, ruleText, type ReportTable } from './inputReport'
 import type { Receipt } from './operations'
@@ -884,7 +885,10 @@ function Editor({
                     {current.data.skill === 'hitl' && <label>{t('Hướng dẫn duyệt','Review instructions')}
                       <textarea disabled={blocked} rows={3} maxLength={500} value={current.data.text ?? ''} onChange={e=>changeText(e.target.value)}/>
                     </label>}
-                    {current.data.skill === 'operation' && desk && record && (
+                    {current.data.register ? <div className="flow-items">
+                      <RegisterInfo program={current.data.register}/>
+                      <RegisterLink desk={desk}/>
+                    </div> : current.data.skill === 'operation' && desk && record && (
                       <div className="flow-items">
                         <h3>{builtInLabel(actions[record.settings.action], vi)}</h3>
                         <p>{desk.title}</p>

@@ -10,6 +10,7 @@ from factory.application.telemetry import graph_step, isolated, observe
 from factory.domain.conversation import Chat
 from factory.domain.automation import Device
 from factory.domain.links import hide
+from factory.domain.manual_register import bind_register
 
 from factory.application.services.factory_context import effort, protect, retrieve
 from factory.application.services.skill_registry import graph_effects
@@ -61,6 +62,7 @@ class ChatContext(TypedDict, total=False):
     device: Device
     request_recipes: list
     suggestion: dict
+    controls: list
 
 
 def require_response(value):
@@ -100,7 +102,8 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
             budget = 90 if request.get("intent", {}).get("decisions") else 45
         initial = bool(ctx.get("check_only") and not request.get("effect") and not library)
         deadline = monotonic() + budget
-        prepared = checks.prepare(request, knowledge, capabilities, deadline, ctx.get("checked_plan"))
+        criteria_request = request | {"controls": ctx["controls"]} if ctx.get("controls") else request
+        prepared = checks.prepare(criteria_request, knowledge, capabilities, deadline, ctx.get("checked_plan"))
         return {"knowledge": knowledge, "capabilities": capabilities, "reasoning": effort(goal, initial=initial),
                 "attempt": 0, "deadline": deadline, **prepared}
 
@@ -172,6 +175,7 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
                 compiled = {}
             else:
                 compiled = compile_plan(candidate["steps"], state["knowledge"])
+                bind_register(candidate, compiled, state.get("verification"))
             if runtime.context.get("check_only"):
                 factory.preflight(candidate | compiled, state["request"], runtime.context)
         except (KeyError, TypeError, AttributeError, ValueError, ArithmeticError) as exc:
@@ -305,12 +309,14 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
         ctx = runtime.context
         body = ctx["body"]
 
-        def check_alternative(brief, catalog, effect="", *, decisions=None, source_scope=""):
+        def check_alternative(brief, catalog, effect="", *, decisions=None, source_scope="", controls=()):
             request = dict(brief=brief, language=body.locale, input_reports=body.input_reports,
                            recipes=ctx.get("request_recipes", []), effect=effect,
                            intent={"decisions": decisions or {}})
             probe = dict(session=ctx["session"], extensions=ctx.get("extensions"), catalog=catalog,
                          check_only=True, device=body.device, source_scope=source_scope)
+            if controls:
+                probe["controls"] = controls
             try:
                 with observe("factory.precheck", "agent", check_only=True, payload=request) as check:
                     result = isolated(factory_graph.invoke)({"request": request}, context=probe)["result"]

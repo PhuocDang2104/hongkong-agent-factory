@@ -1014,6 +1014,49 @@ def test_v2_summary_only_examples_do_not_prove_a_per_record_rule(interview, monk
     assert "summary" in answer["reply"] and answer["assessment"]["blockers"] == ["logic"]
 
 
+def test_v2_manual_register_bound_to_confirmed_value_through_build(interview, monkeypatch):
+    from factory import bootstrap
+    from factory.adapters.models.examples import ExampleAuthor
+    from factory.entrypoints import recorder
+
+    browser, body, _ = interview
+    body.update(message=body["message"] + ". Flag age from 6 days.", decision_version=2)
+    req = dict(source="register_rows", key="Case", scope="all", predicate="", missing="separate",
+               duplicates="keep", evidence=["goal"], unit="days", approvals=0, forbidden=["send"],
+               rules=[dict(id="late", left="Age", op=">=", right="6")], outputs=["Case", "Age", "late"])
+    planner_calls = []
+
+    def planner(payload, timeout):
+        name = payload["tools"][0]["name"]
+        planner_calls.append(name)
+        view = json.loads(payload["input"])
+        register = view["acceptance"]["register"]
+        assert register["rules"] == req["rules"] and "cases" not in view["acceptance"]
+        args = {"verdict": "pass", "issues": [], "question": ""}
+        if name == "build_project":
+            args = dict(title="Case age", fields=register["fields"], layout="Table", goal="Report",
+                        reply="Review", lang="en", steps=[
+                            dict(id=k, skill=k, label="", parents=["operation"] if i else [], parameter="", rules=[])
+                            for i, k in enumerate(["operation", "output"])])
+        return dict(status="completed", output=[dict(type="function_call", name=name, arguments=json.dumps(args))])
+
+    monkeypatch.setenv("ATOMS_FACTORY_CONTRACT_V2", "1")
+    monkeypatch.setattr(ExampleAuthor, "criteria", lambda *_: req)
+    monkeypatch.setattr(workflow_assistant, "_response", planner)
+    service = bootstrap.pip_projects(learning, conversation, assessments, recorder.extensions, recorder.automation)
+    monkeypatch.setattr(recorder, "projects", service)
+    answer = browser.post(BASE + "chat", json=body).json()
+    assert answer["discovery"]["stage"] == "ready"
+    brief = answer["discovery"]["brief"]
+    preview = browser.post(BASE + "project/preview", json=dict(
+        brief=brief, language="en", assessment=answer["assessment"]["id"])).json()
+    assert preview["planning"]["business_test"] == {"scope": "register_rows", "passed": 3}
+    built = browser.post(BASE + "project", json=dict(
+        project=str(uuid4()), language="en", brief=brief, ticket=preview["ticket"])).json()
+    assert built["factory"]["graph"]["nodes"][0]["data"]["register"]["rules"] == req["rules"]
+    assert planner_calls == ["build_project", "review_project"]
+
+
 def test_v2_selected_offer_has_the_same_frozen_examples_and_one_architect(interview, monkeypatch):
     from factory import bootstrap
     from factory.adapters.models.examples import ExampleAuthor

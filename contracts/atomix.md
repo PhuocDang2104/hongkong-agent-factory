@@ -162,6 +162,22 @@ Clients use one clock for all views. The demo advances automatically and wraps a
 
 ## Agentic Factory workspace
 
+### Manual register execution
+
+An operation without a `register` keeps the count, totals and status summary. A verified
+`operation.register` connects directly to output. Its ordered `fields` name text and numeric
+inputs, `rules` compare a numeric field with a literal threshold and yield 1 or 0, and
+`scope` is `all` or `where` with a named predicate. `outputs` lists the visible columns.
+Before planning, Factory checks the capabilities and resolved thresholds. Before creation,
+the Studio evaluator must match the independent oracle on raw synthetic form entries.
+
+Studio reads one account, agent and revision at a time. Each saved typed entry appends a
+hidden UUID after the user cells. Edits preserve it, duplicate entries receive distinct IDs.
+Manual Run accepts up to 500 entries. Blank numeric operands appear in the incomplete section.
+Invalid values or duplicate identities block the run. The sheet preserves row identity as
+`_rowId` outside the visible columns. CSV exports visible results only. No scheduled run,
+outbound delivery or write to a connected system is part of this operation.
+
 Pip and Query share a project. A conversation or a draft edit grants no run or publication rights. An assessed preview enters the LangGraph Factory subgraph with the masked brief (up to 16,000 characters) and scoped recipe definitions. The user confirms the resulting ticket to resume the same tested plan. Raw attachments and the discussion stay outside Factory planning. The public demo can retrieve only the shared training schema, approved public guidance and available tool metadata. Never infer access to a role from a browser field.
 
 Plan a directed acyclic graph with one terminal output. Check each dependency, review the draft against the brief, refine within a finite budget, then test it before saving. At run time a pending review stops output. A rejection ends that attempt and the user can revise the draft. Approval resumes only the reviewed run. A failed or ambiguous plan goes back to the same conversation without creating a version.

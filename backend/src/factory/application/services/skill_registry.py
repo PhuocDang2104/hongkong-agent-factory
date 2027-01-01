@@ -70,8 +70,17 @@ DEPENDENCIES = {
     "coaching": ["transcribe"], "transcribe": ["recordings"],
     "model": ["analyze"], "textInput": ["tableReport"], "imageInput": ["tableReport"],
 }
-COMMON = {"operation": "Manual data entry from spec.fields. Built-in Table/Board, search, CSV button and "
-                       "Run summary of record count, number totals and status counts. Connect directly to output.",
+ROW_BOUNDARIES = {
+    "register_rows": {"default": "summary", "verified": "typed_rows", "identity": "saved row UUID",
+                      "operators": ["=", "!=", "<", "<=", ">", ">="], "actions": ["flag", "filter"],
+                      "trigger": "manual", "missing": "separate", "duplicates": "keep",
+                      "maxRows": 500, "maxColumns": 14},
+    "lines": {"default": "text", "operators": []},
+    "report_rows": {"default": "extracted_rows", "operators": []},
+}
+COMMON = {"operation": "Manual data entry from spec.fields. Table/Board, search, CSV button. Run summarizes by default. "
+                       "With acceptance.register, Run compares a numeric column to a confirmed threshold, "
+                       "returns individual typed rows with 1/0 flags or filters matches. Connect directly to output.",
           "output": "single terminal",
           "recipe": "ordered line rules. clean removes #, upper/lower, unique, sort, keep/exclude, limit and email",
           "saved": "existing scoped line transformation"}
@@ -128,7 +137,8 @@ def execution_catalog(device=None):
 def capabilities(catalog, input_reports=False, device=None):
     """Only descriptions for the conversation. Planner instructions stay inside Factory."""
     skills = registry(catalog, input_reports, device)
-    return {"modes": skills["modes"], "effects": manifests(dag_skills(input_reports)),
+    return {"modes": skills["modes"], "row_boundaries": skills["row_boundaries"],
+            "effects": manifests(dag_skills(input_reports)),
             "tasks": [book["description"] for book in skills["business"].values()],
             "studio": dag_skills(input_reports), "connectors": skills["connectors"],
             "browser_operations": skills["execution"]["browser"],
@@ -167,6 +177,7 @@ def registry(catalog, input_reports=False, device=None):
     sheet["partition"] = {"id": "sheet.partition@1", "usage": "Split missing source fields before arithmetic"}
     return {
         "modes": checked_modes(dag_skills(input_reports)),
+        "row_boundaries": ROW_BOUNDARIES,
         "business": {k: v for k, v in playbooks().items()
                      if set(v["requires"]) <= sheet.keys() and set(v["sources"]) <= tables.keys()},
         "execution": {"studio": studio_skills(input_reports) | {

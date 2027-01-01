@@ -1,9 +1,10 @@
-/* global document, localStorage, confirm, URL, Blob, setTimeout */
+/* global document, localStorage, confirm, URL, Blob, setTimeout, crypto */
 'use strict'
 const $=id=>document.getElementById(id)
 const data=JSON.parse($('definition').textContent)
 const {spec,revision,store,accent}=data
 const {fields,layout,formula}=spec
+const typed=$('editor').dataset.register==='typed'
 document.documentElement.style.setProperty('--brand',accent)
 document.title=document.querySelector('h1').textContent=spec.title
 $('version').textContent='v'+revision+' · '+layout
@@ -28,7 +29,7 @@ const inputs=fields.map((f,i)=>{
   else if(input.tagName==='INPUT')input.type=f.type
   if(f.type==='number')input.step='any'
   else input.maxLength=500
-  input.required=i===0||(calc&&f.type==='number')
+  input.required=typed?!!f.required:i===0||(calc&&f.type==='number')
   return input
 })
 $('filter').hidden=statusIndex<0||!spec.search
@@ -50,7 +51,7 @@ if(shared){
  })
 }else try{
  const saved=JSON.parse(localStorage.getItem(store)||'[]')
- if(Array.isArray(saved))records=saved.filter(row=>Array.isArray(row)&&row.length===labels.length&&row.every(x=>typeof x==='string'))
+ if(Array.isArray(saved))records=saved.filter(row=>Array.isArray(row)&&row.length===labels.length+Number(typed)&&row.every(x=>typeof x==='string'))
 }catch{temporary()}
 async function persist(message){
  if(shared){
@@ -83,7 +84,11 @@ $('clear-entry').onclick=clear
 $('editor').onsubmit=e=>{
  e.preventDefault()
  const row=inputs.map(i=>i.value.trim())
- if(!row[0]){inputs[0].focus();$('feedback').textContent='Complete the first field.';return}
+ if(typed){
+  if(!row.some(Boolean)){inputs[0].focus();$('feedback').textContent='Enter at least one value.';return}
+  if(editing===null&&records.length>=500){$('feedback').textContent='A register run accepts up to 500 entries.';return}
+  row.push(editing===null?crypto.randomUUID():records[editing][fields.length])
+ }else if(!row[0]){inputs[0].focus();$('feedback').textContent='Complete the first field.';return}
  if(calc){
   const result=calculate(row)
   if(!result){$('feedback').textContent='Check the numbers and the divisor.';return}
@@ -109,7 +114,7 @@ function actions(parent,row){
 }
 function visible(){
  const key=$('search').value.toLowerCase().trim()
- return records.filter(r=>(!$('filter').selectedIndex||r[statusIndex]===$('filter').value)&&r.some(v=>v.toLowerCase().includes(key)))
+ return records.filter(r=>(!$('filter').selectedIndex||r[statusIndex]===$('filter').value)&&r.slice(0,labels.length).some(v=>v.toLowerCase().includes(key)))
 }
 function render(){
  const rows=visible()
@@ -142,14 +147,14 @@ function render(){
    const body=el('tbody',table)
    rows.forEach(row=>{
      const tr=el('tr',body)
-     row.forEach(v=>el('td',tr,v||'—'))
+     row.slice(0,labels.length).forEach(v=>el('td',tr,v||'—'))
      actions(el('td',tr),row)
    })
  }
 }
 $('csv').onclick=()=>{
  const quote=x=>'"'+(/^\s*[=+\-@\t\r]/.test(x)?"'":'')+x.replace(/"/g,'""')+'"'
- const table=[labels,...visible()].map(row=>row.map(quote).join(',')).join('\r\n')
+ const table=[labels,...visible()].map(row=>row.slice(0,labels.length).map(quote).join(',')).join('\r\n')
  const url=URL.createObjectURL(new Blob(['\ufeff',table],{type:'text/csv;charset=utf-8'}))
  const link=document.createElement('a')
  link.href=url;link.download='entries.csv';link.click()

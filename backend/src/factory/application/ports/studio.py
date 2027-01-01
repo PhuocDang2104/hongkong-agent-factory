@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Annotated, Literal, Protocol
 from uuid import UUID
 
 from factory.domain.intent import Intent
+from factory.domain.manual_register import Register
 from factory.domain.report_rules import ReportRules
 from factory.domain.projects import BRIEF_LIMIT, TableApproval
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, TypeAdapter, model_validator
@@ -72,6 +73,7 @@ NodeSkill = Native | Literal["operation", "output", "recipe", "context", "tableS
 
 class NodeData(Model):
     skill: NodeSkill
+    register: Register | None = None
     reportRules: ReportRules = Field(default_factory=list)
     recipe: Recipe | None = None
     label: str | None = None
@@ -214,6 +216,12 @@ class Graph(Model):
             raise ValueError("Unknown node")
         if any(n.data.skill == "recipe" and not n.data.recipe for n in self.nodes):
             raise ValueError("Missing recipe")
+        for n in self.nodes:
+            if n.data.register and (n.data.skill != "operation" or n.data.text or len(self.nodes) != 2
+                                    or len(self.edges) != 1 or self.edges[0].source != n.id
+                                    or not any(m.data.skill == "output" and self.edges[0].target == m.id
+                                               for m in self.nodes)):
+                raise ValueError("Invalid register operation")
         return self
 
 
