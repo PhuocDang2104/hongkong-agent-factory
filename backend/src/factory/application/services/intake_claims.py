@@ -5,7 +5,7 @@ never provide values, precedence, permissions or a negative conflict verdict.
 """
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 
 from factory.domain.decision_set import MAX_CLAIMS, Claim, EvidenceRef, Scope
@@ -43,14 +43,13 @@ def sources(data):
 
 # Business parameters, separate from executable permissions or the model's seven summary fields.
 ANCHOR = {key: TRACKER_PARAMETERS[key][0] for key in ("minDays", "reminderDays", "limit", "language")}
-ANCHOR.update(threshold="tableReport", ceiling="tableReport", interval="trigger")
+ANCHOR.update(threshold="tableReport", interval="trigger")
 LABELS = {
-    "minDays": ("Mốc lọc thời gian chờ", "Minimum waiting time"),
+    "minDays": ("Thời gian chờ", "Waiting time"),
     "reminderDays": ("Mốc bắt đầu nhắc", "Reminder threshold"),
     "limit": ("Số dòng tối đa", "Row limit"),
     "language": ("Ngôn ngữ thư nháp", "Draft language"),
-    "threshold": ("Ngưỡng dưới", "Lower threshold"),
-    "ceiling": ("Ngưỡng trên", "Upper threshold"),
+    "threshold": ("Ngưỡng lọc", "Filter threshold"),
     "interval": ("Chu kỳ", "Interval"),
 }
 UNITS = {
@@ -71,10 +70,14 @@ NUMBER = re.compile(r"(?<![\w.,-])(?P<value>\d{1,18}(?:[.,]\d{1,8})?)(?!\d)"
 LANGUAGE = re.compile(r"\b(english|tieng anh|vietnamese|tieng viet)\b")
 REMINDER = re.compile(r"\b(remind(?:er)?s?|follow[ -]?up|nhac|don doc|reminderdays)\b")
 FILTER = re.compile(r"\b(filter|loc|keep|giu|mindays|minimum wait)\b")
-LIMIT = re.compile(r"\b(?:top|first|limit(?:ed)?(?: to)?|gioi han|toi da|at most|maximum(?: of)?)\s*[:=]?\s*$")
+LIMIT = re.compile(r"\b(?:top|first|limit(?:ed)?(?: to)?|gioi han)\s*[:=]?\s*$")
 ABOVE = re.compile(r"(?:\b(?:over|above|more than|greater than|older than|exceeds?|tren|hon|qua|vuot)|(?<![=>])>)\s*$")
 BELOW = re.compile(r"(?:\b(?:under|below|less than|fewer than|duoi|it hon)|<)\s*$")
-UPPER = re.compile(r"(?:\b(?:at most|up to|toi da|khong qua)|<=|≤)\s*$")
+UPPER = re.compile(r"(?:\b(?:at most|up to|no more than|toi da|khong qua|khong lon hon)|<=|≤)\s*$")
+LOWER = re.compile(r"(?:\b(?:at least|no less than|toi thieu|it nhat|khong duoi|from|tu)|>=|≥)\s*$")
+COMPARISONS = (("<=", UPPER), (">=", LOWER), ("<", BELOW), (">", ABOVE))
+START = re.compile(r"\b(?:from|tu)\s*$")
+FLAG = re.compile(r"\b(?:flag|mark|alert|canh bao|danh dau)\b")
 CRITERION = re.compile(r"\b(?:threshold|nguong|cutoff|moc|minimum|toi thieu|at least|from|tu|ngay thu|day)\s*[:=]?\s*$|(?:>=|≥)\s*$")
 FREQUENCY = re.compile(r"\b(?:every|moi|each|lap lai sau)\s*$")
 GROUP = re.compile(r"\b(group|nhom|region|vung|category|loai|priority|uu tien)\s*[:=]?\s+([\w-]{1,40})\b")
@@ -96,19 +99,21 @@ class Span:
     start: int
     end: int
     correction: bool = False
+    cutoff: bool = False
+    value_start: int | None = None
 
 
 def unit_key(text):
     return next((name for name, (pattern, *_) in UNITS.items() if re.fullmatch(pattern, text)), None)
 
 
-def number_value(raw, field, unit, prefix):
+def number_value(raw, field, unit, prefix, *, assignment=True):
     number = Decimal(raw.replace(",", "."))
     # Only single-valued integer parameters support normalization of an open endpoint.
     if unit in ("calendar_day", "row") and field in TRACKER_PARAMETERS and number == int(number):
-        if ABOVE.search(prefix) and not UPPER.search(prefix):
+        if assignment and ABOVE.search(prefix) and not UPPER.search(prefix):
             number += 1
-        elif BELOW.search(prefix):
+        elif assignment and BELOW.search(prefix) and not LOWER.search(prefix):
             number -= 1
         return "integer", int(number)
     if unit == "money":
@@ -121,16 +126,25 @@ def target(prefix, suffix, unit):
         return "interval"
     if unit == "row" or unit == "number" and LIMIT.search(prefix):
         return "limit"
-    if UPPER.search(prefix) or BELOW.search(prefix):
-        return "ceiling"
     if unit in ("calendar_day", "business_day") or re.search(r"\b(?:day|ngay thu)\s*$", prefix):
         cues = [(match.start(), name) for regex, name in ((REMINDER, "reminderDays"), (FILTER, "minDays"))
                 for match in regex.finditer(prefix)]
         if cues:
             return max(cues)[1]
         return "reminderDays" if REMINDER.search(suffix) else "minDays"
-    if (unit and unit != "number") or ABOVE.search(prefix) or CRITERION.search(prefix):
+    if unit != "number" or CRITERION.search(prefix) or any(regex.search(prefix) for _, regex in COMPARISONS):
         return "threshold"
+
+
+def comparison(prefix, field):
+    # Cutoffs stored in single-valued controls are assignments. Explicit filter
+    # bounds on a measured value share a scope, regardless of their direction.
+    if field in ("limit", "interval", "reminderDays"):
+        return "set", 0
+    for op, pattern in COMPARISONS:
+        if match := pattern.search(prefix):
+            return op, len(match[0])
+    return "set", 0
 
 
 def condition(clause):
@@ -158,7 +172,9 @@ def extract(scope: Scope, source: Source, hints=()):
         explicit = RULE_ROW.match(clause)
         if source.table and not explicit:
             continue
-        for match in NUMBER.finditer(clause):
+        # Search the original string with a starting offset. CSV row numbers
+        # and spreadsheet cell coordinates are metadata, never rule values.
+        for match in NUMBER.finditer(clause, explicit.end() if explicit else 0):
             start, end = match.start(), match.end("unit") if match["unit"] else match.end("value")
             left = clause[max(0, start - 128):start]
             prefix = re.split(r"\.(?=\s)|,(?=\s)", left)[-1]
@@ -169,19 +185,22 @@ def extract(scope: Scope, source: Source, hints=()):
             for hint in hints:
                 if hint[0] <= pos and line.start() + end <= hint[1] and (not field or field == "threshold"
                                                                        and unit == "number"):
-                    field = hint[2]
+                    field = "threshold" if hint[2] == "ceiling" else hint[2]
             if not field or not unit:
                 continue
             if unit == "number" and field in TRACKER_PARAMETERS:
                 unit = TRACKER_PARAMETERS[field][1]
             partition = condition(prefix + " " + suffix)
-            domain, value = number_value(match["value"], field, unit, prefix)
+            op, width = comparison(prefix, field)
+            domain, value = number_value(match["value"], field, unit, prefix, assignment=op == "set")
+            pos -= width
             ref = source.cite(pos, line.start() + end)
             claim = Claim(id=digest(ref.model_dump()), scope=scope.at(ANCHOR[field], field, partition),
-                          domain=domain, unit=unit, currency=match["unit"].upper() if unit == "money" else "",
+                          op=op, domain=domain, unit=unit, currency=match["unit"].upper() if unit == "money" else "",
                           subject="duration" if unit in ("calendar_day", "business_day", "minute", "hour", "second")
                           else unit, value=value, evidence=[ref], priority=2 if field == "reminderDays" else 1)
-            yield Span(claim, pos, line.start() + end, source.kind == "user" and corrected(clause, start, end))
+            yield Span(claim, pos, line.start() + end, source.kind == "user" and corrected(clause, start, end),
+                       bool(START.search(prefix) or FLAG.search(prefix)), pos + width)
             if explicit:
                 break
         if not re.search(r"\b(?:drafts?|emails?|mail|thu|nhap|reminders?|nhac|language|ngon ngu)\b", clause):
@@ -201,7 +220,8 @@ def collect(scope, inputs, proposals):
     by_key = {source.key: source for source in inputs}
     for proposal in proposals:
         source = by_key.get(proposal.source)
-        if not source or source.table or source.text.count(proposal.quote) != 1 or proposal.field not in ANCHOR:
+        field = "threshold" if proposal.field == "ceiling" else proposal.field
+        if not source or source.table or source.text.count(proposal.quote) != 1 or field not in ANCHOR:
             missing.append("citation")
             continue
         start = source.text.index(proposal.quote)
@@ -220,7 +240,29 @@ def collect(scope, inputs, proposals):
             missing.append("invalid_value")
     for key, citations in hints.items():
         for start, end, field in citations:
-            if not any(s.claim.evidence[0].source_id == key and start <= s.start and s.end <= end
-                       and s.claim.scope.field == field for s in spans):
+            if not any(s.claim.evidence[0].source_id == key and start <= (s.value_start or s.start) and s.end <= end
+                       and (s.claim.scope.field == field or field == "ceiling" and s.claim.op.startswith("<"))
+                       for s in spans):
                 missing.append("citation")
+    # "Start from N" and an explicit minDays cell designate one minimum.
+    # An upper bound instead makes this a range; keep both endpoints typed.
+    cutoffs, intervals, thresholds = set(), set(), {}
+    for span in spans:
+        c = span.claim
+        key = c.scope, c.subject
+        if c.scope.field == "minDays" and (c.op == "set" or span.cutoff):
+            cutoffs.add(key)
+        if c.scope.field == "threshold" and span.cutoff and c.op.startswith(">"):
+            thresholds.setdefault(key, set()).add(c.value)
+        if c.op.startswith("<"):
+            intervals.add(key)
+    cutoffs.update(key for key, values in thresholds.items() if len(values) > 1)
+    for index, span in enumerate(spans):
+        c = span.claim
+        key = c.scope, c.subject
+        if key in intervals and c.scope.field == "minDays" and c.op == "set":
+            spans[index] = replace(span, claim=c.model_copy(update={"op": ">="}))
+        elif key in cutoffs and key not in intervals and c.op.startswith(">"):
+            value = c.value + int(c.op == ">" and c.domain == "integer")
+            spans[index] = replace(span, claim=c.model_copy(update={"op": "set", "value": value}))
     return spans, sorted(set(missing))

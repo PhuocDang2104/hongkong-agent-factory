@@ -42,14 +42,28 @@ def label(claim, vi):
     if claim.unit == "language":
         return ("tiếng Anh" if vi else "English") if claim.value == "en" else ("tiếng Việt" if vi else "Vietnamese")
     unit = claim.currency or UNITS[claim.unit][1 if vi else 2]
-    return f"{display(claim.value)} {unit}".strip()
+    op = "" if claim.op == "set" else f"{claim.op} "
+    return f"{op}{display(claim.value)} {unit}".strip()
 
 
 def summary(claim, vi):
     field = LABELS[claim.scope.field][0 if vi else 1]
+    if claim.scope.field == "minDays" and claim.op == "set":
+        field = "Thời gian chờ tối thiểu" if vi else "Minimum waiting time"
     if claim.scope.condition != "*":
         field += f" ({claim.scope.condition})"
     return f"{field} · {label(claim, vi)}"
+
+
+def comparable(claim):
+    """Compare the wording with the decision resolver's normalized integer bounds."""
+    op, value = claim.op, claim.value
+    if claim.domain == "integer" and op in ("<", ">"):
+        value += 1 if op == ">" else -1
+        op += "="
+    if claim.scope.field == "minDays" and op == "set":
+        op = ">="
+    return op, value, claim.unit, claim.currency
 
 
 def question(intake, inputs, vi):
@@ -198,33 +212,54 @@ class DecisionCheck:
             if field not in facts["blockers"]:
                 facts["blockers"].insert(0, field)
             return reply, choices
-        revised = [c for c in decisions.resolved if c.supersedes]
-        if not revised:
+        if not decisions.resolved:
             return
         for key in ("logic", "trigger"):
-            selected = [c for c in revised if (c.scope.anchor == "trigger") == (key == "trigger")]
+            selected = [c for c in decisions.resolved if (c.scope.anchor == "trigger") == (key == "trigger")]
             if selected and key not in facts["blockers"]:
-                facts["decisions"][key] = {"status": "user", "detail": " · ".join(
-                    summary(c, self.vi) for c in selected)[:420], "revised": True}
+                revised = any(c.supersedes for c in selected)
+                kind = "user" if any(ref.kind == "user" for c in selected for ref in c.evidence) else "file"
+                details = [summary(c, self.vi) for c in selected]
+                if not revised and (prior := facts["decisions"][key]["detail"]):
+                    details.append(prior)
+                facts["decisions"][key] = {"status": kind, "detail": " · ".join(details)[:420], "revised": revised}
         if discovery["stage"] != "ready":
             return
         text = discovery["brief"]
         if self.answer and text == self.latest.text:
             text = self.inputs[0].text
+        # Keep all agreed fields in the actual planner input. A ready model brief
+        # can omit a file-only condition or still contain the rejected comparator.
         changes, present = [], set()
         for span in extract(self.scope, Source("user", "brief", text, digest(text))):
-            for chosen in revised:
-                if span.claim.scope == chosen.scope and span.claim.subject == chosen.subject:
-                    present.add(chosen.id)
-                    if (span.claim.value, span.claim.unit, span.claim.currency) != (
-                            chosen.value, chosen.unit, chosen.currency):
-                        start, value = span.start, label(chosen, self.vi)
-                        if span.claim.domain == "integer" and (op := ABOVE.search(fold(text[:start]))):
-                            start, value = op.start(), ("từ " if self.vi else "from ") + value
-                        changes.append((start, span.end, value))
+            candidates = [c for c in decisions.resolved if c.scope == span.claim.scope and c.subject == span.claim.subject]
+            if not candidates:
+                continue
+            current = comparable(span.claim)
+            match = next((c for c in candidates if comparable(c) == current), None)
+            if match:
+                present.add(match.id)
+                continue
+            same_side = [c for c in candidates if comparable(c)[0][0] == current[0][0]]
+            if len(same_side) == 1:
+                candidates = same_side
+            if len(candidates) != 1:
+                facts["blockers"].append("logic")
+                return ("Bạn xác nhận lại khoảng giá trị cần lọc nhé?" if self.vi else
+                        "Could you confirm the filter range?"), []
+            chosen = candidates[0]
+            present.add(chosen.id)
+            start, value = span.start, label(chosen, self.vi)
+            if chosen.op == "set" and chosen.scope.field == "minDays" and span.claim.op != "set":
+                value = ("từ " if self.vi else "from ") + value
+            elif chosen.op == "set" and span.value_start is not None:
+                start = span.value_start
+            if span.claim.op == "set" and span.claim.domain == "integer" and (op := ABOVE.search(fold(text[:start]))):
+                start, value = op.start(), ("từ " if self.vi else "from ") + value
+            changes.append((start, span.end, value))
         for start, end, value in reversed(changes):
             text = text[:start] + value + text[end:]
-        for chosen in revised:
+        for chosen in decisions.resolved:
             if chosen.id not in present:
                 text += "\n" + summary(chosen, self.vi)
         if len(text) > BRIEF_LIMIT:
