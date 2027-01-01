@@ -169,7 +169,15 @@ class Assessments:
                         # A retry can use these facts, but no old approval, plan or offer.
                         self._remember(session, body, data, facts)
                         raise
-                if checked and checked.get("issue") == "business_check":
+                if checked and checked.get("issue") and checked.get("reasonCode") and checked.get("clarify"):
+                    lead = ("Factory chưa xác minh được toàn bộ tác vụ." if vi else
+                            "Factory could not verify the complete task.")
+                    question = lead + " " + links.plain(training_message(checked["clarify"], catalog))
+                    discovery = {"stage": "clarify", "brief": "", "choices": []}
+                    facts["blockers"] = ["logic"]
+                    result["reasonCode"] = checked["reasonCode"]
+                    checked = None
+                elif checked and checked.get("issue") == "business_check":
                     question = ("Factory chạy thử nhưng kết quả chưa khớp yêu cầu, nên mình chưa tạo agent. "
                                 "Bạn cho mình một ví dụ đầu vào và kết quả mong muốn để kiểm tra lại nhé?" if vi else
                                 "Factory's test results did not match the brief, so I haven't created an agent. "

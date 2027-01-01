@@ -120,6 +120,9 @@ def graph_step(key, handler):
         with observe("factory." + key, kind, check_only=bool(runtime.context.get("check_only")),
                      prechecked=bool(runtime.context.get("checked_plan")), payload=inputs) as record:
             update = handler(state, runtime)
+            result = update.get("result")
+            if reason := update.get("reasonCode") or (isinstance(result, dict) and result.get("reasonCode")):
+                record["reason_code"] = reason
             record["payload"] = {k: update[k] for k in ("knowledge", "capabilities", "candidate",
                                                        "verdict", "issues", "reasoning") if k in update}
             record.update(attempt=update.get("attempt", state.get("attempt", 0)),

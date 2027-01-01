@@ -13,6 +13,7 @@ from factory.domain.links import hide
 
 from factory.application.services.factory_context import effort, protect, retrieve
 from factory.application.services.skill_registry import graph_effects
+from factory.application.services.verification_attempts import route_attempt, to_pip
 from factory.domain.intent import manifests
 from factory.domain.projects import ProjectReview
 from factory.application.services.studio_dag import compile_plan, library_index
@@ -35,6 +36,8 @@ class FactoryState(TypedDict, total=False):
     examples: dict | None
     counterexample: dict | None
     issues: list[str]
+    history: list[dict]
+    reasonCode: str
     attempt: int
     verdict: str
     result: dict
@@ -138,6 +141,12 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
         return {"candidate": candidate, "attempt": state["attempt"] + 1, "reasoning": context["reasoning"]}
 
     def critique(state, runtime: Runtime[ChatContext]):
+        decision = assess(state, runtime)
+        if state["request"].get("effect"):
+            return decision
+        return route_attempt(state, decision)
+
+    def assess(state, runtime: Runtime[ChatContext]):
         candidate = state["candidate"]
         if state["request"].get("effect"):
             ctx = runtime.context
@@ -148,7 +157,7 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
                 return {"verdict": "clarify", "result": {"issue": "changed"}}
             return result
         if "invalid" in candidate:
-            return {"issues": [candidate["invalid"]], "verdict": "revise"}
+            return {"issues": [candidate["invalid"]], "verdict": "revise", "reasonCode": "invalid_output"}
         if "spec" not in candidate and "design" not in candidate:
             return {"result": {"clarify": protect(candidate["reply"])}, "verdict": "clarify"}
         try:
@@ -163,7 +172,7 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
             if runtime.context.get("checked_plan"):
                 return {"verdict": "clarify", "result": {"issue": "changed"}}
             reason = str(exc)[:180] if type(exc) is ValueError else "Check the node types, links and cycles"
-            return {"issues": [protect(reason)], "verdict": "revise"}
+            return {"issues": [protect(reason)], "verdict": "revise", "reasonCode": "unsupported"}
         pinned = runtime.context.get("checked_plan")
         # Budget examples and sandbox time against the same absolute deadline as the plan.
         budget = state["deadline"] - (0 if pinned else REVIEW_RESERVE_SECONDS)
@@ -203,10 +212,15 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
     def route(state):
         if state["verdict"] == "revise":
             attempts = 3 if state["request"].get("effect") else 2
+            if state.get("verification") and state["deadline"] - monotonic() < (
+                    MIN_REPAIR_SECONDS + REVIEW_RESERVE_SECONDS):
+                return "return_to_pip"
             return "refine" if state["attempt"] < attempts else "return_to_pip"
         return "test" if state["verdict"] == "pass" else END
 
     def blocked(state, runtime: Runtime[ChatContext]):
+        if state.get("reasonCode"):
+            return {"result": to_pip(state, state["request"]["language"] == "vi")}
         lead = ("Mình chưa thể kiểm chứng quy trình này. Bạn có thể làm rõ bước sau không?"
                 if state["request"]["language"] == "vi" else
                 "I couldn't verify this workflow. Could you clarify this step?")
@@ -232,6 +246,7 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
             checked = candidate | {"_attempts": state["attempt"]}
             if verification := state.get("verification"):
                 checked["_verification"] = verification
+                checked["_history"] = state.get("history", [])
             if examples := state.get("examples"):
                 checked["_examples"] = examples
             return {"result": {"checked_plan": checked}}
@@ -244,6 +259,9 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
                             request["input_reports"], ctx["catalog"], assembly, ctx["extensions"])
         review = {"attempts": state["attempt"], "reasoning": state["reasoning"],
                   "catalog": state["knowledge"]["edition"], "sources": list(state["knowledge"]["evidence"])}
+        if pin := state.get("verification"):
+            review["verification"] = {"digest": pin["suite_digest"], "seed": pin["seed"],
+                                      "history": (ctx.get("checked_plan") or {}).get("_history", state["history"])}
         if tests := state.get("examples"):
             count = tests.get("count", len(tests.get("suite", {}).get("cases", [])))
             if tests.get("deferred"):
@@ -296,8 +314,9 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
                 raise PlanningTimeout from None
             except ValueError:
                 return None
-            if decisions is not None and result.get("issue") == "business_check":
-                return {"issue": "business_check"}
+            if decisions is not None and result.get("reasonCode") and "checked_plan" not in result:
+                return {"issue": result.get("issue", "verification"), "reasonCode": result["reasonCode"],
+                        "clarify": result.get("clarify", "")}
             if effect and "issue" in result:
                 return {"issue": result["issue"]}
             return result.get("checked_plan")
