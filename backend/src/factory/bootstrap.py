@@ -44,7 +44,16 @@ def recorder_tracing():
             if not re.fullmatch(r"[0-9a-f]{40}", release):
                 raise ValueError("Invalid production release")
             config["release"] = release
-        return connect(config, environment=environment)
+        if preview and os.getenv("ATOMS_LANGFUSE_RELEASE"):
+            release = os.environ["ATOMS_LANGFUSE_RELEASE"]
+            if not re.fullmatch(r"[0-9a-f]{40,64}", release):
+                raise ValueError("Invalid QA release")
+            config["release"] = release
+        sink = connect(config, environment=environment)
+        if preview and os.getenv("ATOMS_STUDIO_TELEMETRY") == "1":
+            from .adapters.studio_telemetry import StudioTelemetry
+            sink.metrics = StudioTelemetry(None)
+        return sink
     except Exception as exc:
         # Misconfiguration must not prevent Studio from serving requests or print credentials.
         print("Recorder trace export disabled", type(exc).__name__, flush=True)

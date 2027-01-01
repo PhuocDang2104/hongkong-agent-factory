@@ -141,7 +141,8 @@ def make_pip(advisor, factory, conversation, automation=None, *, checks):
         candidate = require_response(advisor.project(context, deadline=deadline))
         if state.get("verification") and isinstance(candidate.get("design"), dict):
             candidate = candidate | {"design": normalize_flags(candidate["design"],
-                                                                state["verification"].get("schema", {}))}
+                                        state["verification"].get("schema", {}),
+                                        state["capabilities"].get("complete_fields"))}
         return {"candidate": candidate, "attempt": state["attempt"] + 1, "reasoning": context["reasoning"]}
 
     def critique(state, runtime: Runtime[ChatContext]):

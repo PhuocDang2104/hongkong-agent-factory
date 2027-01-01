@@ -318,6 +318,11 @@ def plan_project(view, complete, *, review=False):
     if "acceptance" in view:
         instructions += """
 The acceptance object describes the agreed output independently of the proposed implementation.
+The required array belongs to the primary source, before any join or calculation. Only columns in
+skills.sources[design.source] can be partitioned there. Related inputs are checked separately by the
+unique lookup and complete_fields of each linked source. Never add computed or joined fields to required.
+Use filter on the joined table for text conditions. For boolean combinations use binary indicators
+and arithmetic on them with fresh, distinct output names. Never overwrite an existing column.
 Respect the stated row scope, original key, arithmetic direction, named output fields, decision points
 and missing-value rules. Use the supplied rule IDs for computed columns. A boolean indicator is a
 column, not a filter. Keep matching rows for scope all. If the evidence contradicts these assertions,

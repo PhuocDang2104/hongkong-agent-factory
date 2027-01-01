@@ -31,10 +31,11 @@ class VerificationReport:
                            for k in self.checks], "passed": self.passed}
 
 
-def normalize_flags(design, source_fields):
+def normalize_flags(design, source_fields, complete_fields=None):
     """Lower a logical expression on two proven binary flags to the sheet's existing operators."""
     steps = design.get("steps", [])
-    if not isinstance(steps, list) or not all(isinstance(s, dict) for s in steps):
+    if not isinstance(steps, list) or not all(isinstance(s, dict) and isinstance(s.get("args"), list)
+                                               for s in steps):
         return design
     taken = set(source_fields)
     flags = set()
@@ -62,7 +63,15 @@ def normalize_flags(design, source_fields):
                 flags.add(alias)
             rewritten.append(s)
         taken.add(alias)
-    return design | {"steps": rewritten}
+    result = design | {"steps": rewritten}
+    # Partition runs before joins. A complete related input is guarded by lookup instead.
+    # Never discard an unknown or incomplete requirement.
+    if complete_fields and isinstance(design.get("required"), list):
+        targets = {s["args"][1] for s in steps if s.get("skill") == "join" and len(s["args"]) == 2
+                   and isinstance(s["args"][1], str)}
+        bound = {f"{t}.{k}" for t in targets for k in complete_fields.get(t, ())}
+        result["required"] = [k for k in design["required"] if k not in bound]
+    return result
 
 
 def pinned_suite(pin):

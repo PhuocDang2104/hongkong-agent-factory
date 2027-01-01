@@ -377,6 +377,8 @@ def traced(operation, handler, session, body, response):
         result = handler(session, body)
         with suppress(Exception):
             record.update(trace_summary(body, result))
+            if result.get("reasonCode"):
+                record["reason_code"] = result["reasonCode"]
             if isinstance(result.get("outcome"), dict):
                 record["reason_code"] = result["outcome"].get("kind")
             if isinstance(body, PipChat):

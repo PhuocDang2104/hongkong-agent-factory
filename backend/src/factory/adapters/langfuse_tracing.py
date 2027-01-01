@@ -56,8 +56,12 @@ class Observation:
     def __init__(self, span, kind, capture_io):
         self.kind, self.capture_io = kind, capture_io
         self.span, self.trace_id, self.id = span, span.trace_id, span.id
+        self.metrics = None
 
     def end(self, **fields):
+        if self.metrics:
+            with suppress(Exception):
+                self.metrics.end(**fields)
         try:
             result = details(self.kind, {"outcome": "ok", **fields}, self.capture_io, output=True)
             attrs = {"output": result}
@@ -84,6 +88,7 @@ class LangfuseSink:
         self.capture_io = capture_io is True
         self.client = client
         self.version = version
+        self.metrics = None
         self.salt = token_bytes(32)
 
     def start(self, root, session, parent, name, kind, fields):
@@ -113,7 +118,13 @@ class LangfuseSink:
             if runtime and self.links and not previous:
                 with suppress(Exception):
                     self.links.remember(meta["run_id"], owner, span.trace_id, span.id)
-            return Observation(span, kind, self.capture_io)
+            observation = Observation(span, kind, self.capture_io)
+            if self.metrics:
+                with suppress(Exception):
+                    stage = self.metrics.start(root, session, parent, name, kind, fields)
+                    stage.event.update(id=span.id, trace_id=span.trace_id, release=self.version)
+                    observation.metrics = stage
+            return observation
 
     def shutdown(self):
         with suppress(Exception):

@@ -1,5 +1,7 @@
 """Content-free Studio spans. The Studio process has no Recorder credentials or Langfuse SDK."""
 import json
+import os
+import re
 from time import perf_counter_ns
 from uuid import uuid4
 
@@ -77,10 +79,18 @@ class StudioTelemetry:
 
     def start(self, root, session, parent, name, kind, fields):
         if name not in ROUTES.values() and name not in {
-            "model.generation", "model.embedding", "model.retry", "studio.decision", "studio.coverage"
+            "model.generation", "model.embedding", "model.retry", "studio.decision", "studio.coverage",
+            "pip.decision", "pip.assess", "pip.chat", "pip.recommendation", "factory.handoff",
+            "factory.plan", "factory.retrieve", "factory.critique", "factory.refine", "factory.precheck",
+            "factory.test", "factory.criteria", "factory.verification", "factory.source_test",
+            "factory.business_test", "factory.sandbox_verification", "factory.return_to_pip",
+            "factory.preview", "factory.build", "factory.run",
         }:
             name = "studio.step"
-        return _Span(self.emit, parent, name, fields)
+        span = _Span(self.emit, parent, name, fields)
+        if re.fullmatch(r"[0-9a-f]{40,64}", release := os.getenv("ATOMS_QA_RELEASE", "")):
+            span.event["release"] = release
+        return span
 
     async def __call__(self, scope, receive, send):
         operation = ROUTES.get((scope.get("method"), scope.get("path")))
