@@ -72,6 +72,20 @@ def test_qa_planning_and_proactive_share_the_measured_profile(stub, monkeypatch,
     assert payload["model"] == "google/gemini-helium" and payload["provider"]["only"] == ["google-vertex/global"]
 
 
+@pytest.mark.parametrize("unexpected", [
+    {"provider": "other", "model": model_api.PLANNER},
+    {"provider": "", "model": model_api.DEEPSEEK_FLASH},
+])
+def test_qa_rejects_a_different_served_model_or_missing_provider(stub, monkeypatch, unexpected):
+    monkeypatch.setenv("ATOMS_QA_MODEL_PROFILE", "economy")
+    monkeypatch.setenv("ATOMS_QA_RELEASE", "c" * 64)
+    calls = stub([unexpected, unexpected])
+    assert WorkflowAdvisor().answer(view(), False) is None
+    with pytest.raises(ValueError, match="Unexpected Factory route"):
+        model_api.send({"model": model_api.DEEPSEEK_FLASH, "input": "Plan"}, 10)
+    assert len(calls) == 2 and all(not fallback for _, _, fallback in calls)
+
+
 @pytest.mark.parametrize("release", ["", "not-a-release"])
 def test_a_profile_alone_cannot_reroute_production(stub, monkeypatch, release):
     monkeypatch.setenv("ATOMS_QA_MODEL_PROFILE", "fast")

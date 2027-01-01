@@ -100,7 +100,7 @@ def request(payload, timeout):
                                                             ("output", "output_tokens"),
                                                             ("total", "total_tokens"))
                  if type(result["usage"].get(src)) is int and result["usage"][src] >= 0}
-        record.update(usage=usage, served_model=data["model"], payload={"model": body["model"], "provider": data["provider"],
-                                           "output": result["output"]})
+        record.update(usage=usage, served_model=data["model"],
+                      payload={"model": body["model"], "provider": data["provider"], "output": result["output"]})
         result["usage"] = {key + "_tokens": count for key, count in usage.items()}
         return result

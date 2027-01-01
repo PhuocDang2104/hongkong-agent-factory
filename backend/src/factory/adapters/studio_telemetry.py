@@ -21,7 +21,7 @@ ROUTES = {
 def _trusted_model(model):
     from .models import model_api
     return model in (*model_api.profiles(), model_api.PLANNER, model_api.EMBEDDING,
-                         model_api.KIMI_FLASH, model_api.DEEPSEEK_FLASH)
+                     model_api.KIMI_FLASH, model_api.DEEPSEEK_FLASH)
 
 
 def summarize_attempts(records):
