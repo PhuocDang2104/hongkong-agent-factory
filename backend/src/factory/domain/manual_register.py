@@ -1,5 +1,6 @@
 """Source contract for a versioned manual-entry form, independent of Studio rendering."""
 import json
+import re
 from decimal import Decimal
 from typing import Literal
 from uuid import UUID
@@ -12,6 +13,39 @@ from .workflow import digest
 
 class UnsupportedRows(ValueError):
     """The known source cannot witness this row-level contract."""
+
+
+def valid_entries(revision, rows):
+    """Validate the stored row shape against this agent's completed revision in the same transaction."""
+    spec = revision["spec"]
+    fields = spec["fields"]
+    graph = (revision.get("factory") or {}).get("graph", {})
+    program = next((n["data"].get("register") for n in graph.get("nodes", [])
+                    if n["data"]["skill"] == "operation"), None)
+    if not program:
+        width = len(fields) + int(spec["layout"] == "Calculator")
+        return all(len(row) == width for row in rows)
+    if (spec["layout"] != "Table" or len(rows) > 500 or
+            program["fields"] != [{"name": f["name"], "type": f["type"]} for f in fields]):
+        return False
+    ids = set()
+    for row in rows:
+        if (len(row) != len(fields) + 1 or not any(cell.strip() for cell in row[:-1])
+                or row[-1] in ids or not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", row[-1])):
+            return False
+        ids.add(row[-1])
+        for column, cell in zip(fields, row[:-1], strict=True):
+            value = cell.strip()
+            if not value and column.get("required"):
+                return False
+            if value and column["type"] == "number":
+                try:
+                    if (not re.fullmatch(r"[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?", value)
+                            or Decimal(value) != Decimal(str(numeric(value)))):
+                        return False
+                except (ValueError, ArithmeticError, OverflowError):
+                    return False
+    return True
 
 
 class RegisterField(Strict):

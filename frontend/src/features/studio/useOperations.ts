@@ -1,4 +1,5 @@
 import { committedTraces } from './runtimeTrace'
+import { registerOf } from './manualRegister'
 import { tableExecution } from './assistant/tableProject'
 import { collectRecordings } from './operations'
 import { collectBoard } from './tenderBoard'
@@ -283,7 +284,7 @@ export function useOperations(sessions: Session[], bank?: Bank) {
           const state = current[desk.id] ?? initialRecord(desk)
           if (state.pendingReview) throw Error('Review the pending task before starting a new run.')
           if (state.edit !== edit) throw Error('Agent settings changed. Reopen Canvas.')
-          if((table||sheet)&&latest.current.find(d=>d.id===desk.id)?.version!==desk.version)throw Error('The agent changed. Reopen Canvas.')
+          if((table||sheet||registerOf(graph))&&latest.current.find(d=>d.id===desk.id)?.version!==desk.version)throw Error('The agent changed. Reopen Canvas.')
           output = sheet ?? executeCanvas(desk,state,graph,now,table,board,recordings)
           return {...current,[desk.id]:{...state,pendingReview:output.pendingReview,history:[output.receipt,...state.history].slice(0,15)}}
         })

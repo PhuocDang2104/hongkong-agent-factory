@@ -9,7 +9,7 @@ from factory.application.ports.studio import Graph, Receipt
 from factory.application.services.business_checks import BusinessChecks
 from factory.application.services.skill_registry import ROW_BOUNDARIES
 from factory.application.services.studio_dag import compile_plan
-from factory.domain.manual_register import bind_register
+from factory.domain.manual_register import bind_register, valid_entries
 
 
 def criteria(**changes):
@@ -83,3 +83,18 @@ def test_unsupported_register_or_unconfirmed_threshold_blocks_before_plan(change
 def test_summary_only_runtime_does_not_receive_a_row_task():
     result = prepare(criteria(), boundaries={"register_rows": {"default": "summary"}})
     assert result["result"]["reasonCode"] == "unsupported"
+
+
+def test_hosted_form_accepts_identity_only_on_typed_revisions_and_rejects_bad_cells():
+    pin = prepare(criteria())["verification"]
+    program = pin["register"]
+    revision = {"spec": {"layout": "Table", "fields": program["fields"]}}
+    graph = {"nodes": [{"data": {"skill": "operation", "register": program}}]}
+    typed = revision | {"factory": {"graph": graph}}
+    raw = [json.loads(r) for r in pin["cases"][0]["inputs"]]
+    cells = [row[:-1] for row in raw]
+    assert valid_entries(revision, cells) and not valid_entries(revision, raw)
+    assert valid_entries(typed, raw) and not valid_entries(typed, cells)
+    assert not valid_entries(typed, [*raw, raw[0]])
+    assert not valid_entries(typed, [cells[0] + ["bad-id"]])
+    assert not valid_entries(typed, [["Parcel", "NaN", "Sample", raw[0][-1]]])

@@ -14,6 +14,7 @@ from factory.application.ports.studio import (
 from factory.application.services.supplier import advance, due, idle, protect_saved_drafts
 from factory.application.services.edit_batch import SESSION_KEY, VerifiedEdits, verify_effect
 from factory.application.services.skill_registry import TRACKER_PARAMETERS
+from factory.domain.manual_register import valid_entries
 
 
 def fingerprint(value: str) -> str:
@@ -219,9 +220,7 @@ class PgStudio(ReportStore):
                 revision = data["versions"][int(number)-1]
                 if revision.get("error") or len(revision["checkpoints"]) != 10:
                     raise Conflict()
-                spec = revision["spec"]
-                width = len(spec["fields"]) + int(spec["layout"] == "Calculator")
-                if any(len(row) != width for row in rows):
+                if not valid_entries(revision, rows):
                     raise Conflict()
             for key, value in writes.items():
                 db.execute(text("""
