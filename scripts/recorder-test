@@ -7,7 +7,7 @@ mkdir -p "$out"
 state="$root/deploy/vnpt-factory-test"
 test -f "$state/initialized" && test ! -L "$state"
 case "$1" in
-  recorder-display-tools|recorder-api|recorder-web|recorder-compat|recorder-speech|recorder-voicecheck|recorder-livecheck|recorder-planbench|recorder-hk) exec 8>>"$out/build.lock" ;;
+  recorder-display-tools|recorder-api|recorder-web|recorder-compat|recorder-speech|recorder-voicecheck|recorder-livecheck|recorder-planbench|recorder-hk|recorder-quality-images) exec 8>>"$out/build.lock" ;;
   *) exec 8>>"$state/lock" ;;
 esac
 flock -w 240 8
@@ -36,6 +36,20 @@ same_recorder_api() {
   test "$fingerprint" = "$candidate"
 }
 case "$1" in
+  recorder-quality-images)
+    # Same public build switches as pa-public, isolated tags only. Never target the private console.
+    source scripts/studio-hosts
+    build backend --target sovereign -t "atoms-pa-public-test:$2"
+    cp "$out/backend.log" "$out/recorder.log"
+    build backend --target runtime -t "atoms-api-public-test:$2"
+    isolated --pull never -e ATOMS_STUDIO_TELEMETRY=1 "atoms-api-public-test:$2" \
+      python -c 'from factory.entrypoints.atomix import create_studio; create_studio()'
+    build frontend -t "atoms-web-public-test:$2" --build-arg PRODUCT=atomix --build-arg VITE_ATOMS_RECORDER=public \
+      --build-arg VITE_ATOMS_STUDIO_HOST="$ATOMS_STUDIO_HOST" --build-arg VITE_ATOMS_ALT_HOST="$ATOMS_ALT_HOST" \
+      --build-arg VITE_ATOMS_SHEET_HOST="$ATOMS_SHEET_HOST"
+    isolated --pull never --add-host api:127.0.0.1 --add-host recorder:127.0.0.1 \
+      --entrypoint nginx "atoms-web-public-test:$2" -t
+    ;;
   recorder-hk)
     # The same offline runner checks its own synthetic fixtures and private QA bundles.
     image="vnpt-factory-pa:$(cat "$root/deploy/current")"
