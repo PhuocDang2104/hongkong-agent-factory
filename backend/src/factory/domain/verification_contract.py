@@ -190,6 +190,50 @@ def reference(contract, rows):
     return ReferenceCase(rows, expected, exceptions)
 
 
+def _derived_probes(contract, baseline):
+    """For each arithmetic threshold solve for a single input, then verify the actual boundary.
+
+    Reject comparisons we cannot exercise. A constant column of false flags provides no proof.
+    """
+    expressions = {}
+    for rule in contract.requirements.rules:
+        if rule.op in ("+", "-", "*", "/"):
+            expressions[rule.id] = rule
+
+    def compute(name, row):
+        if name in row:
+            return row[name]
+        item = expressions[name]
+        right = compute(item.right[1:], row) if item.right.startswith("$") else numeric(item.right)
+        return _evaluate(item.op, compute(item.left, row), right)
+
+    def distance(item, row):
+        right = compute(item.right[1:], row) if item.right.startswith("$") else numeric(item.right)
+        return compute(item.left, row) - right
+
+    for rule in contract.requirements.rules:
+        if rule.op not in COMPARATORS or (rule.left not in expressions and rule.right[1:] not in expressions):
+            continue
+        for target in (-1, 0, 1):
+            for key, kind in contract.schema.items():
+                if kind != "number":
+                    continue
+                try:
+                    current = distance(rule, baseline)
+                    slope = distance(rule, baseline | {key: baseline[key] + 1}) - current
+                    if not slope:
+                        continue
+                    value = numeric(round(baseline[key] + (target - current) / slope, 10))
+                    probe = baseline | {key: value}
+                    if abs(distance(rule, probe) - target) < 1e-7:
+                        yield probe
+                        break
+                except (ArithmeticError, KeyError, ValueError):
+                    continue
+            else:
+                raise ValueError("unverified_derived_boundary")
+
+
 def freeze_suite(contract, seed):
     """Generate matched, asymmetric, threshold, repeated-key and absent-operand probes."""
     rng = Random(seed)
@@ -203,7 +247,7 @@ def freeze_suite(contract, seed):
             match[rule.left] = match[rule.right[1:]]
         elif rule.left in fields and rule.op in COMPARATORS and not rule.right.startswith("$"):
             match[rule.left] = numeric(rule.right) if fields[rule.left] == "number" else rule.right
-    probes = [match]
+    probes = [match, *_derived_probes(contract, match)]
     for k in sorted(set(contract.required) | {r.left for r in req.rules if r.left in fields}):
         variations = ([match[k] - 1, match[k] + 1] if fields[k] == "number" else ["other"])
         for value in variations:

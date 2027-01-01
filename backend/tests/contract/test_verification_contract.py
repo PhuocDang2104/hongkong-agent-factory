@@ -87,3 +87,30 @@ def test_short_related_field_requires_a_unique_binding():
     assert build_contract(choices, fields, policy()).requirements.outputs == ["label", "office.owner", "flag"]
     with pytest.raises(ValueError):
         build_contract(choices, fields | {"region.owner": "text"}, policy())
+
+
+def test_threshold_on_a_difference_requires_closed_boundary_probes():
+    d = decision()
+    d["rules"][-1].update(op=">", right="250")
+    suite = freeze_suite(build_contract(d, SCHEMA, policy()), 9)
+    values = {row["dz"]: row["flag"] for case in suite.cases for row in case.expected}
+    assert [values.get(i) for i in [249, 250, 251]] == [0, 0, 1]
+
+
+def test_bind_newly_assessed_decisions_on_same_selected_offer_once():
+    from factory.application.services.business_checks import BusinessChecks
+    from factory.application.services.verification_runner import pinned_suite
+
+    class Author:
+        def criteria(self, context, deadline):
+            return decision()
+
+    service = BusinessChecks(Author(), None, mode="1")
+    caps = {"skills": {"sources": {"observations": SCHEMA}}, "joins": [], "meanings": {}}
+    request = {"brief": "Display both matching and different rows."}
+    frozen = service.prepare(request, policy(), caps, 100, None)["verification"]
+    bound = request | {"intent": {"decisions": {"logic": {"detail": "all"}}}}
+    selected = service.prepare(bound, policy(), caps, 100, {"_verification": frozen})["verification"]
+    assert pinned_suite(selected) == pinned_suite(frozen)
+    changed = request | {"intent": {"decisions": {"logic": {"detail": "different only"}}}}
+    assert service.prepare(changed, policy(), caps, 100, {"_verification": selected})["result"]["issue"]

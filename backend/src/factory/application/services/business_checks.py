@@ -91,12 +91,17 @@ class BusinessChecks:
         sources = capabilities["skills"]["sources"]
         scope = dict(goal=goal, decisions=decisions, sources=sources, meanings=capabilities["meanings"],
                      edition=knowledge["edition"], evidence=knowledge["evidence"], joins=capabilities["joins"])
-        fingerprint = digest(scope)
+        # An exact, server-checked alternative initially has no assessment. Bind the first
+        # confirmed assessment once, without replacing the original probes or capability proof.
+        scope_token = digest([scope | {"decisions": {}}, capabilities, request.get("input_reports", False)])
+        intent_token = digest(decisions) if decisions else None
+        fingerprint = digest([scope_token, intent_token])
         prior = (pinned or {}).get("_verification")
         if prior:
-            if prior["fingerprint"] != fingerprint:
+            if prior.get("scope_token") != scope_token or prior.get("intent_token") not in (None, intent_token):
                 raise ValueError("stale_contract")
-            return prior
+            return prior | {"intent_token": intent_token}
+        binding = dict(scope_token=scope_token, intent_token=intent_token)
         requirements = self.author.criteria(scope, deadline)
         source = requirements["source"]
         seed = int(fingerprint[:8], 16)
@@ -108,7 +113,7 @@ class BusinessChecks:
                     schema.update({target + "." + k: v for k, v in sources[target].items()})
             contract = build_contract(requirements, schema, scope | {"goal": fingerprint})
             frozen = freeze_suite(contract, seed)
-            return dict(fingerprint=fingerprint, requirements=contract.requirements.model_dump(),
+            return dict(**binding, fingerprint=fingerprint, requirements=contract.requirements.model_dump(),
                         summary=contract.summary(), schema=contract.schema, seed=seed, suite_digest=frozen.digest)
         if source not in ("lines", "register_rows", "report_rows"):
             raise ValueError("unverified_source")
@@ -125,7 +130,7 @@ class BusinessChecks:
         if any(len(c.reviews) != requirements["approvals"] for c in cases):
             raise ValueError("unverified_approval_count")
         examples = frozen_examples(goal, interface, suite, version="lines@2", decisions=decisions)
-        return dict(fingerprint=fingerprint, requirements=requirements, seed=seed, summary=requirements,
+        return dict(**binding, fingerprint=fingerprint, requirements=requirements, seed=seed, summary=requirements,
                     suite_digest=digest([fingerprint, seed, suite]), examples=examples)
 
     def verify(self, state, compiled, catalog, pinned, *, runtime=None):

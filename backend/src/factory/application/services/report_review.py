@@ -33,9 +33,10 @@ def _scope(items, desk):
 
 def _record(findings):
     count = sum(f.status == "uncertain" for f in findings)
-    with telemetry.observe("studio.coverage", uncertain_count=count,
-                           **({"reason_code": "unverified"} if count else {})):
-        pass
+    with telemetry.observe("studio.coverage", uncertain_count=count, criteria_required=len(findings),
+                           criteria_checked=len(findings) - count,
+                           reason_code="unverified" if count else "verified") as event:
+        event["outcome"] = "waiting" if count else "checked"
 
 
 class ReportDraft(Model):

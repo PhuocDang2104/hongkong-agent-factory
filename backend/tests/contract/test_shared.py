@@ -256,6 +256,7 @@ class Stub:
 
 def test_verified_tracker_assist_and_form_share_the_same_read_only_compiler(monkeypatch):
     from factory.application.services.edit_batch import VerifiedEdits
+    from factory.adapters.studio_telemetry import StudioTelemetry
 
     class Workspace(Stub):
         edits = VerifiedEdits()
@@ -273,7 +274,8 @@ def test_verified_tracker_assist_and_form_share_the_same_read_only_compiler(monk
     db = Workspace()
     monkeypatch.setattr(app.state, "studio", db, raising=False)
     monkeypatch.setattr(app.state, "advisor", Advisor(), raising=False)
-    client = TestClient(app, base_url="https://testserver", headers=HEADERS)
+    events = []
+    client = TestClient(StudioTelemetry(app, emit=events.append), base_url="https://testserver", headers=HEADERS)
     assert client.post(URL+"login", json={"username": USER, "password": "atoms-demo"}).is_success
     assert client.get(URL+"workspace").json()["editVersion"] == 2
     prompt = dict(desk="acb-supplier", lang="en", prompt="Limit to 4", editVersion=2, baseRevision=5)
@@ -283,6 +285,9 @@ def test_verified_tracker_assist_and_form_share_the_same_read_only_compiler(monk
 
     form = answer(formEdits=[{"target": "limit", "value": 4}])
     chat = answer()
+    decisions = [e for e in events if e["name"] == "studio.decision"]
+    assert len(decisions) == 2
+    assert all(e["reason_code"] == "parameters_verified" and e["outcome"] == "proposed" for e in decisions)
     assert chat["proposalRef"] != form["proposalRef"]
     assert chat["changes"] == form["changes"]
     assert chat["preview"]["after"]["rows"] == 4
