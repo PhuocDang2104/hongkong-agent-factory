@@ -49,6 +49,13 @@ array of typed assignments instead of asking a model to infer the values. All
 assignments pass through the same capability and decision checks. Conflicting
 assignments, missing amounts and invalid groups return no preview or reference.
 
+The advisor retains each original operator and operand until the source check.
+The server compares each scoped assignment against the latest instruction in both
+directions. A row cap cannot establish a minimum age or a reminder threshold.
+Only an explicit strict day bound can advance the original operand by one. An
+unmatched option, omitted clause or ambiguous source requires clarification.
+A settings form supplies its own typed assignments and must match them exactly.
+
 A proposal includes `baseRevision`, `changes`, a `preview` and a signed
 `proposalRef` valid for ten minutes in the originating login. Each change gives
 its anchor, field, unit and values before and after. The preview compares ordered
@@ -64,6 +71,12 @@ It reads back the saved values and repeats the pure measurement before committin
 Raw writes cannot change the protected parameters. Canvas layout, explicitly edited
 topology and schedule presets remain separate. The public Tracker API still owns
 run transitions, approvals, schedule activation and the internal outbox.
+
+Confirmed settings survive independent edits in `intent.parameterFacts`, keyed by
+anchor and field. Each entry contains the normalized value, unit, saved revision
+and decision digest. The compatibility summary in `decisions.logic` updates only
+while it remains an automatically generated summary. User-authored notes remain
+intact. Ordinary session writes cannot replace or erase the confirmed facts.
 
 On timeout read the workspace first, then retry the identical body if necessary.
 The response's `effectProof` and the workspace's read-only `trackerEdit` marker

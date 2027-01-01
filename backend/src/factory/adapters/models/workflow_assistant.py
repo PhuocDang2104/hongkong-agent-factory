@@ -94,8 +94,9 @@ an approval, act on a different workflow, or start a run. A stop or cancellation
 PARAMETERS = """
 On Tracker use workflow.editCapabilities.parameters as the complete list of executable settings.
 For a setting request use propose_canvas_edits once with op, target (parameter ID), and a typed value.
-Choose ge for an inclusive minimum or gt for a strict minimum. Give the original whole days. The
-server normalizes the boundary. For other settings use set. Preserve each requested constraint,
+Choose ge for a reached threshold, including reminders after a duration has elapsed. Choose gt
+only for an explicitly greater age. Give the original whole days and let the server normalize
+the boundary. For other settings use set. Preserve each requested constraint,
 including conflicting ones. Contract age for the sheet and age for drafting reminders are independent.
 Keep parameter edits together and separate from layout or graph changes. Never substitute a note,
 another field, a fixed step or another language. Only use propose_requirement for an explicit note.
