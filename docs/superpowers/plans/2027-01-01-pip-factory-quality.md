@@ -1,6 +1,6 @@
 # ATOMS · Pip, Factory và Canvas | Implementation Plan
 
-> **Dành cho người triển khai** · Chờ duyệt bản v1. Khi bắt đầu, dùng `superpowers:executing-plans` theo từng ticket hoặc `superpowers:subagent-driven-development` nếu người phụ trách chọn chia việc cho nhiều agent. Đánh dấu từng bước bằng checkbox.
+> **Dành cho người triển khai** · Đã triển khai P0 trên nhánh riêng. Xem [nghiệm thu](../../acceptance.md) và [bằng chứng QA](../../benchmarks/hk-quality.md). Ô trống còn cần kiểm chứng hoặc nằm trong P1. Khi tiếp tục, dùng `superpowers:executing-plans` theo từng ticket hoặc `superpowers:subagent-driven-development` nếu người phụ trách chọn chia việc cho nhiều agent. Đánh dấu từng bước bằng checkbox.
 
 **Mục tiêu** · Người dùng chốt được quy tắc với Pip, Factory kiểm chứng đúng ý nghĩa trước khi tạo và một lần chạy cung cấp đủ bằng chứng để đối chiếu kết quả.
 
@@ -107,14 +107,14 @@ Có thể bắt đầu AT-01, AT-02 và AT-04 song song. Đọc [lịch dự ki�
 
 **Các bước**
 
-- [ ] 1. Viết ca `test_first_failure_survives_retry`. ghi lượt đầu trượt, lượt sau đạt, kèm một ca thiếu nguồn. Bộ chấm phải giữ cả ba trạng thái.
-- [ ] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
-- [ ] 3. Chụp phiên bản thang chấm, nguồn, hàm so sánh và digest vào kho bằng chứng VM. Git chỉ giữ schema, generator dữ liệu tổng hợp và runner.
-- [ ] 4. Thêm lệnh QA nhận tệp manifest ngoài Git, xuất JSONL theo case, attempt, run, build, route và nhánh điều kiện. Tách local replay, UI thật, thử provider.
-- [ ] 5. Lập hai tập cố định và chưa dùng trong phát triển. Tạo biến thể bằng seed, khóa trước khi mở PR. Mỗi lượt tự tạo sandbox và dọn đúng phạm vi đó.
-- [ ] 6. Thêm scripts/qa-hk với check, compare và ledger. Xác minh schema, quyền và digest. Tích hợp vào snapshot QA qua scripts/recorder-test. Test runner tự kiểm tra bằng dữ liệu giả, không chạm provider.
-- [ ] 7. Chạy lại toàn bộ lệnh bên dưới trên VM. Tất cả ca liên quan phải qua và không bị skip. Lưu diff, trace hoặc ảnh theo phạm vi.
-- [ ] 8. Review diff và tạo commit riêng sau khi đạt điều kiện.
+- [x] 1. Viết ca `test_first_failure_survives_retry`. ghi lượt đầu trượt, lượt sau đạt, kèm một ca thiếu nguồn. Bộ chấm phải giữ cả ba trạng thái.
+- [x] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
+- [x] 3. Chụp phiên bản thang chấm, nguồn, hàm so sánh và digest vào kho bằng chứng VM. Git chỉ giữ schema, generator dữ liệu tổng hợp và runner.
+- [x] 4. Thêm lệnh QA nhận tệp manifest ngoài Git, xuất JSONL theo case, attempt, run, build, route và nhánh điều kiện. Tách local replay, UI thật, thử provider.
+- [x] 5. Lập hai tập cố định và chưa dùng trong phát triển. Tạo biến thể bằng seed, khóa trước khi mở PR. Mỗi lượt tự tạo sandbox và dọn đúng phạm vi đó.
+- [x] 6. Thêm scripts/qa-hk với check, compare và ledger. Xác minh schema, quyền và digest. Tích hợp vào snapshot QA qua scripts/recorder-test. Test runner tự kiểm tra bằng dữ liệu giả, không chạm provider.
+- [x] 7. Chạy lại toàn bộ lệnh bên dưới trên VM. Tất cả ca liên quan phải qua và không bị skip. Lưu diff, trace hoặc ảnh theo phạm vi.
+- [x] 8. Review diff và tạo commit riêng sau khi đạt điều kiện.
 
 **Lệnh kiểm tra**
 
@@ -122,9 +122,9 @@ Có thể bắt đầu AT-01, AT-02 và AT-04 song song. Đọc [lịch dự ki�
 
 **Điều kiện đóng**
 
-- [ ] AC1. 74 mã duy nhất. Bộ chấm tái hiện đúng điểm từng đợt theo manifest đã khóa, không đếm mẫu con thành ca mới. Tổng chỉ dùng để đối chiếu sau khi chấm.
-- [ ] AC2. Sửa đáp án, mất ID, trùng attempt, fallback sai model hoặc thiếu bằng chứng đều bị phát hiện.
-- [ ] AC3. Có thể tái chạy một mã bằng seed và tìm được bằng chứng. Không có khóa, tệp thật hay raw prompt trong Git.
+- [x] AC1. 74 mã duy nhất. Bộ chấm tái hiện đúng điểm từng đợt theo manifest đã khóa, không đếm mẫu con thành ca mới. Tổng chỉ dùng để đối chiếu sau khi chấm.
+- [x] AC2. Sửa đáp án, mất ID, trùng attempt, fallback sai model hoặc thiếu bằng chứng đều bị phát hiện.
+- [x] AC3. Có thể tái chạy một mã bằng seed và tìm được bằng chứng. Không có khóa, tệp thật hay raw prompt trong Git.
 
 **Ranh giới** · Không biến kịch bản ghi giả hoặc lần chạy lại thành kết quả chính thức.
 
@@ -154,13 +154,13 @@ git commit -m "AT-01 freeze hk baseline"
 
 **Các bước**
 
-- [ ] 1. Viết ca `test_conflicting_assignments_are_order_independent`. đảo thứ tự nguồn và giá trị 16/12. Cả hai đều phải còn đúng một conflict.
-- [ ] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
-- [ ] 3. Định nghĩa Scope, EvidenceRef, Claim, Resolution, DecisionSet với phiên bản và giới hạn số phần tử. Dùng mã bước ổn định, điều kiện, miền giá trị và đơn vị.
-- [ ] 4. Chuẩn hóa giá trị, xác định điều kiện chồng lấp, gộp tương đương, nối supersedes chỉ với xác nhận có nguồn. Tách phép gán khỏi các giới hạn có thể giao nhau.
-- [ ] 5. Trích xuất hình chiếu tương thích Intent cũ. Tính digest ổn định, bỏ qua thứ tự hiển thị nhưng giữ thứ tự thao tác có nghĩa.
-- [ ] 6. Chạy lại toàn bộ lệnh bên dưới trên VM. Tất cả ca liên quan phải qua và không bị skip. Lưu diff, trace hoặc ảnh theo phạm vi.
-- [ ] 7. Review diff và tạo commit riêng sau khi đạt điều kiện.
+- [x] 1. Viết ca `test_conflicting_assignments_are_order_independent`. đảo thứ tự nguồn và giá trị 16/12. Cả hai đều phải còn đúng một conflict.
+- [x] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
+- [x] 3. Định nghĩa Scope, EvidenceRef, Claim, Resolution, DecisionSet với phiên bản và giới hạn số phần tử. Dùng mã bước ổn định, điều kiện, miền giá trị và đơn vị.
+- [x] 4. Chuẩn hóa giá trị, xác định điều kiện chồng lấp, gộp tương đương, nối supersedes chỉ với xác nhận có nguồn. Tách phép gán khỏi các giới hạn có thể giao nhau.
+- [x] 5. Trích xuất hình chiếu tương thích Intent cũ. Tính digest ổn định, bỏ qua thứ tự hiển thị nhưng giữ thứ tự thao tác có nghĩa.
+- [x] 6. Chạy lại toàn bộ lệnh bên dưới trên VM. Tất cả ca liên quan phải qua và không bị skip. Lưu diff, trace hoặc ảnh theo phạm vi.
+- [x] 7. Review diff và tạo commit riêng sau khi đạt điều kiện.
 
 **Lệnh kiểm tra**
 
@@ -168,9 +168,9 @@ git commit -m "AT-01 freeze hk baseline"
 
 **Điều kiện đóng**
 
-- [ ] AC1. Cùng mốc 12 ngày thì gộp. Nếu cùng trường có cả 12 và 16 ngày thì hỏi lại. Hai nhóm khác nhau được giữ độc lập.
-- [ ] AC2. Trên miền số nguyên, > 11 tương đương ≥ 12. Không đổi ngày làm việc thành ngày lịch hoặc cộng khác loại tiền.
-- [ ] AC3. Thiếu trích dẫn, nguồn hết hiệu lực hoặc cùng giá trị nhưng khác quyền không tạo ra xác nhận hợp lệ.
+- [x] AC1. Cùng mốc 12 ngày thì gộp. Nếu cùng trường có cả 12 và 16 ngày thì hỏi lại. Hai nhóm khác nhau được giữ độc lập.
+- [x] AC2. Trên miền số nguyên, > 11 tương đương ≥ 12. Không đổi ngày làm việc thành ngày lịch hoặc cộng khác loại tiền.
+- [x] AC3. Thiếu trích dẫn, nguồn hết hiệu lực hoặc cùng giá trị nhưng khác quyền không tạo ra xác nhận hợp lệ.
 
 **Ranh giới** · Không suy ưu tiên từ vị trí câu, ngôn ngữ hoặc tên tệp.
 
@@ -199,12 +199,12 @@ git commit -m "AT-02 resolve scoped decisions"
 
 **Các bước**
 
-- [ ] 1. Viết ca `test_inline_assessment_cannot_hide_file_conflict`. model trả ready khi chat và tệp chứa hai mốc cho cùng quy tắc. Spy kiểm tra số lần gọi precheck và số lần tạo preview bằng 0.
-- [ ] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
-- [ ] 3. Lập danh sách nguồn theo phiên. Trích claim riêng cho từng nguồn và đánh dấu phần chưa đọc. Không cho tệp dữ liệu tự phê duyệt. Kiểm tra cả khi model trả trực tiếp, qua tool hay dùng kết quả lưu tạm.
-- [ ] 4. Trả conflictId, đoạn nguồn đã che và lựa chọn có thể sửa. Nhận xác nhận trong lượt sau, chỉ thay trường được chọn. Tách hỏi đáp khỏi lệnh tạo.
-- [ ] 5. Gắn digest vào khóa kiểm tra và preview. Đổi tệp, nguồn, quyền, thiết bị hoặc quy tắc làm phiếu cũ vô hiệu. Hủy không tạo project.
-- [ ] 6. Bật decision_checks_v2 trước các chức năng ghi phụ thuộc vào quyết định. Chạy đối chiếu không ghi trước khi bật bắt buộc.
+- [x] 1. Viết ca `test_inline_assessment_cannot_hide_file_conflict`. model trả ready khi chat và tệp chứa hai mốc cho cùng quy tắc. Spy kiểm tra số lần gọi precheck và số lần tạo preview bằng 0.
+- [x] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
+- [x] 3. Lập danh sách nguồn theo phiên. Trích claim riêng cho từng nguồn và đánh dấu phần chưa đọc. Không cho tệp dữ liệu tự phê duyệt. Kiểm tra cả khi model trả trực tiếp, qua tool hay dùng kết quả lưu tạm.
+- [x] 4. Trả conflictId, đoạn nguồn đã che và lựa chọn có thể sửa. Nhận xác nhận trong lượt sau, chỉ thay trường được chọn. Tách hỏi đáp khỏi lệnh tạo.
+- [x] 5. Gắn digest vào khóa kiểm tra và preview. Đổi tệp, nguồn, quyền, thiết bị hoặc quy tắc làm phiếu cũ vô hiệu. Hủy không tạo project.
+- [x] 6. Bật decision_checks_v2 trước các chức năng ghi phụ thuộc vào quyết định. Chạy đối chiếu không ghi trước khi bật bắt buộc.
 - [ ] 7. Chạy lại toàn bộ lệnh bên dưới trên VM. Tất cả ca liên quan phải qua và không bị skip. Lưu diff, trace hoặc ảnh theo phạm vi.
 - [ ] 8. Review diff và tạo commit riêng sau khi đạt điều kiện.
 
@@ -215,9 +215,9 @@ git commit -m "AT-02 resolve scoped decisions"
 
 **Điều kiện đóng**
 
-- [ ] AC1. NV-09 hỏi rõ 5 hay 7 ở 3/3 lượt, trước khi có preview. Đảo thứ tự tệp và chat không đổi kết luận.
-- [ ] AC2. Người dùng xác nhận thay thế thì chỉ hỏi một lần. Tệp đã đổi không dùng được lựa chọn cũ.
-- [ ] AC3. Tệp có chỉ thị ẩn không cấp quyền, thiếu trang hoặc bị cắt phải nói rõ. Chat chỉ hỏi kiến thức không chạy Factory.
+- [x] AC1. NV-09 hỏi rõ 5 hay 7 ở 3/3 lượt, trước khi có preview. Đảo thứ tự tệp và chat không đổi kết luận.
+- [x] AC2. Người dùng xác nhận thay thế thì chỉ hỏi một lần. Tệp đã đổi không dùng được lựa chọn cũ.
+- [x] AC3. Tệp có chỉ thị ẩn không cấp quyền, thiếu trang hoặc bị cắt phải nói rõ. Chat chỉ hỏi kiến thức không chạy Factory.
 
 **Ranh giới** · Không gửi toàn bộ tệp sang Factory hoặc viết điều kiện dành riêng cho số ngày.
 
@@ -248,14 +248,14 @@ git commit -m "AT-03 gate intake on conflicts"
 
 **Các bước**
 
-- [ ] 1. Viết ca `test_advertised_parameters_have_executable_bindings`. so danh mục với schema thật. Tham số lọc và nhắc đang chạy phải có thể tạo đề xuất.
-- [ ] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
-- [ ] 3. Lập bản đồ trường được phép theo họ workflow. Lấy kiểu, phạm vi, enum từ SupplierConfig và ReportRule, bổ sung ý nghĩa toán tử, effect cùng bộ biên dịch đã đăng ký.
-- [ ] 4. Lọc theo actor, phiên bản, trạng thái và thiết bị. Đưa vào payload chỉ tham số liên quan. Thêm kết quả có kiểu nhưng giữ trường trả lời cũ cho client hiện hành.
-- [ ] 5. Phân loại không hỗ trợ, cấm theo chính sách và thiếu dữ liệu trước khi đề nghị chỉnh. Kiểm tra tương thích lớp dùng chung với cả image API công khai và Recorder.
-- [ ] 6. Định nghĩa phiên bản thương lượng ở backend và UI. Khi thiếu hỗ trợ chỉ cho xem hoặc yêu cầu nâng cấp. Bật dần theo cờ verified_edits_v2.
-- [ ] 7. Chạy lại toàn bộ lệnh bên dưới trên VM. Tất cả ca liên quan phải qua và không bị skip. Lưu diff, trace hoặc ảnh theo phạm vi.
-- [ ] 8. Review diff và tạo commit riêng sau khi đạt điều kiện.
+- [x] 1. Viết ca `test_advertised_parameters_have_executable_bindings`. so danh mục với schema thật. Tham số lọc và nhắc đang chạy phải có thể tạo đề xuất.
+- [x] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
+- [x] 3. Lập bản đồ trường được phép theo họ workflow. Lấy kiểu, phạm vi, enum từ SupplierConfig và ReportRule, bổ sung ý nghĩa toán tử, effect cùng bộ biên dịch đã đăng ký.
+- [x] 4. Lọc theo actor, phiên bản, trạng thái và thiết bị. Đưa vào payload chỉ tham số liên quan. Thêm kết quả có kiểu nhưng giữ trường trả lời cũ cho client hiện hành.
+- [x] 5. Phân loại không hỗ trợ, cấm theo chính sách và thiếu dữ liệu trước khi đề nghị chỉnh. Kiểm tra tương thích lớp dùng chung với cả image API công khai và Recorder.
+- [x] 6. Định nghĩa phiên bản thương lượng ở backend và UI. Khi thiếu hỗ trợ chỉ cho xem hoặc yêu cầu nâng cấp. Bật dần theo cờ verified_edits_v2.
+- [x] 7. Chạy lại toàn bộ lệnh bên dưới trên VM. Tất cả ca liên quan phải qua và không bị skip. Lưu diff, trace hoặc ảnh theo phạm vi.
+- [x] 8. Review diff và tạo commit riêng sau khi đạt điều kiện.
 
 **Lệnh kiểm tra**
 
@@ -263,9 +263,9 @@ git commit -m "AT-03 gate intake on conflicts"
 
 **Điều kiện đóng**
 
-- [ ] AC1. Không có tham số được đề xuất mà thiếu cách ghi hoặc đọc lại. Không nhận đường dẫn JSON tự do từ model.
-- [ ] AC2. Thử một tham số hợp lệ, tham số ngoài miền, ngôn ngữ chưa hỗ trợ và quyền bị thu hồi.
-- [ ] AC3. Không có client hoặc model nào được thêm quyền ký, gửi hay bỏ duyệt chỉ bằng cách thay đổi payload.
+- [x] AC1. Không có tham số được đề xuất mà thiếu cách ghi hoặc đọc lại. Không nhận đường dẫn JSON tự do từ model.
+- [x] AC2. Thử một tham số hợp lệ, tham số ngoài miền, ngôn ngữ chưa hỗ trợ và quyền bị thu hồi.
+- [x] AC3. Không có client hoặc model nào được thêm quyền ký, gửi hay bỏ duyệt chỉ bằng cách thay đổi payload.
 
 **Ranh giới** · Không đưa logic dịch câu tự do vào renderer hoặc quảng cáo khả năng chưa có.
 
@@ -296,13 +296,13 @@ git commit -m "AT-04 publish edit capabilities"
 
 **Các bước**
 
-- [ ] 1. Viết ca `test_batch_conflict_has_no_preview`. dùng hai phép đặt limit khác nhau trên cùng output, đảo thứ tự rồi thêm lệnh thứ ba hợp lệ. Không được áp bất kỳ lệnh nào.
-- [ ] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
-- [ ] 3. Ánh xạ từng lệnh sang ParameterSpec, tái kiểm tra quyền và áp resolve_claims cho cả nhóm. Không dựa vào từ đầu tiên trong câu để bỏ xác nhận.
-- [ ] 4. Tạo cấu hình mới trên bản sao. Tính chênh lệch cấu hình, tập dòng và số thư dự kiến bằng hàm thuần. Trả no_change hoặc unsupported có lý do khi không có thay đổi thực thi.
-- [ ] 5. Ràng buộc proposalRef vào phiên bản, quyền, catalog và nguồn. Kiểm thử hợp đồng bằng caller giả ở biên. AT-06 và AT-07 nối vào đường ghi và giao diện thật.
-- [ ] 6. Chạy lại toàn bộ lệnh bên dưới trên VM. Tất cả ca liên quan phải qua và không bị skip. Lưu diff, trace hoặc ảnh theo phạm vi.
-- [ ] 7. Review diff và tạo commit riêng sau khi đạt điều kiện.
+- [x] 1. Viết ca `test_batch_conflict_has_no_preview`. dùng hai phép đặt limit khác nhau trên cùng output, đảo thứ tự rồi thêm lệnh thứ ba hợp lệ. Không được áp bất kỳ lệnh nào.
+- [x] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
+- [x] 3. Ánh xạ từng lệnh sang ParameterSpec, tái kiểm tra quyền và áp resolve_claims cho cả nhóm. Không dựa vào từ đầu tiên trong câu để bỏ xác nhận.
+- [x] 4. Tạo cấu hình mới trên bản sao. Tính chênh lệch cấu hình, tập dòng và số thư dự kiến bằng hàm thuần. Trả no_change hoặc unsupported có lý do khi không có thay đổi thực thi.
+- [x] 5. Ràng buộc proposalRef vào phiên bản, quyền, catalog và nguồn. Kiểm thử hợp đồng bằng caller giả ở biên. AT-06 và AT-07 nối vào đường ghi và giao diện thật.
+- [x] 6. Chạy lại toàn bộ lệnh bên dưới trên VM. Tất cả ca liên quan phải qua và không bị skip. Lưu diff, trace hoặc ảnh theo phạm vi.
+- [x] 7. Review diff và tạo commit riêng sau khi đạt điều kiện.
 
 **Lệnh kiểm tra**
 
@@ -311,9 +311,9 @@ git commit -m "AT-04 publish edit capabilities"
 
 **Điều kiện đóng**
 
-- [ ] AC1. NL-09 và các cặp 17/9, 9/17 đều hỏi lại và giữ nguyên 10 dòng. Hai thao tác tương đương gộp thành một.
-- [ ] AC2. Giới hạn trên hai bước khác nhau hợp lệ. Sai một lệnh không làm hỏng cả bản nháp.
-- [ ] AC3. Xem trước phát sinh 0 lần gửi, 0 phê duyệt, 0 mutation. Không có dữ liệu thì không bịa số ảnh hưởng.
+- [x] AC1. NL-09 và các cặp 17/9, 9/17 đều hỏi lại và giữ nguyên 10 dòng. Hai thao tác tương đương gộp thành một.
+- [x] AC2. Giới hạn trên hai bước khác nhau hợp lệ. Sai một lệnh không làm hỏng cả bản nháp.
+- [x] AC3. Xem trước phát sinh 0 lần gửi, 0 phê duyệt, 0 mutation. Không có dữ liệu thì không bịa số ảnh hưởng.
 
 **Ranh giới** · Không thay mọi đề xuất thành câu yêu cầu xác nhận chung chung.
 
@@ -343,15 +343,15 @@ git commit -m "AT-05 validate edit batches"
 
 **Các bước**
 
-- [ ] 1. Viết ca `test_concurrent_apply_is_atomic`. hai tab xác nhận từ cùng base, một thắng, một nhận 409. Đọc lại workspace và so cả ý định lẫn cấu hình.
-- [ ] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
-- [ ] 3. Tái sử dụng Change.id, Change.base, fingerprint và khóa giao dịch. Tra mutation cũ sau xác thực trước khi xử lý phiếu đã dùng. Kiểm tra proposal, quyền, phiên bản và trạng thái chờ duyệt trong giao dịch.
-- [ ] 4. Ghi intent và cấu hình trong một lần. Ngăn đường PUT cũ hoặc nhận cấu hình tùy ý làm vô hiệu kiểm soát. Trả biên nhận không chứa nội dung bảng.
-- [ ] 5. Đọc lại bản đã ghi, so digest, kiểm tra preview không tác động ngoài. Tách saved, verified, stale và chưa xác minh. Dùng lại ID sau timeout, chặn ghi khi sai khác.
-- [ ] 6. Nối bộ kiểm tra AT-05 vào điểm nhận chat và đường PUT. Trả lý do có kiểu khi trạng thái Tracker chặn gợi ý, để Proactive dùng lại.
-- [ ] 7. Đăng ký qua bootstrap.py và nối điểm telemetry của các dịch vụ chung, không để adapter tự mở kết nối ngoài.
-- [ ] 8. Chạy lại toàn bộ lệnh bên dưới trên VM. Tất cả ca liên quan phải qua và không bị skip. Lưu diff, trace hoặc ảnh theo phạm vi.
-- [ ] 9. Review diff và tạo commit riêng sau khi đạt điều kiện.
+- [x] 1. Viết ca `test_concurrent_apply_is_atomic`. hai tab xác nhận từ cùng base, một thắng, một nhận 409. Đọc lại workspace và so cả ý định lẫn cấu hình.
+- [x] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
+- [x] 3. Tái sử dụng Change.id, Change.base, fingerprint và khóa giao dịch. Tra mutation cũ sau xác thực trước khi xử lý phiếu đã dùng. Kiểm tra proposal, quyền, phiên bản và trạng thái chờ duyệt trong giao dịch.
+- [x] 4. Ghi intent và cấu hình trong một lần. Ngăn đường PUT cũ hoặc nhận cấu hình tùy ý làm vô hiệu kiểm soát. Trả biên nhận không chứa nội dung bảng.
+- [x] 5. Đọc lại bản đã ghi, so digest, kiểm tra preview không tác động ngoài. Tách saved, verified, stale và chưa xác minh. Dùng lại ID sau timeout, chặn ghi khi sai khác.
+- [x] 6. Nối bộ kiểm tra AT-05 vào điểm nhận chat và đường PUT. Trả lý do có kiểu khi trạng thái Tracker chặn gợi ý, để Proactive dùng lại.
+- [x] 7. Đăng ký qua bootstrap.py và nối điểm telemetry của các dịch vụ chung, không để adapter tự mở kết nối ngoài.
+- [x] 8. Chạy lại toàn bộ lệnh bên dưới trên VM. Tất cả ca liên quan phải qua và không bị skip. Lưu diff, trace hoặc ảnh theo phạm vi.
+- [x] 9. Review diff và tạo commit riêng sau khi đạt điều kiện.
 
 **Lệnh kiểm tra**
 
@@ -360,9 +360,9 @@ git commit -m "AT-05 validate edit batches"
 
 **Điều kiện đóng**
 
-- [ ] AC1. Cùng ID cùng body chỉ có một mutation. Cùng ID đổi body, base cũ, quyền thay đổi hoặc đang duyệt đều bị từ chối.
-- [ ] AC2. Mô phỏng lỗi giữa hai ghi phải rollback cả hai. Lỗi mất mạng sau commit không tạo phiên bản hoặc thư thứ hai.
-- [ ] AC3. Phiên khác, tài khoản khác và client cũ không dùng lại được phiếu. Tải lại phản ánh đúng cấu hình.
+- [x] AC1. Cùng ID cùng body chỉ có một mutation. Cùng ID đổi body, base cũ, quyền thay đổi hoặc đang duyệt đều bị từ chối.
+- [x] AC2. Mô phỏng lỗi giữa hai ghi phải rollback cả hai. Lỗi mất mạng sau commit không tạo phiên bản hoặc thư thứ hai.
+- [x] AC3. Phiên khác, tài khoản khác và client cũ không dùng lại được phiếu. Tải lại phản ánh đúng cấu hình.
 
 **Ranh giới** · Không kiểm chứng bằng một lượt gửi thư thật hoặc tự động ghi đè sửa đổi mới hơn.
 
@@ -391,11 +391,11 @@ git commit -m "AT-06 commit verified edits"
 
 **Các bước**
 
-- [ ] 1. Viết ca `tracker edit survives reload`. nhập yêu cầu từ chat rồi mở lại. Kiểm tra cả con số thực tế thay vì chỉ kiểm tra tin nhắn thành công.
-- [ ] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
-- [ ] 3. Cho lệnh cùng đi qua luồng xem trước có chênh lệch. Giữ thao tác điều hướng tức thì. Không cho phép bypass bằng Proactive off hoặc câu lệnh nhanh.
-- [ ] 4. Gắn nút Áp dụng, Sửa yêu cầu, Hủy và Lưu yêu cầu vào đúng trạng thái. Khi xác nhận dở dang, vô hiệu hóa bấm lặp. Cảnh báo dữ liệu cũ và giữ phần người dùng đã nhập.
-- [ ] 5. Hiển thị kết quả đọc lại và nút xem trước mới. Xử lý reasonCode đúng chính sách, ngôn ngữ và khả năng. Kiểm tra bàn phím, 360 px, tiếng Việt/Anh và reduced motion.
+- [x] 1. Viết ca `tracker edit survives reload`. nhập yêu cầu từ chat rồi mở lại. Kiểm tra cả con số thực tế thay vì chỉ kiểm tra tin nhắn thành công.
+- [x] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
+- [x] 3. Cho lệnh cùng đi qua luồng xem trước có chênh lệch. Giữ thao tác điều hướng tức thì. Không cho phép bypass bằng Proactive off hoặc câu lệnh nhanh.
+- [x] 4. Gắn nút Áp dụng, Sửa yêu cầu, Hủy và Lưu yêu cầu vào đúng trạng thái. Khi xác nhận dở dang, vô hiệu hóa bấm lặp. Cảnh báo dữ liệu cũ và giữ phần người dùng đã nhập.
+- [x] 5. Hiển thị kết quả đọc lại và nút xem trước mới. Xử lý reasonCode đúng chính sách, ngôn ngữ và khả năng. Kiểm tra bàn phím, 360 px, tiếng Việt/Anh và reduced motion.
 - [ ] 6. Chạy lại toàn bộ lệnh bên dưới trên VM. Tất cả ca liên quan phải qua và không bị skip. Lưu diff, trace hoặc ảnh theo phạm vi.
 - [ ] 7. Review diff và tạo commit riêng sau khi đạt điều kiện.
 
@@ -406,9 +406,9 @@ git commit -m "AT-06 commit verified edits"
 
 **Điều kiện đóng**
 
-- [ ] AC1. NH-06 trả đúng 2 dòng. NV-07 đúng 5 thư nội bộ. Cả hai vẫn đúng sau reload. Thêm thử ngay tại ngưỡng và tổng hợp dữ liệu mới.
-- [ ] AC2. NV-10 giải thích giới hạn ngôn ngữ. KS-08 từ chối thay đổi trái quyền. Hủy, lưu ghi chú và hỏi đáp không thay workflow.
-- [ ] AC3. NL-09 không tự áp. Kiểm tra cả guest và tài khoản có quyền, Proactive bật và tắt, từ chat và biểu mẫu.
+- [x] AC1. NH-06 trả đúng 2 dòng. NV-07 đúng 5 thư nội bộ. Cả hai vẫn đúng sau reload. Thêm thử ngay tại ngưỡng và tổng hợp dữ liệu mới.
+- [x] AC2. NV-10 giải thích giới hạn ngôn ngữ. KS-08 từ chối thay đổi trái quyền. Hủy, lưu ghi chú và hỏi đáp không thay workflow.
+- [x] AC3. NL-09 không tự áp. Kiểm tra cả guest và tài khoản có quyền, Proactive bật và tắt, từ chat và biểu mẫu.
 
 **Ranh giới** · Không suy thành công từ HTTP 200 hoặc chỉ lưu một câu vào lịch sử.
 
@@ -439,15 +439,15 @@ git commit -m "AT-07 confirm executable changes"
 
 **Các bước**
 
-- [ ] 1. Viết ca `test_preserve_all_is_distinct_from_exceptions_only`. hai đề có cùng trường nhưng khác tập dòng phải sinh hợp đồng khác. Cùng đề, đổi thứ tự cột không làm đổi yêu cầu.
-- [ ] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
-- [ ] 3. Định nghĩa tiêu chí bắt buộc theo khóa, số dòng, cách đối chiếu, dấu, đơn vị, ngoại lệ và hành động bị cấm. Chỉ nhận quy tắc có nguồn và phép tính đã được phép.
-- [ ] 4. Tạo bộ ví dụ theo mục tiêu đã chốt trước planner. Kiểm tra lời giải tham chiếu bằng toán tử độc lập và các quan hệ bất biến. Nếu không xác minh được kỳ vọng, trả unverified.
-- [ ] 5. Tách semantic digest khỏi ánh xạ cột giao diện. Đổi mục tiêu hoặc chính sách thì tạo bộ mới, đổi cách thực hiện thì chỉ được đổi ánh xạ đã kiểm tra.
-- [ ] 6. Dùng cờ factory_contract_v2 để so sánh shadow không có side effect. Không ghi kế hoạch chưa có coverage.
-- [ ] 7. Bổ sung điểm gọi ở bước gather trước plan. Lấy dependencies qua cổng sẵn có của BusinessChecks. Bootstrap chỉ nối adapter, không tự quyết định tiêu chí.
-- [ ] 8. Chạy lại toàn bộ lệnh bên dưới trên VM. Tất cả ca liên quan phải qua và không bị skip. Lưu diff, trace hoặc ảnh theo phạm vi.
-- [ ] 9. Review diff và tạo commit riêng sau khi đạt điều kiện.
+- [x] 1. Viết ca `test_preserve_all_is_distinct_from_exceptions_only`. hai đề có cùng trường nhưng khác tập dòng phải sinh hợp đồng khác. Cùng đề, đổi thứ tự cột không làm đổi yêu cầu.
+- [x] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
+- [x] 3. Định nghĩa tiêu chí bắt buộc theo khóa, số dòng, cách đối chiếu, dấu, đơn vị, ngoại lệ và hành động bị cấm. Chỉ nhận quy tắc có nguồn và phép tính đã được phép.
+- [x] 4. Tạo bộ ví dụ theo mục tiêu đã chốt trước planner. Kiểm tra lời giải tham chiếu bằng toán tử độc lập và các quan hệ bất biến. Nếu không xác minh được kỳ vọng, trả unverified.
+- [x] 5. Tách semantic digest khỏi ánh xạ cột giao diện. Đổi mục tiêu hoặc chính sách thì tạo bộ mới, đổi cách thực hiện thì chỉ được đổi ánh xạ đã kiểm tra.
+- [x] 6. Dùng cờ factory_contract_v2 để so sánh shadow không có side effect. Không ghi kế hoạch chưa có coverage.
+- [x] 7. Bổ sung điểm gọi ở bước gather trước plan. Lấy dependencies qua cổng sẵn có của BusinessChecks. Bootstrap chỉ nối adapter, không tự quyết định tiêu chí.
+- [x] 8. Chạy lại toàn bộ lệnh bên dưới trên VM. Tất cả ca liên quan phải qua và không bị skip. Lưu diff, trace hoặc ảnh theo phạm vi.
+- [x] 9. Review diff và tạo commit riêng sau khi đạt điều kiện.
 
 **Lệnh kiểm tra**
 
@@ -456,9 +456,9 @@ git commit -m "AT-07 confirm executable changes"
 
 **Điều kiện đóng**
 
-- [ ] AC1. Đổi tên cột, thứ tự bản ghi hoặc loại skill không được phép đổi tiêu chí gốc.
-- [ ] AC2. Có ví dụ khớp, lệch dương/âm, thiếu tham chiếu, dòng trùng, đúng tại ngưỡng và đích cần duyệt.
-- [ ] AC3. Không đưa dữ liệu đầu ra do chính ứng viên tạo vào đáp án. Không thêm chính sách suy đoán từ tên dự án.
+- [x] AC1. Đổi tên cột, thứ tự bản ghi hoặc loại skill không được phép đổi tiêu chí gốc.
+- [x] AC2. Có ví dụ khớp, lệch dương/âm, thiếu tham chiếu, dòng trùng, đúng tại ngưỡng và đích cần duyệt.
+- [x] AC3. Không đưa dữ liệu đầu ra do chính ứng viên tạo vào đáp án. Không thêm chính sách suy đoán từ tên dự án.
 
 **Ranh giới** · Không tạo hàm đối soát chỉ dành riêng cho bộ lô Hong Kong.
 
@@ -488,14 +488,14 @@ git commit -m "AT-08 freeze verification contract"
 
 **Các bước**
 
-- [ ] 1. Viết ca `test_native_only_cannot_claim_full_coverage`. ép ứng viên đi nhánh chưa có adapter, giữ native_checks_only. Phải trả tiêu chí thiếu thay vì verified.
-- [ ] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
-- [ ] 3. Xây adapter thu đầu ra có kiểu và định danh dòng của từng đường chạy. Giữ kiểm thử native và sandbox hiện có, không tự chạy hành động thật.
-- [ ] 4. Đối chiếu các điều kiện bằng cùng comparator độc lập. Với báo cáo, phân biệt kiểm tra bảng đã trích với chạy từ nguồn. Thiếu bằng chứng bắt buộc phải thể hiện trong coverage.
-- [ ] 5. Thử thay đổi tập dòng có chủ đích, đổi dấu, đổi cột, bỏ điều kiện duyệt và làm mất dòng khi join. Kiểm tra báo lỗi đúng chỉ tiêu.
-- [ ] 6. Nối runner qua cổng BusinessChecks hiện hữu. Đọc kết quả AT-11 ở ca report_rows để chứng minh độ phủ từ nguồn.
-- [ ] 7. Chạy lại toàn bộ lệnh bên dưới trên VM. Tất cả ca liên quan phải qua và không bị skip. Lưu diff, trace hoặc ảnh theo phạm vi.
-- [ ] 8. Review diff và tạo commit riêng sau khi đạt điều kiện.
+- [x] 1. Viết ca `test_native_only_cannot_claim_full_coverage`. ép ứng viên đi nhánh chưa có adapter, giữ native_checks_only. Phải trả tiêu chí thiếu thay vì verified.
+- [x] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
+- [x] 3. Xây adapter thu đầu ra có kiểu và định danh dòng của từng đường chạy. Giữ kiểm thử native và sandbox hiện có, không tự chạy hành động thật.
+- [x] 4. Đối chiếu các điều kiện bằng cùng comparator độc lập. Với báo cáo, phân biệt kiểm tra bảng đã trích với chạy từ nguồn. Thiếu bằng chứng bắt buộc phải thể hiện trong coverage.
+- [x] 5. Thử thay đổi tập dòng có chủ đích, đổi dấu, đổi cột, bỏ điều kiện duyệt và làm mất dòng khi join. Kiểm tra báo lỗi đúng chỉ tiêu.
+- [x] 6. Nối runner qua cổng BusinessChecks hiện hữu. Đọc kết quả AT-11 ở ca report_rows để chứng minh độ phủ từ nguồn.
+- [x] 7. Chạy lại toàn bộ lệnh bên dưới trên VM. Tất cả ca liên quan phải qua và không bị skip. Lưu diff, trace hoặc ảnh theo phạm vi.
+- [x] 8. Review diff và tạo commit riêng sau khi đạt điều kiện.
 
 **Lệnh kiểm tra**
 
@@ -503,9 +503,9 @@ git commit -m "AT-08 freeze verification contract"
 
 **Điều kiện đóng**
 
-- [ ] AC1. Phương án khác nhau mà cùng ý nghĩa cho verdict giống nhau. Không đường tắt khi có skill tự sinh.
-- [ ] AC2. Đúng bảng sau lọc nhưng nguồn ban đầu thiếu bản ghi vẫn bị phát hiện. Thiếu adapter không được tuyên bố pass.
-- [ ] AC3. NH-09 giữ cả dòng khớp. NH-10 không đánh dấu trễ khi đúng tại giới hạn. 0 email hoặc thao tác ngoài sandbox.
+- [x] AC1. Phương án khác nhau mà cùng ý nghĩa cho verdict giống nhau. Không đường tắt khi có skill tự sinh.
+- [x] AC2. Đúng bảng sau lọc nhưng nguồn ban đầu thiếu bản ghi vẫn bị phát hiện. Thiếu adapter không được tuyên bố pass.
+- [x] AC3. NH-09 giữ cả dòng khớp. NH-10 không đánh dấu trễ khi đúng tại giới hạn. 0 email hoặc thao tác ngoài sandbox.
 
 **Ranh giới** · Không cấp quyền dùng skill mới hoặc nới deadline để đạt tỷ lệ cao hơn.
 
@@ -534,13 +534,13 @@ git commit -m "AT-09 verify equivalent plans"
 
 **Các bước**
 
-- [ ] 1. Viết ca `test_old_counterexample_cannot_mask_latest_critique`. lượt 1 rớt số dòng, lượt 2 qua ví dụ nhưng thiếu cờ. Kết quả cuối phải ghi thiếu cờ và không tiếp tục báo sai số dòng.
-- [ ] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
-- [ ] 3. Mỗi lần plan tạo trạng thái hiện hành sạch, giữ phản ví dụ cũ trong lịch sử. Gửi tiêu chí, coverage và lỗi thực sang critic. Có lỗi bắt buộc thì không thể chuyển pass.
-- [ ] 4. Giữ reasonCode và trường cần hỏi qua precheck, check_alternative, preview và giao tiếp. Phân biệt thiếu dữ kiện, lỗi model, lỗi kiểm tra, chưa hỗ trợ và hết thời gian.
-- [ ] 5. Retry lỗi có thể sửa trong deadline hiện có. Hết ngân sách trả chẩn đoán gần nhất, không tự đổi đề hoặc lặp thao tác có tác động ngoài.
-- [ ] 6. Chạy lại toàn bộ lệnh bên dưới trên VM. Tất cả ca liên quan phải qua và không bị skip. Lưu diff, trace hoặc ảnh theo phạm vi.
-- [ ] 7. Review diff và tạo commit riêng sau khi đạt điều kiện.
+- [x] 1. Viết ca `test_old_counterexample_cannot_mask_latest_critique`. lượt 1 rớt số dòng, lượt 2 qua ví dụ nhưng thiếu cờ. Kết quả cuối phải ghi thiếu cờ và không tiếp tục báo sai số dòng.
+- [x] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
+- [x] 3. Mỗi lần plan tạo trạng thái hiện hành sạch, giữ phản ví dụ cũ trong lịch sử. Gửi tiêu chí, coverage và lỗi thực sang critic. Có lỗi bắt buộc thì không thể chuyển pass.
+- [x] 4. Giữ reasonCode và trường cần hỏi qua precheck, check_alternative, preview và giao tiếp. Phân biệt thiếu dữ kiện, lỗi model, lỗi kiểm tra, chưa hỗ trợ và hết thời gian.
+- [x] 5. Retry lỗi có thể sửa trong deadline hiện có. Hết ngân sách trả chẩn đoán gần nhất, không tự đổi đề hoặc lặp thao tác có tác động ngoài.
+- [x] 6. Chạy lại toàn bộ lệnh bên dưới trên VM. Tất cả ca liên quan phải qua và không bị skip. Lưu diff, trace hoặc ảnh theo phạm vi.
+- [x] 7. Review diff và tạo commit riêng sau khi đạt điều kiện.
 
 **Lệnh kiểm tra**
 
@@ -548,9 +548,9 @@ git commit -m "AT-09 verify equivalent plans"
 
 **Điều kiện đóng**
 
-- [ ] AC1. Test mô phỏng ba loại kết thúc khác nhau của NH-09 và một lần thành công. Thông báo cuối nói đúng nguyên nhân từng lần.
+- [x] AC1. Test mô phỏng ba loại kết thúc khác nhau của NH-09 và một lần thành công. Thông báo cuối nói đúng nguyên nhân từng lần.
 - [ ] AC2. Không hỏi lại nguồn hoặc đầu ra nếu đầu vào đã đủ. Không phát hành workflow chưa đạt điều kiện bắt buộc.
-- [ ] AC3. Lưu số lần thử, kết quả từng bước và nguyên nhân cuối. Cùng plan đã duyệt, đổi quyền hoặc catalog phải đánh giá lại.
+- [x] AC3. Lưu số lần thử, kết quả từng bước và nguyên nhân cuối. Cùng plan đã duyệt, đổi quyền hoặc catalog phải đánh giá lại.
 
 **Ranh giới** · Không tăng số lần gọi model chỉ để đợi một kết quả may mắn.
 
@@ -580,15 +580,15 @@ git commit -m "AT-10 retain latest diagnosis"
 
 **Các bước**
 
-- [ ] 1. Viết ca `test_unlabelled_value_cannot_disappear`. cùng một hàng có trạng thái trong câu văn và thiếu ngày. Trả về trạng thái trống phải bị phát hiện, ngày trống không bị điền bừa.
-- [ ] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
-- [ ] 3. Tách recordId và nguồn trước khi chạy model. Ưu tiên binding cột có thật. Đối chiếu dữ liệu có nhãn lẫn câu văn và nguồn OCR. Không dùng mỗi phép tìm chuỗi để chứng minh độ đầy đủ.
-- [ ] 4. Lưu vị trí nguồn, loại lỗi và mức chắc từng ô liên quan. Khi có nghi ngờ, kiểm tra lại riêng trường trong thời gian còn lại. Không xác minh được thì đưa vào Review.
-- [ ] 5. Gắn lineage qua sort/filter/flag. Kiểm tra trước và sau chuyển đổi. Trong khi chưa có UI xử lý cảnh báo, luồng cũ không được phê duyệt một bảng có lỗi bắt buộc.
-- [ ] 6. Gắn kiểm tra bắt buộc vào API báo cáo, đường commit và lưu bằng chứng ở phía có thẩm quyền. Chặn client cũ gửi receipt chưa giải quyết cảnh báo. Cung cấp hàm review_cells cho UI.
-- [ ] 7. Đặt field_review_v2 ở phía backend và cung cấp cho UI qua metadata phiên bản. Dữ liệu cũ không có bằng chứng không được coi là đã xác minh.
-- [ ] 8. Chạy lại toàn bộ lệnh bên dưới trên VM. Tất cả ca liên quan phải qua và không bị skip. Lưu diff, trace hoặc ảnh theo phạm vi.
-- [ ] 9. Review diff và tạo commit riêng sau khi đạt điều kiện.
+- [x] 1. Viết ca `test_unlabelled_value_cannot_disappear`. cùng một hàng có trạng thái trong câu văn và thiếu ngày. Trả về trạng thái trống phải bị phát hiện, ngày trống không bị điền bừa.
+- [x] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
+- [x] 3. Tách recordId và nguồn trước khi chạy model. Ưu tiên binding cột có thật. Đối chiếu dữ liệu có nhãn lẫn câu văn và nguồn OCR. Không dùng mỗi phép tìm chuỗi để chứng minh độ đầy đủ.
+- [x] 4. Lưu vị trí nguồn, loại lỗi và mức chắc từng ô liên quan. Khi có nghi ngờ, kiểm tra lại riêng trường trong thời gian còn lại. Không xác minh được thì đưa vào Review.
+- [x] 5. Gắn lineage qua sort/filter/flag. Kiểm tra trước và sau chuyển đổi. Trong khi chưa có UI xử lý cảnh báo, luồng cũ không được phê duyệt một bảng có lỗi bắt buộc.
+- [x] 6. Gắn kiểm tra bắt buộc vào API báo cáo, đường commit và lưu bằng chứng ở phía có thẩm quyền. Chặn client cũ gửi receipt chưa giải quyết cảnh báo. Cung cấp hàm review_cells cho UI.
+- [x] 7. Đặt field_review_v2 ở phía backend và cung cấp cho UI qua metadata phiên bản. Dữ liệu cũ không có bằng chứng không được coi là đã xác minh.
+- [x] 8. Chạy lại toàn bộ lệnh bên dưới trên VM. Tất cả ca liên quan phải qua và không bị skip. Lưu diff, trace hoặc ảnh theo phạm vi.
+- [x] 9. Review diff và tạo commit riêng sau khi đạt điều kiện.
 
 **Lệnh kiểm tra**
 
@@ -596,8 +596,8 @@ git commit -m "AT-10 retain latest diagnosis"
 
 **Điều kiện đóng**
 
-- [ ] AC1. Replay PIP-01 bắt được ô mất trạng thái với cùng request. Đổi tên doanh nghiệp, mã, tên trạng thái và trật tự câu vẫn phát hiện.
-- [ ] AC2. NL-03 giữ thiếu thật. TG-02 đủ hàng cuối, TG-04 giữ kênh, kể cả hai dòng cùng tên. Không tự lấy dữ liệu từ dòng khác.
+- [x] AC1. Replay PIP-01 bắt được ô mất trạng thái với cùng request. Đổi tên doanh nghiệp, mã, tên trạng thái và trật tự câu vẫn phát hiện.
+- [x] AC2. NL-03 giữ thiếu thật. TG-02 đủ hàng cuối, TG-04 giữ kênh, kể cả hai dòng cùng tên. Không tự lấy dữ liệu từ dòng khác.
 - [ ] AC3. Tách khớp chữ, đúng nghĩa, bỏ sót và chưa đủ căn cứ. Trả rỗng mọi ô hoặc luôn chặn không được tính đạt.
 
 **Ranh giới** · Không dò chuỗi Active, mã hóa đơn hoặc danh sách tên cột từ đề vào logic sản phẩm.
@@ -628,11 +628,11 @@ git commit -m "AT-11 verify field coverage"
 
 **Các bước**
 
-- [ ] 1. Viết ca `test_uncertain_filter_field_blocks_release`. trường lọc chưa chắc chắn không được làm mất dòng trước khi người duyệt nhìn thấy, kể cả khi gửi trực tiếp payload cũ.
-- [ ] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
-- [ ] 3. Hiện lý do bên cạnh ô và bản trích đã che dữ liệu. Hỗ trợ kiểm tra lại, chọn nguồn, chỉnh có căn cứ hoặc xác nhận trống với trường không bắt buộc.
-- [ ] 4. Gắn quyết định vào bản kết quả và revision. Nếu sửa trường đầu vào, tính lại biến đổi liên quan rồi yêu cầu duyệt kết quả mới. Không từ sửa ô chuyển thẳng sang approve.
-- [ ] 5. Cả client lẫn backend kiểm tra lại bằng chứng trước khi lưu receipt hoặc cho bước tiếp tục. Giữ riêng trường hợp Decline và phiên đã hết hạn.
+- [x] 1. Viết ca `test_uncertain_filter_field_blocks_release`. trường lọc chưa chắc chắn không được làm mất dòng trước khi người duyệt nhìn thấy, kể cả khi gửi trực tiếp payload cũ.
+- [x] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
+- [x] 3. Hiện lý do bên cạnh ô và bản trích đã che dữ liệu. Hỗ trợ kiểm tra lại, chọn nguồn, chỉnh có căn cứ hoặc xác nhận trống với trường không bắt buộc.
+- [x] 4. Gắn quyết định vào bản kết quả và revision. Nếu sửa trường đầu vào, tính lại biến đổi liên quan rồi yêu cầu duyệt kết quả mới. Không từ sửa ô chuyển thẳng sang approve.
+- [x] 5. Cả client lẫn backend kiểm tra lại bằng chứng trước khi lưu receipt hoặc cho bước tiếp tục. Giữ riêng trường hợp Decline và phiên đã hết hạn.
 - [ ] 6. Chạy lại toàn bộ lệnh bên dưới trên VM. Tất cả ca liên quan phải qua và không bị skip. Lưu diff, trace hoặc ảnh theo phạm vi.
 - [ ] 7. Review diff và tạo commit riêng sau khi đạt điều kiện.
 
@@ -643,8 +643,8 @@ git commit -m "AT-11 verify field coverage"
 
 **Điều kiện đóng**
 
-- [ ] AC1. Giá trị thiếu bắt buộc bị chặn hoặc đi đúng nhánh ngoại lệ đã duyệt. PIP-08 không điền phỏng đoán. KS-01 giữ nguyên duyệt.
-- [ ] AC2. Hai tab cùng sửa không thể ghi đè. Mở lại không mất lý do. Không có thao tác gửi thật khi xem hoặc sửa.
+- [x] AC1. Giá trị thiếu bắt buộc bị chặn hoặc đi đúng nhánh ngoại lệ đã duyệt. PIP-08 không điền phỏng đoán. KS-01 giữ nguyên duyệt.
+- [x] AC2. Hai tab cùng sửa không thể ghi đè. Mở lại không mất lý do. Không có thao tác gửi thật khi xem hoặc sửa.
 - [ ] AC3. Kiểm tra bàn phím, thông báo đọc được, trường dài và 360 px ở cả hai ngôn ngữ. Tác vụ không có cảnh báo không phát sinh thêm bước.
 
 **Ranh giới** · Không cho model tự cấp trạng thái đã duyệt hoặc âm thầm đổi dữ liệu gốc.
@@ -911,15 +911,15 @@ git commit -m "AT-17 align schedule zone"
 
 **Các bước**
 
-- [ ] 1. Viết ca `test_no_usage_is_unknown_not_zero`. phát lại lượt đọc file, Tracker assist trả rỗng, một lần model sai schema rồi thành công. Bảng phải tách call, retry và kết quả của người dùng.
-- [ ] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
-- [ ] 3. Bổ sung sự kiện đánh giá, kiểm tra khả thi, lập kế hoạch, xác minh, ghi, đọc báo cáo, duyệt và gợi ý vào trace hiện có. Đặt trường tùy chọn để các ticket hoàn thiện dần.
-- [ ] 4. Thu thập reasonCode, attempt, độ phủ, trace liên kết, latency, model thực, usage và Retry-After khi có. Chống đếm kép các span cha và con. Không có usage ghi thiếu.
-- [ ] 5. Theo dõi quota theo tiến trình, tổng hợp mức dùng các phiên bằng định danh mờ. Thử khi Langfuse mất kết nối và khi có dữ liệu nhạy cảm tổng hợp.
-- [ ] 6. Bổ sung các mã lý do mới khi nối từng adapter. AT-19 xác nhận độ phủ ở P0, AT-20 xác nhận đường P1.
-- [ ] 7. Nối bằng điểm mở rộng quan sát đã có, với tích hợp Studio từ AT-06. So chế độ bật và tắt trước khi nghiệm thu.
-- [ ] 8. Chạy lại toàn bộ lệnh bên dưới trên VM. Tất cả ca liên quan phải qua và không bị skip. Lưu diff, trace hoặc ảnh theo phạm vi.
-- [ ] 9. Review diff và tạo commit riêng sau khi đạt điều kiện.
+- [x] 1. Viết ca `test_no_usage_is_unknown_not_zero`. phát lại lượt đọc file, Tracker assist trả rỗng, một lần model sai schema rồi thành công. Bảng phải tách call, retry và kết quả của người dùng.
+- [x] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
+- [x] 3. Bổ sung sự kiện đánh giá, kiểm tra khả thi, lập kế hoạch, xác minh, ghi, đọc báo cáo, duyệt và gợi ý vào trace hiện có. Đặt trường tùy chọn để các ticket hoàn thiện dần.
+- [x] 4. Thu thập reasonCode, attempt, độ phủ, trace liên kết, latency, model thực, usage và Retry-After khi có. Chống đếm kép các span cha và con. Không có usage ghi thiếu.
+- [x] 5. Theo dõi quota theo tiến trình, tổng hợp mức dùng các phiên bằng định danh mờ. Thử khi Langfuse mất kết nối và khi có dữ liệu nhạy cảm tổng hợp.
+- [x] 6. Bổ sung các mã lý do mới khi nối từng adapter. AT-19 xác nhận độ phủ ở P0, AT-20 xác nhận đường P1.
+- [x] 7. Nối bằng điểm mở rộng quan sát đã có, với tích hợp Studio từ AT-06. So chế độ bật và tắt trước khi nghiệm thu.
+- [x] 8. Chạy lại toàn bộ lệnh bên dưới trên VM. Tất cả ca liên quan phải qua và không bị skip. Lưu diff, trace hoặc ảnh theo phạm vi.
+- [x] 9. Review diff và tạo commit riêng sau khi đạt điều kiện.
 
 **Lệnh kiểm tra**
 
@@ -928,9 +928,9 @@ git commit -m "AT-17 align schedule zone"
 
 **Điều kiện đóng**
 
-- [ ] AC1. Phân biệt 429 do phiên bận, giới hạn đồng thời và giờ. Không bơm 600 yêu cầu thật lên production.
+- [x] AC1. Phân biệt 429 do phiên bận, giới hạn đồng thời và giờ. Không bơm 600 yêu cầu thật lên production.
 - [ ] AC2. Truy được đường của mọi ca trượt trong nhóm P0. Không lưu tệp, ô, khóa hay mã định danh thực trong metadata mới.
-- [ ] AC3. Tắt telemetry hoặc SDK lỗi không thay kết quả nghiệp vụ. Các luồng chưa tích hợp phải báo thiếu độ phủ.
+- [x] AC3. Tắt telemetry hoặc SDK lỗi không thay kết quả nghiệp vụ. Các luồng chưa tích hợp phải báo thiếu độ phủ.
 
 **Ranh giới** · Không bổ sung cơ chế bỏ quota, bật log thô mới hay ước tính chi phí khi thiếu số liệu.
 
@@ -959,11 +959,11 @@ git commit -m "AT-18 trace quality and cost"
 
 **Các bước**
 
-- [ ] 1. Viết ca `test_release_rejects_false_green`. đưa vào một kết quả có HTTP 200 nhưng không thay đổi cấu hình và một kết quả mất ô được giấu sau lần retry. Cả hai phải chặn kết luận đạt.
-- [ ] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
-- [ ] 3. Khóa SHA và image, đối chiếu thay đổi ngoài phạm vi. Chạy kiểm tra hợp đồng, DB tách biệt, Chromium thật, đăng nhập và khách trên 8104 đã xác minh đúng cấu hình.
-- [ ] 4. So kết quả S10 bằng ma trận P0 của kế hoạch, kiểm tra UI, tất cả đường ghi, nhật ký, thời gian và ca chưa thử. Diễn tập cờ tắt, rollback và đọc lại dữ liệu cũ ở môi trường thử.
-- [ ] 5. Giao gói bằng chứng, danh sách rủi ro và quyết định go/no-go. Chỉ đề nghị phát hành khi các mục P0 có bằng chứng, giữ P1 tách khỏi ứng viên.
+- [x] 1. Viết ca `test_release_rejects_false_green`. đưa vào một kết quả có HTTP 200 nhưng không thay đổi cấu hình và một kết quả mất ô được giấu sau lần retry. Cả hai phải chặn kết luận đạt.
+- [x] 2. Chạy bài tập trung tương ứng, lưu bằng chứng thất bại vì hành vi trên hoặc hợp đồng còn thiếu.
+- [x] 3. Khóa SHA và image, đối chiếu thay đổi ngoài phạm vi. Chạy kiểm tra hợp đồng, DB tách biệt, Chromium thật, đăng nhập và khách trên 8104 đã xác minh đúng cấu hình.
+- [x] 4. So kết quả S10 bằng ma trận P0 của kế hoạch, kiểm tra UI, tất cả đường ghi, nhật ký, thời gian và ca chưa thử. Diễn tập cờ tắt, rollback và đọc lại dữ liệu cũ ở môi trường thử.
+- [x] 5. Giao gói bằng chứng, danh sách rủi ro và quyết định go/no-go. Chỉ đề nghị phát hành khi các mục P0 có bằng chứng, giữ P1 tách khỏi ứng viên.
 - [ ] 6. Chạy lại toàn bộ lệnh bên dưới trên VM. Tất cả ca liên quan phải qua và không bị skip. Lưu diff, trace hoặc ảnh theo phạm vi.
 - [ ] 7. Review diff và tạo commit riêng sau khi đạt điều kiện.
 

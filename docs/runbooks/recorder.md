@@ -1,5 +1,27 @@
 # Chạy thử Skill Recorder
 
+## P0 trên stack QA 8104
+
+Xem [phạm vi và quy trình khôi phục](gcp.md#kiểm-chứng-p0-trên-8104) trước khi đổi phiên bản. Chỉ dùng dữ liệu thử. Đặt các cờ sau theo tiến trình để kiểm tra toàn bộ luồng.
+
+| Tiến trình | Cờ bằng 1 | Tác dụng |
+| --- | --- | --- |
+| Recorder | `ATOMS_DECISION_CHECKS_V2`, `ATOMS_FACTORY_CONTRACT_V2` | Phân xử các nguồn trước khi tạo. Khóa tiêu chí và bộ thử độc lập với kế hoạch của Factory. |
+| API | `ATOMS_VERIFIED_EDITS_V2`, `ATOMS_FIELD_REVIEW_V2` | Kiểm tra đề xuất, revision, quyền và hiệu lực khi ghi. Đối chiếu nguồn trước khi xác nhận bảng. |
+| Cả hai | `ATOMS_STUDIO_TELEMETRY` | Ghi sự kiện định lượng theo trace. Gắn `ATOMS_QA_RELEASE` với digest snapshot. |
+
+Để kiểm tra đường nhập ảnh, trước khi khởi động Recorder hãy gắn thư mục `evidence/recorder/$h/ocr` trống từ host vào `/run/atoms-ocr` chỉ đọc. Đặt `ATOMS_OCR_BUILD=$h` riêng trên Recorder. Sau khi web cùng phiên bản trả về healthy, chạy dưới tài khoản dev-phuoc trên phuoc-web-vm.
+
+```bash
+root=/srv/vnpt-agent-factory
+cd "$root/qa/recorder-$h"
+bash scripts/qa-ocr "$h" "$root/evidence/recorder/$h/ocr"
+```
+
+Chương trình so khớp lockfile, worker, thư viện WASM và ba bộ dữ liệu ngôn ngữ với web ở 8104, rồi đọc PNG tổng hợp bằng Chromium. Chỉ cấp quyền đọc cho tiến trình Recorder trên bốn tệp kết quả. Kiểm tra `load_ocr_probe` trong container trước khi mở QA. Thiếu chứng cứ, lệch phiên bản hoặc hỏng tệp thì không cấp xác nhận cho workflow có nguồn ảnh. Tạo bằng chứng mới sau mỗi lần build. Phép thử này chứng minh đường OCR cơ bản. Độ chính xác ở bố cục và ngôn ngữ cụ thể phải được chấm trên tệp của từng ca.
+
+Kiểm tra Pip với hai nguồn khác nhau về cùng một quy tắc. Trước khi chọn, không được có preview hoặc dự án. Sau khi chọn, theo dõi lần kiểm tra của Factory riêng và đối chiếu đầu ra khi Run. Kiểm tra cả trường hợp không có bằng chứng cho một yêu cầu bắt buộc. Phải dừng ở bước đó, giữ nguyên bản đang dùng và cho người dùng biết điều còn thiếu.
+
 ## Kỹ năng thực thi do Factory tạo
 
 Mở Pip trên production (`/?view=assistant&lang=vi&new=1`) hoặc [Pip trên 8104](http://127.0.0.1:8104/?view=assistant&lang=vi&new=1). Thử yêu cầu sau với dữ liệu mẫu.

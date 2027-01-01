@@ -1,5 +1,15 @@
 # ATOMS trên Google Cloud
 
+## Kiểm chứng P0 trên 8104
+
+Dùng `scripts/vnpt-gcp` trên phuoc-web-vm, thư mục `/srv/vnpt-agent-factory`. Chốt SHA gốc, digest snapshot `h` và digest manifest. Đối chiếu các tệp nguồn với Git. Không đưa báo cáo, khóa, dữ liệu hay bộ chứng cứ vào build context.
+
+1. Chạy `bash scripts/vnpt-gcp recorder-hk "$h"` và `bash scripts/vnpt-gcp recorder-quality-images "$h"`. Lệnh sau chỉ tạo image thử. Kiểm tra `public-test` cho cả ba image.
+2. Xác minh dự án Compose `vnpt-factory-test`, địa chỉ `127.0.0.1:8104`, volume DB, tiến trình nền, tên môi trường trace và [cờ QA](recorder.md#p0-trên-stack-qa-8104). Kiểm tra cấu hình sau khi ghép với bản đã biết. Dừng nếu có khác biệt ngoài image, cờ QA và bind chứng cứ OCR chỉ đọc. Khóa thao tác triển khai, lưu marker cũ và biên nhận trạng thái trước đổi.
+3. Chỉ thay `api`, `recorder`, `skill_worker` và `web` bằng đúng snapshot đã dựng, không khởi động dependency. Chờ healthy và kiểm tra API từ loopback. Kiểm tra lại định danh DB thử và container production, revision và trạng thái đã lưu. Cập nhật marker bằng thao tác nguyên tử sau khi đã kiểm tra. Chạy thử OCR, kiểm tra phân quyền, ghi trùng, mở lại phiên cũ và các ca P0 bằng Chromium.
+4. Nếu có lỗi khởi động, sai DB, mất dữ liệu, ghi lặp hoặc vượt quyền, ngừng nhận lượt thử mới. Dùng đúng tập Compose và các image đã ghim trước đó để khôi phục bốn dịch vụ QA. Không dùng `down -v`, không hạ schema và không phát lại thao tác. Kiểm tra lại revision, lịch, biên nhận và phiên đang chờ duyệt rồi mới mở lại. Chỉ quay lại v1 trên dữ liệu khi đã xác minh không mở đường ghi tắt.
+5. Chạy `bash scripts/vnpt-gcp recorder-hk "$h" release "$pin"` theo [quy trình đánh giá](../benchmarks/hk-quality.md). Mã 1 giữ ở QA, mã 2 yêu cầu sửa bộ chứng cứ. Việc triển khai production cần phê duyệt riêng.
+
 > [Cấu hình model cho Studio Hong Kong](../model-providers.md). Tên thư mục, dự án Compose và lệnh quản trị cũ tiếp tục xác định đúng môi trường đã triển khai.
 
 [Tài khoản diễn tập ACB](../acb-workspace.md) dùng ấn bản PostgreSQL công khai, tách biệt với [kho Enterprise](sovereign.md). Khi thay đổi nguồn `backend/src/factory/acb.py` hoặc trình tạo tài liệu, dùng `deploy` để cập nhật cả bản ghi và tệp đính kèm. Lệnh `web` chỉ dành cho thay đổi giao diện. Bộ smoke HTTPS kiểm tra cả hồ sơ nhân viên và khách.

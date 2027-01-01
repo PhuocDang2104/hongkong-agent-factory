@@ -1,5 +1,15 @@
 # Nghiệm thu ATOMS
 
+## P0 · Pip, Factory và Canvas · 01/01/2027
+
+Nhánh `codex/atoms-workflow-p0` từ main `22d759d`. Mã ứng dụng `1054e93` trên phuoc-web-vm, stack thử 8104. Cấu hình production giữ nguyên. [Bảng đo, rủi ro và vị trí bằng chứng](benchmarks/hk-quality.md) và [kế hoạch thực hiện](superpowers/plans/2027-01-01-pip-factory-quality.md). Trạng thái **chưa đủ điều kiện phát hành**.
+
+- AT-01, AT-02, AT-04 là ba nhánh triển khai đầu tiên. Đã khóa kết quả cũ, đối chiếu các quyết định theo nguồn và giới hạn danh mục chỉnh sửa theo quyền, phiên bản và đường ghi có thật.
+- AT-03, AT-05–07 kiểm mâu thuẫn trước khi tạo hoặc sửa, cho xem thay đổi, gắn xác nhận vào revision, ghi ý định cùng cấu hình rồi đọc lại. AT-08–10 chốt tiêu chí trước bước lập kế hoạch và phân biệt lỗi của từng lần thử. AT-11–12 kiểm các ô trước khi biến đổi và bảo vệ quyết định duyệt trên máy chủ. AT-18–19 lưu trace, chấm theo từng lần thử và chặn phát hành khi thiếu chứng cứ.
+- Snapshot `fbb03a40f2fbe7f7fa5d9d41e3eb803c10581b272a6bba640fecbb79b3628ef9`. Đối chiếu 113 blob nguồn, script và test. Ruff đạt. Backend 782/782, PostgreSQL 6/6 trên database dùng một lần qua Unix socket và bộ kiểm định 57/57. Frontend 525/525, kiểm tra kiểu và ESLint đạt trên nguồn giống hệt. Đã so khớp các layer web. Kiểm tra Playwright và đo nghiệp vụ tách riêng, không gộp chúng với các số trên.
+- Đợt rộng trên `6725b35352db` ghi nhận Tracker 55/55, 9 tác vụ chỉnh agent mới 468/468 ô, 12 bảng tự động 660/660 ô, đối soát lô 4/4 và ngưỡng đúng ở ba sự cố. Đợt sau kiểm tra riêng lỗi còn lại. Chưa có phép đo thủ công hoặc biên nhận duyệt phát hành. Không thay đề và đáp án gốc để xử lý các lỗi Playwright.
+- Đã diễn tập trả về bản QA cũ trong đợt tích hợp và so khớp số revision, checksum dữ liệu và số lượt chạy trước sau. Không suy ra đủ bằng chứng cho mọi trường hợp phục hồi lịch. Phiên bản lui gần nhất của thử nghiệm là `7ea4fe28f1cb`. Giữ cả bản QA có trước khi triển khai.
+
 ## Pip · Giới hạn dùng chung trên production · 01/01/2027
 
 Đã kiểm tra trên phuoc-web-vm với cấu hình Compose công khai. Trong container QA không có mạng, 12 phiên dùng chung 600 lượt, lượt 601 nhận `HourlyLimit` và thời gian chờ 3.600 giây. Không dùng API model cho phép thử giới hạn. Kiểm tra cửa sổ trượt, khóa từng phiên, tối đa ba yêu cầu đồng thời và cấu hình không hợp lệ. `scripts/vnpt-gcp recorder-api` đạt Ruff, 374 bài kiểm thử và các kiểm tra nguồn REST, Sheets, Excel cùng đồ thị mẫu.
