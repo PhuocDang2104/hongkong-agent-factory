@@ -1,14 +1,22 @@
 """Compile all proposed Tracker settings against one authorized, immutable revision."""
+from copy import deepcopy
 from dataclasses import dataclass
 import re
+import secrets
+from time import time
 
+from itsdangerous import BadData, URLSafeTimedSerializer
 from pydantic import TypeAdapter
 
-from factory.application.ports.studio import SUPPLIER, Outcome, ParameterEdit, SupplierConfig
+from factory.application.ports.studio import (
+    PROCUREMENT, SUPPLIER, Change, Conflict, Outcome, ParameterEdit, Session, SupplierConfig,
+)
 from factory.domain import supplier
 from factory.domain.decision_set import Claim, DecisionSet, EvidenceRef, Scope, resolve_claims
+from factory.domain.intent import Intent
 from factory.domain.workflow import digest
-from .edit_capabilities import CATALOG_VERSION, EditDevice, edit_block, editable_parameters
+from .edit_capabilities import CATALOG_VERSION, EDIT_VERSION, EditDevice, edit_block, editable_parameters, outcome_payload
+from .workflow_assistant import Question, mask
 
 _EDITS = TypeAdapter(list[ParameterEdit])
 
@@ -140,3 +148,90 @@ def compile_batch(snapshot: EditSnapshot, source_digest: str, edits: list[dict])
     binding = digest([CATALOG_VERSION, snapshot.actor, scope.model_dump(), decisions.decision_digest,
                       config.model_dump(), updated.model_dump(), changes, preview, measurement])
     return EditProposal(updated, decisions, changes, preview, source_digest, binding)
+
+
+SESSION_KEY = "session:" + SUPPLIER
+
+
+def _snapshot(username, token, version, items, base, client_version):
+    actor = "procurement" if username == PROCUREMENT else "unauthorized"
+    device = EditDevice(version=client_version, revision=version, baseRevision=base, verified_edits_v2=True,
+                        phase=items.get("tracker", {}).get("phase", "idle"))
+    # The login is tied to exactly one workspace. Never expose the login fingerprint.
+    return EditSnapshot(digest(username), digest([username, token, actor]), actor,
+                        SupplierConfig.model_validate(items.get("supplierConfig", {})), device)
+
+
+def edit_receipt(change: Change, version: int):
+    return {"desk": SUPPLIER, "savedRevision": version, "status": "verified",
+            "id": str(change.id), "confirmationDigest": digest(change.proposalRef)}
+
+
+class VerifiedEdits:
+    """Short-lived, login-bound proposals. A process restart invalidates outstanding offers.
+
+    The mutation row is durable and resolves retries even when the original offer has expired.
+    """
+
+    def __init__(self):
+        self._signer = URLSafeTimedSerializer(secrets.token_bytes(32), salt="studio-edits-v2")
+
+    def propose(self, username: str, token: str, view: dict, question: Question, edits: list[dict]):
+        snapshot = _snapshot(username, token, view["version"], view["items"],
+                             question.baseRevision, question.editVersion)
+        prompt = mask(question.prompt)
+        source = digest({"form": edits} if question.formEdits else {"request": prompt})
+        result = compile_batch(snapshot, source, edits)
+        if isinstance(result, Outcome):
+            return outcome_payload(result)
+        if not question.formEdits and (gap := source_coverage(prompt, edits)):
+            return outcome_payload(gap)
+        ticket = self._signer.dumps({
+            "binding": result.binding, "edits": edits, "source": source, "lang": question.lang,
+            "prompt": "" if question.formEdits else prompt[:420],
+        })
+        return outcome_payload(Outcome(kind="proposed", reasonCode="parameters_verified", nextAction="confirm"),
+                               editVersion=EDIT_VERSION, baseRevision=view["version"], proposalRef=ticket,
+                               changes=result.changes, preview=result.preview)
+
+    def commit_edit(self, username, token, items, version, change):
+        if username != PROCUREMENT or change.base != version or not items.get(SESSION_KEY, {}).get("versions"):
+            raise Conflict()
+        try:
+            ticket = self._signer.loads(change.proposalRef, max_age=600)
+        except BadData:
+            raise Conflict() from None
+        snapshot = _snapshot(username, token, version, items, change.base, change.editVersion)
+        proposal = compile_batch(snapshot, ticket["source"], ticket["edits"])
+        if isinstance(proposal, Outcome) or proposal.binding != ticket["binding"]:
+            raise Conflict()
+        session = deepcopy(items[SESSION_KEY])
+        latest = session["versions"][-1]
+        prior = Intent.model_validate(latest.get("intent") or {})
+        fields = {(c.scope.anchor, c.scope.field): "logic" for c in proposal.decisions.resolved}
+        intent = prior.with_decisions(proposal.decisions, fields)
+        latest["intent"] = intent.model_dump(exclude_none=True)
+        if ticket["prompt"]:
+            meta = {"version": len(session["versions"]), "time": time()}
+            vi = ticket["lang"] == "vi"
+            text = "Đã lưu bản nháp. Chưa chạy quy trình." if vi else "Draft saved. The workflow has not run."
+            session["messages"].extend([
+                {**meta, "role": "You", "text": ticket["prompt"]},
+                {**meta, "role": "Query", "text": text},
+            ])
+        Session.model_validate(session)
+        proof = {**edit_receipt(change, version + 1), "preview": proposal.preview,
+                 "decisionDigest": proposal.decisions.decision_digest,
+                 "configDigest": digest(proposal.config.model_dump()), "intentDigest": digest(latest["intent"]),
+                 "changes": proposal.changes}
+        return {"supplierConfig": proposal.config.model_dump(), SESSION_KEY: session, "trackerEdit": proof}
+
+
+def verify_effect(before, written, readback):
+    """Check persisted values and the pure verification run under the same workspace lock."""
+    if any(readback.get(k) != value for k, value in written.items()):
+        raise Conflict()
+    config = SupplierConfig.model_validate(readback["supplierConfig"])
+    preview, _ = _preview(SupplierConfig.model_validate(before.get("supplierConfig", {})), config)
+    if preview != readback["trackerEdit"]["preview"]:
+        raise Conflict()

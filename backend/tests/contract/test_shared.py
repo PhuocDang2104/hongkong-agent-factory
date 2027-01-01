@@ -254,6 +254,56 @@ class Stub:
         assert token == "test-session"
 
 
+def test_verified_tracker_assist_and_form_share_the_same_read_only_compiler(monkeypatch):
+    from factory.application.services.edit_batch import VerifiedEdits
+
+    class Workspace(Stub):
+        edits = VerifiedEdits()
+        phase = "idle"
+
+        def read(self, *args):
+            return {"version": 5, "items": {"session:acb-supplier": {"versions": [{}]},
+                                            "tracker": {"phase": self.phase}}}
+
+    class Advisor:
+        def answer(self, view, scope):
+            assert view["workflow"]["editCapabilities"]["parameters"]
+            return {"parameterEdits": [{"target": "limit", "value": 4}]}
+
+    db = Workspace()
+    monkeypatch.setattr(app.state, "studio", db, raising=False)
+    monkeypatch.setattr(app.state, "advisor", Advisor(), raising=False)
+    client = TestClient(app, base_url="https://testserver", headers=HEADERS)
+    assert client.post(URL+"login", json={"username": USER, "password": "atoms-demo"}).is_success
+    assert client.get(URL+"workspace").json()["editVersion"] == 2
+    prompt = dict(desk="acb-supplier", lang="en", prompt="Limit to 4", editVersion=2, baseRevision=5)
+
+    def answer(**extra):
+        return client.post(URL+"assist", json=prompt | extra).json()
+
+    form = answer(formEdits=[{"target": "limit", "value": 4}])
+    chat = answer()
+    assert chat["proposalRef"] != form["proposalRef"]
+    assert chat["changes"] == form["changes"]
+    assert chat["preview"]["after"]["rows"] == 4
+    assert "AR-" not in str(chat) and "parameterEdits" not in chat
+    for args, reason in [
+        ({"editVersion": 1}, "edit_upgrade_required"),
+        ({"baseRevision": 3}, "revision_changed"),
+        ({"prompt": "Limit to 4, also to 15"}, "incomplete_parameters"),
+        ({"formEdits": [{"target": "limit", "value": 7}, {"target": "limit", "value": 4}]},
+         "conflicting_values"),
+    ]:
+        blocked = answer(**args)
+        assert blocked["outcome"]["reasonCode"] == reason
+        assert "proposalRef" not in blocked and "preview" not in blocked
+    db.phase = "drafts"
+    assert answer(mode="suggest", proactive=True)["outcome"]["reasonCode"] == "review_locked"
+    assert answer()["outcome"]["kind"] == "policy_denied"
+    for patch in [dict(editVersion=2, proposalRef=chat["proposalRef"]), dict(proposalRef=chat["proposalRef"], items={})]:
+        assert client.put(URL+"workspace", json=EDIT | patch).status_code == 422
+
+
 def test_proactive_uses_current_draft_instead_of_saved_graph_and_omits_private_context():
     from factory.adapters.models.proactive import choices_for, resolve_choice
     canvas = dict(source="Text", output="Table", purpose="Extract", steps=["File", "Extract", "Table"],

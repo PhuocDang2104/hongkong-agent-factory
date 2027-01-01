@@ -11,6 +11,8 @@ from factory.application.ports.studio import (
     PROCUREMENT, SESSION, SUPPLIER, Capacity, Change, Conflict, Expired, SupplierConfig, SupplierInsights, TrackerCommand,
 )
 from factory.application.services.supplier import advance, due, idle, protect_saved_drafts
+from factory.application.services.edit_batch import SESSION_KEY, VerifiedEdits, verify_effect
+from factory.application.services.skill_registry import TRACKER_PARAMETERS
 
 
 def fingerprint(value: str) -> str:
@@ -18,9 +20,10 @@ def fingerprint(value: str) -> str:
 
 
 class PgStudio:
-    def __init__(self, engine: Engine, insights: SupplierInsights | None = None):
+    def __init__(self, engine: Engine, insights: SupplierInsights | None = None, *, edits: VerifiedEdits | None = None):
         self.engine = engine
         self.insights = insights
+        self.edits = edits
 
     def issue(self, username: str, sandbox: UUID | None) -> str:
         token = secrets.token_urlsafe(32)
@@ -118,7 +121,7 @@ class PgStudio:
             DELETE FROM shared.item WHERE account=:account AND (
               key IN ('desk:'||:desk,'flow:'||:desk,'session:'||:desk)
               OR (split_part(key,':',1)='rows' AND split_part(key,':',2)=:desk)
-              OR (:supplier AND key IN ('supplierConfig','supplierPositions','tracker')))
+              OR (:supplier AND key IN ('supplierConfig','supplierPositions','tracker','trackerEdit')))
         """), p)
         db.execute(text("DELETE FROM shared.run WHERE account=:account AND desk=:desk"), p)
         db.execute(text("""
@@ -133,8 +136,17 @@ class PgStudio:
             INSERT INTO shared.item(account,key,body,version) VALUES (:account,'deleted:'||:desk,'true',:version)
         """), p)
 
+    @staticmethod
+    def _edit_items(db, account):
+        return dict(db.execute(text("""
+            SELECT key,body FROM shared.item
+            WHERE account=:account AND key IN ('supplierConfig','tracker','trackerEdit',:session)
+        """), {"account": account, "session": SESSION_KEY}).all())
+
     def commit(self, username: str, token: str, change: Change) -> int:
-        body_hash = fingerprint(change.model_dump_json())
+        # Keep the original byte representation for legacy retries. A confirmed edit
+        # additionally belongs to the exact login that reviewed it.
+        body_hash = fingerprint((token if change.proposalRef else "") + change.model_dump_json())
         with self.transaction(username, token, write=True) as (db, account, version):
             p = {"account": account, "id": change.id, "fingerprint": body_hash, "version": version + 1}
             previous = db.execute(text("""
@@ -158,7 +170,22 @@ class PgStudio:
                     raise Conflict()
             if any(r.desk in deleted or r.receipt.next in deleted for r in change.runs):
                 raise Conflict()
-            if "supplierConfig" in change.items:
+            writes = change.items
+            if change.proposalRef:
+                if not self.edits or SUPPLIER in deleted:
+                    raise Conflict()
+                before = self._edit_items(db, account)
+                writes = self.edits.commit_edit(username, token, before, version, change)
+            elif "supplierConfig" in change.items:
+                if username != PROCUREMENT:
+                    raise Conflict()
+                if self.edits:
+                    current = self._edit_items(db, account)
+                    original = SupplierConfig.model_validate(current.get("supplierConfig", {}))
+                    proposed = SupplierConfig.model_validate(change.items["supplierConfig"])
+                    if change.editVersion != 2 or any(getattr(original, field) != getattr(proposed, field)
+                                                      for field in TRACKER_PARAMETERS):
+                        raise Conflict()
                 tracker = self._state(db, account)
                 if tracker["phase"] in {"checkpoint", "review", "drafts"} and (
                         SupplierConfig.model_validate(change.items["supplierConfig"])
@@ -183,13 +210,15 @@ class PgStudio:
                 width = len(spec["fields"]) + int(spec["layout"] == "Calculator")
                 if any(len(row) != width for row in rows):
                     raise Conflict()
-            for key, value in change.items.items():
+            for key, value in writes.items():
                 db.execute(text("""
                     INSERT INTO shared.item(account,key,body,version)
                     VALUES (:account,:key,CAST(:body AS jsonb),:version)
                     ON CONFLICT (account,key) DO UPDATE
                       SET body=excluded.body, version=excluded.version, updated_at=now()
                 """), {**p, "key": key, "body": json.dumps(value)})
+            if change.proposalRef:
+                verify_effect(before, writes, self._edit_items(db, account))
             affected = set()
             for run in change.runs:
                 if run.desk not in affected:
@@ -247,10 +276,11 @@ class PgStudio:
                     notes = self.insights.summarize(cfg.mail and cfg.mailSummary, cfg.extract)
         with self.transaction(username, token, write=True) as (db, account, version):
             state = self._state(db, account)
-            return self._transition(db, account, version, state, command, notes, datetime.now(UTC))
+            return self._transition(db, account, version, state, command, notes, datetime.now(UTC),
+                                    verified_edits=self.edits is not None)
 
     @staticmethod
-    def _transition(db, account, version, state, command, notes, now, automatic=False):
+    def _transition(db, account, version, state, command, notes, now, automatic=False, verified_edits=False):
         p = {"account": account, "id": command.mutation, "version": version + 1,
              "fingerprint": fingerprint("tracker:" + command.model_dump_json()), "desk": SUPPLIER}
         previous = db.scalar(text("""
@@ -262,11 +292,14 @@ class PgStudio:
             return state
         if db.scalar(text("SELECT 1 FROM shared.item WHERE account=:account AND key='deleted:'||:desk"), p):
             raise Conflict()
-        if command.action == "run" and not automatic:
+        if not automatic and (command.action == "run" or verified_edits and command.action == "preview"):
             draft = db.scalar(text("""
                 SELECT body FROM shared.item WHERE account=:account AND key='supplierConfig'
             """), p)
-            if draft is not None and SupplierConfig.model_validate(draft) != SupplierConfig.model_validate(state["config"]):
+            if command.action == "preview":
+                if command.config != SupplierConfig.model_validate(draft or {}):
+                    raise Conflict()
+            elif draft is not None and SupplierConfig.model_validate(draft) != SupplierConfig.model_validate(state["config"]):
                 raise Conflict()
         new, receipt = advance(state, command, now, notes, automatic=automatic)
         p["run_id"] = UUID(new["runId"])

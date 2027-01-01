@@ -40,3 +40,33 @@ An explicit requirement note uses the existing `requirement` field with `intent_
 need clarification. `unsupported`, `policy_denied`, `skipped`, `no_change`, `stale`
 and `transient_error` carry no mutation. Retry only when allowed, with a refreshed
 snapshot after a stale response.
+
+## Confirming a Tracker edit
+
+The server enables v2 with `ATOMS_VERIFIED_EDITS_V2=1`. Chat and the settings form
+both call `POST /api/v1/studio/assist`. The form supplies a bounded `formEdits`
+array of typed assignments instead of asking a model to infer the values. All
+assignments pass through the same capability and decision checks. Conflicting
+assignments, missing amounts and invalid groups return no preview or reference.
+
+A proposal includes `baseRevision`, `changes`, a `preview` and a signed
+`proposalRef` valid for ten minutes in the originating login. Each change gives
+its anchor, field, unit and values before and after. The preview compares ordered
+Tracker rows and eligible drafts on the synthetic source. Counts are null if the
+source is empty. Previewing makes no writes. A process restart invalidates pending
+offers. Keep references in memory and out of logs.
+
+After explicit confirmation send `{base, id, items: {}, editVersion: 2, proposalRef}`
+to `PUT /api/v1/studio/workspace`. Never combine the confirmation with other writes.
+Under the workspace lock the server checks the idempotency key before opening the
+reference, recomputes the proposal and saves config, intent and receipt together.
+It reads back the saved values and repeats the pure measurement before committing.
+Raw writes cannot change the protected parameters. Canvas layout, explicitly edited
+topology and schedule presets remain separate. The public Tracker API still owns
+run transitions, approvals, schedule activation and the internal outbox.
+
+On timeout read the workspace first, then retry the identical body if necessary.
+The response's `effectProof` and the workspace's read-only `trackerEdit` marker
+identify the same mutation, saved revision and confirmation digest. Verify the
+actual configuration against every proposed field and recheck the preview. A later
+workspace version requires a refresh. Saving a draft never starts a run.
