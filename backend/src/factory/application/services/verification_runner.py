@@ -162,7 +162,7 @@ def report_probe(fields):
     """Two synthetic rows, including a repeated source cell. Only local, fictitious data."""
     values = {"number": ("14", "29"), "date": ("2026-04-11", "2026-05-16"),
               "email": ("alpha@example.test", "beta@example.test"),
-              "status": ("Active", "Active"), "priority": ("High", "Normal")}
+              "status": ("Stage A", "Stage A"), "priority": ("High", "Normal")}
     rows = [[values.get(f["type"], (f"Blue{j}", f"Gold{j}"))[i] for j, f in enumerate(fields)]
             for i in range(2)]
     buf = StringIO()

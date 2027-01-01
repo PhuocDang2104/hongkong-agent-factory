@@ -1,8 +1,10 @@
 import {test,expect,type Page} from '@playwright/test'
 import {randomUUID} from 'node:crypto'
 import {newQuery} from './session'
-// Live model + synthetic documents. Opt in on the public demo QA host only.
-test.skip(!process.env.ATOMS_STUDIO_HOST || process.env.ATOMS_FACTORY_PUBLIC_URL!=='https://'+process.env.ATOMS_STUDIO_HOST||process.env.ATOMS_LIVE_INPUTS!=='1','Live input benchmark')
+// Explicit opt-in. The isolated QA runner shares the test web container's network namespace.
+const testStack = process.env.ATOMS_QA_LOOPBACK==='1' && process.env.ATOMS_FACTORY_PUBLIC_URL==='http://127.0.0.1:8080'
+const publicSite = process.env.ATOMS_STUDIO_HOST && process.env.ATOMS_FACTORY_PUBLIC_URL==='https://'+process.env.ATOMS_STUDIO_HOST
+test.skip(!(testStack || publicSite) || process.env.ATOMS_LIVE_INPUTS!=='1','Live input benchmark')
 const path='/api/v1/studio/'
 const username='an.tm@acb.example'
 const headers={'X-Atoms-Client':'studio','X-Atoms-Account':username}
