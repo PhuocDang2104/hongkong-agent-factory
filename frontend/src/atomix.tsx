@@ -9,13 +9,13 @@ import '@fontsource/dm-mono/400.css'
 import './features/studio/workspace-theme.css'
 
 restoreSession()
-// Canvas accepts an explicit review locale. Preserve the public defaults
+// The assistant and Canvas accept an explicit review locale. Preserve the public defaults
 // for login, landing, the private console and other older bookmarks.
 const url = new URL(location.href)
 const params = url.searchParams
-const vietnameseCanvas = !privateWorkspace && location.pathname==='/' && params.get('view')==='canvas'
+const vietnameseReview = !privateWorkspace && location.pathname==='/' && ['pa','assistant','canvas'].includes(params.get('view') ?? '')
   && !params.has('workspaceRun') && params.get('lang')==='vi'
-if(vietnameseCanvas) document.documentElement.lang='vi'
+if(vietnameseReview) document.documentElement.lang='vi'
 else if (params.has('lang') && params.get('lang') !== 'en') {
   params.set('lang', 'en')
   history.replaceState(history.state, '', url)

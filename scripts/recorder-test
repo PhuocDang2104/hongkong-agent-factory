@@ -55,11 +55,13 @@ case "$1" in
     image="vnpt-factory-pa:$(cat "$root/deploy/current")"
     mounts=(-v "$PWD/scripts/qa-hk:/snapshot/scripts/qa-hk:ro"
             -v "$PWD/tests/e2e/hk_suite.py:/snapshot/tests/e2e/hk_suite.py:ro"
+            -v "$PWD/tests/e2e/hk_release.py:/snapshot/tests/e2e/hk_release.py:ro"
+            -v "$PWD/tests/e2e/test_hk_release.py:/snapshot/tests/e2e/test_hk_release.py:ro"
             -v "$PWD/tests/e2e/test_hk_suite.py:/snapshot/tests/e2e/test_hk_suite.py:ro")
     if (( $# == 2 )); then
-      runner=(python3 -m pytest -q -p no:cacheprovider tests/e2e/test_hk_suite.py)
+      runner=(python3 -m pytest -q -p no:cacheprovider tests/e2e/test_hk_suite.py tests/e2e/test_hk_release.py)
     else
-      [[ $# -ge 4 && $# -le 6 && $3 =~ ^(check|compare|ledger)$ && $4 =~ ^[0-9a-f]{64}$ ]]
+      [[ $# -ge 4 && $# -le 6 && $3 =~ ^(check|compare|ledger|release|summarize)$ && $4 =~ ^[0-9a-f]{64}$ ]]
       bundle="$out/hk/$4"
       test -d "$bundle"
       test "$(realpath "$bundle")" = "$bundle"

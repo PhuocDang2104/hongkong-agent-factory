@@ -147,26 +147,35 @@ test('A missing required cell survives reload and blocks a legacy receipt in bot
  const fields=[{name:'Item',type:'text'},{name:'Distribution area',type:'text',required:true}]
  const version={started:1,checkpoints:Array(10).fill(1),request:'Read the columns on each row.',
   spec:{title,fields,layout:'Table',formula:'Sum',accent:'blue',search:true,csv:true,summary:true}}
- const workspace=async()=>await (await page.request.get(path+'workspace',{headers})).json()
+ // Let Chromium send its secure same-origin cookie on trusted loopback. Keep it inside the browser.
+ const api=(method:string,route:string,data?:unknown)=>page.evaluate(async a=>{
+   const response=await fetch(a.url,{method:a.method,headers:{...a.headers,'Content-Type':'application/json'},
+     body:a.data===undefined?undefined:JSON.stringify(a.data)})
+   return {status:response.status,data:await response.json().catch(()=>null)}
+ },{method,url:path+route,headers,data})
+ const workspace=async()=>{
+   const current=await api('GET','workspace')
+   expect(current.status).toBe(200)
+   return current.data
+ }
  const state=await workspace()
  const session={id:desk,kind:'agent',deskSince:1,skills:['textInput','tableReport','hitl'],
   versions:[version],messages:[]}
- const seeded=await page.request.put(path+'workspace',{headers,data:{id:randomUUID(),base:state.version,
-  items:{['session:'+desk]:session}}})
- expect(seeded.ok()).toBeTruthy()
+ const seeded=await api('PUT','workspace',{id:randomUUID(),base:state.version,items:{['session:'+desk]:session}})
+ expect(seeded.status).toBe(200)
  const request={desk,version:1,lang:'en',reviewed:true,text:'Item,Distribution area\nA-21,\nA-22,East'}
- const generated=await page.request.post(path+'report',{headers,data:request,timeout:58000})
- expect(generated.status()).toBe(200)
- const {review,...legacy}=await generated.json()
+ const generated=await api('POST','report',request)
+ expect(generated.status).toBe(200)
+ const {review,...legacy}=generated.data
  expect(review.canApprove).toBe(false)
  expect(review.findings[0].reason).toBe('required_missing')
  const current=await workspace()
  expect(current.items['report:'+desk]).toBeUndefined()
  const receipt={at:Date.now(),version:1,trigger:'Canvas',status:'COMPLETED',action:'report',
   table:legacy,lines:[],summary:'Unverified result',next:''}
- const attempted=await page.request.put(path+'workspace',{headers,data:{id:randomUUID(),base:current.version,
-  items:{},runs:[{desk,receipt}]}})
- expect(attempted.status()).toBe(409)
+ const attempted=await api('PUT','workspace',{id:randomUUID(),base:current.version,
+  items:{},runs:[{desk,receipt}]})
+ expect(attempted.status).toBe(409)
  await page.setViewportSize({width:360,height:800})
  for(const lang of ['vi','en']){
   await page.goto('/?view=canvas&lang='+lang+'&project='+desk)
@@ -183,5 +192,7 @@ test('A missing required cell survives reload and blocks a legacy receipt in bot
   await expect(dialog).toHaveCount(0)
  }
  expect((await workspace()).history[desk]).toBeUndefined()
- expect(await (await page.request.get(path+'report/'+desk,{headers})).json()).toBeNull()
+ const pending=await api('GET','report/'+desk)
+ expect(pending.status).toBe(200)
+ expect(pending.data).toBeNull()
 })

@@ -1,6 +1,6 @@
 import type { Language } from './personalChat'
 
-// Only an explicit Canvas locale changes the document language at startup.
+// An explicit Canvas or assistant locale changes the document language at startup.
 const english = {
   language: 'en' as Language,
   vi: false,
