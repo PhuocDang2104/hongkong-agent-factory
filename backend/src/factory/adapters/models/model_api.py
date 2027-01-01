@@ -8,6 +8,7 @@ import httpx
 
 from .model_retry import current_attempt, generate, is_fallback
 from .verification_sol import SOL, verify_once
+from .pip_transport import pip_once
 
 from factory.application.telemetry import observe
 from factory.settings import secret
@@ -27,6 +28,7 @@ ASR = "qwen/qwen-audio-3.1-asr-flash"
 TTS = "qwen/qwen-audio-3.1-tts-flash"
 EMBEDDING = "qwen/qwen3-embedding-8b"
 VISION = OCR = "qwen/qwen3.7-plus"
+FAST_OCR = "qwen/qwen3.8-flash"
 DEEPSEEK = "https://api.deepseek.com/chat/completions"
 QWEN = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
 
@@ -69,11 +71,28 @@ def planning_model():
     return _QA_ROUTES[profile]
 
 
+def test_workspace():
+    return (os.getenv("ATOMS_LANGFUSE_ENVIRONMENT") == "test-8104"
+            and bool(re.fullmatch("[0-9a-f]{64}", os.getenv("ATOMS_QA_RELEASE", ""))))
+
+
+def pip_model():
+    route = os.getenv("ATOMS_PIP_ROUTE", "")
+    if route == "sol-low" and test_workspace():
+        return SOL
+    if route == "kimi-flash-low" and (test_workspace() or os.getenv("ATOMS_LANGFUSE_ENVIRONMENT") == "production"):
+        return KIMI_FLASH
+    return REASONER
+
+
+def ocr_model():
+    return FAST_OCR if test_workspace() and os.getenv("ATOMS_QA_OCR") == "flash" else OCR
+
+
 def verification_model():
     """The independent verifier has its own opt-in on the isolated Recorder."""
     name = os.getenv("ATOMS_QA_VERIFIER", "")
-    if (not name or os.getenv("ATOMS_LANGFUSE_ENVIRONMENT") != "test-8104"
-            or not re.fullmatch("[0-9a-f]{64}", os.getenv("ATOMS_QA_RELEASE", ""))):
+    if not name or not test_workspace():
         return PLANNER
     if name != "sol":
         raise ModelConfigurationError("Unknown QA verifier")
@@ -96,11 +115,11 @@ def planning_options(model):
 
 
 def key_for(model):
-    if model == SOL and verification_model() == SOL:
+    if model == SOL and (verification_model() == SOL or pip_model() == SOL):
         name = "OPENAI_API_KEY"
     elif model == REASONER:
         name = "SCNETAI_API_KEY"
-    elif model in {ASR, LIVE, TTS, VISION, EMBEDDING, PLANNER, planning_model()}:
+    elif model in {ASR, LIVE, TTS, VISION, EMBEDDING, PLANNER, planning_model(), ocr_model(), pip_model()}:
         name = "OPENROUTER_API_KEY"
     else:
         raise ValueError("Unsupported model")
@@ -141,7 +160,7 @@ def _messages(payload):
         if kind == "function_call_output":
             messages.append({"role": "tool", "tool_call_id": item["call_id"], "content": item["output"]})
         elif kind == "function_call":
-            if "provider_message" in item and payload["model"] == REASONER:
+            if "provider_message" in item and payload["model"] in (REASONER, KIMI_FLASH):
                 # Kimi requires the original assistant message (including opaque reasoning).
                 # It owns the whole batch and must appear once, followed by one result per ID.
                 original = item["provider_message"]
@@ -270,7 +289,7 @@ def normalize(data, payload):
         output.append({"type": "function_call", "call_id": item["id"], "name": fn["name"],
                        "arguments": fn["arguments"]})
         # Kept within the ephemeral tool loop, never included in a Studio answer.
-        if payload["model"] == REASONER:
+        if payload["model"] in (REASONER, KIMI_FLASH):
             output[-1]["provider_message"] = message
     if not output:
         content = message.get("content")
@@ -308,7 +327,13 @@ def send(payload, timeout, path="responses"):
 def _send_once(payload, timeout, path):
     model = payload["model"]
     if path == "responses":
+        if payload.get("_pip_chat") and model != REASONER:
+            if model != pip_model() or model not in (SOL, KIMI_FLASH):
+                raise ModelConfigurationError("Inactive Pip model")
+            return pip_once(payload, key_for(model), timeout, router=ROUTER, messages=_messages, normalize=normalize)
         if model == SOL:
+            if verification_model() != SOL:
+                raise ModelConfigurationError("Inactive verifier")
             return verify_once(payload, key_for(model), timeout)
         if model == PLANNER and verification_model() == SOL:
             raise ModelConfigurationError("Helium is disabled on this QA Recorder")

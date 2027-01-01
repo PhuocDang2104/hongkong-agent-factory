@@ -180,3 +180,33 @@ def test_never_expose_provider_failures_or_retry(response, status):
     assert len(calls) == 1
     assert "private" not in result.text
     assert request(app, "stt", WAV).status_code == 429
+
+
+@pytest.mark.parametrize("test,served,ok", [
+    (True, "qwen/qwen3.8-flash", True), (True, "unrequested", False),
+    (False, "qwen/qwen3.7-plus", True),
+])
+def test_only_selected_qa_uses_fast_table_ocr(monkeypatch, test, served, ok):
+    from factory.application.ports.recognition import RecognitionFailed
+    monkeypatch.setenv("ATOMS_QA_RELEASE", "a" * 64)
+    monkeypatch.setenv("ATOMS_LANGFUSE_ENVIRONMENT", "test-8104" if test else "production")
+    monkeypatch.setenv("ATOMS_QA_OCR", "flash")
+
+    def receive(req):
+        data = json.loads(req.content)
+        if test:
+            assert data["model"] == "qwen/qwen3.8-flash"
+            assert data["reasoning"] == {"enabled": False}
+            assert data["provider"]["require_parameters"] is True
+            assert "TAB" in data["messages"][0]["content"][-1]["text"]
+        else:
+            assert data["model"] == "qwen/qwen3.7-plus" and "reasoning" not in data
+        return httpx.Response(200, json={"model": served, "provider": "test", "choices": [
+            {"finish_reason": "stop", "message": {"content": "\tOak\t\t9\nAsh\t4\t10\t"}}]})
+
+    reader = DocumentReader(transport=httpx.MockTransport(receive))
+    if ok:
+        assert asyncio.run(reader.recognize("application/pdf", PDF)) == "\tOak\t\t9\nAsh\t4\t10\t"
+    else:
+        with pytest.raises(RecognitionFailed):
+            asyncio.run(reader.recognize("application/pdf", PDF))
