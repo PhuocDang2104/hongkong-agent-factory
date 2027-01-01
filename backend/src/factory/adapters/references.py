@@ -5,7 +5,7 @@ import subprocess
 import sys
 from threading import BoundedSemaphore
 
-from factory.application.services.teaching import Busy
+from factory.application.ports.planning_errors import Busy
 from . import reference_reader
 
 slots = BoundedSemaphore(2)
@@ -22,6 +22,12 @@ def read_conversion(target, raw):
     if target not in {"docx", "pptx"}:
         raise ValueError("INVALID_FORMAT")
     return _read("converted-" + target, raw)
+
+
+def inspect_office(kind, raw):
+    if kind not in {"docx", "xlsx", "pptx"}:
+        raise ValueError("INVALID_FORMAT")
+    _read("inspect-" + kind, raw)
 
 
 def _read(suffix, raw):

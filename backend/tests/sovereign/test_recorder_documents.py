@@ -1,10 +1,10 @@
 """Offline Recorder document contracts. Every file and provider result here is synthetic."""
-from base64 import b64encode
+from base64 import b64decode, b64encode
 from collections import deque
 from io import BytesIO
 from unittest.mock import AsyncMock
 from uuid import uuid4
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile
 
 from fastapi.testclient import TestClient
 import httpx
@@ -68,6 +68,14 @@ def test_vision_only_after_selection(client):
     recorder.documents.vision.recognize.assert_awaited_once_with("image/png", PNG)
 
 
+def test_preserve_blank_edges(client):
+    text = "\tCode\t\n\tS1\t"
+    assert extract("txt", text.encode())["text"] == text
+    recorder.documents.vision.recognize.return_value = text
+    result = client.post(API + "document", json=BODY | {"tool": "vision.ocr"})
+    assert result.json()["text"] == text
+
+
 def test_general_ocr_returns_only_visible_text(client, monkeypatch):
     def respond(request):
         assert request.url == scnet.BASE + "ocr/recognize"
@@ -89,6 +97,8 @@ def office(target, unsafe=False):
     with ZipFile(out, "w") as archive:
         archive.writestr("[Content_Types].xml", "<Types/>")
         archive.writestr("_rels/.rels", '<r TargetMode="External"/>' if unsafe else "<r/>")
+        if target == "pptx":
+            archive.writestr("ppt/presentation.xml", "<presentation/>")
         archive.writestr("word/document.xml" if target == "docx" else "ppt/slides/slide1.xml",
                          '<d xmlns="urn:x"><p><t>Sample</t></p><tbl><tr><tc><p><t>A</t></p></tc>'
                          '<tc><p><t>B</t></p></tc></tr></tbl></d>')
@@ -99,6 +109,23 @@ def test_direct_office_preserves_rows_and_blocks_active_results():
     assert extract("docx", office("docx"))["text"] == "Sample\nA | B"
     with pytest.raises(ValueError):
         extract("converted-docx", office("docx", unsafe=True))
+
+
+def test_conversion_repackages_validated_parts_without_original_archive_data():
+    archive = office("docx") + b"extra bytes"
+    result = extract("converted-docx", archive)
+    rebuilt = b64decode(result["artifact"]["data"])
+    assert b"extra bytes" not in rebuilt
+    assert extract("docx", rebuilt)["text"] == result["text"]
+
+
+def test_remote_office_rejects_zip_bombs_and_external_content_before_upload(client):
+    out = BytesIO(office("docx"))
+    with ZipFile(out, "a", ZIP_DEFLATED) as archive:
+        archive.writestr("word/overflow.xml", b" " * (24 << 20))
+    for data in [out.getvalue(), office("docx", unsafe=True), office("pptx")]:
+        body = BODY | {"tool": "scnet.parse", "extension": "docx", "data": b64encode(data).decode()}
+        assert client.post(API + "document", json=body).status_code == 422
 
 
 @pytest.mark.parametrize("target,operation", [(None, "DOC_PARING"), ("docx", "IMAGE_TO_WORD"),
@@ -152,6 +179,23 @@ def test_async_file_job(client, monkeypatch, target, operation):
 def test_asset_authority_is_pinned(url):
     with pytest.raises(scnet.RecognitionFailed):
         scnet._asset(url, "json")
+
+
+@pytest.mark.parametrize("status,task,code", [
+    ("running", "task", 504), ("failed", "task", 502), ("succeeded", "other", 502),
+])
+def test_pending_and_invalid_jobs_do_not_release_assets(client, monkeypatch, status, task, code):
+    def respond(request):
+        if request.url == scnet.BASE + "ocrdoc/submit":
+            data = {"output": {"task_status": "pending", "task_id": "task"}}
+        else:
+            assert request.url == scnet.BASE + "ocrdoc/result"
+            data = [{"output": {"task_id": task, "task_status": status, "results": [ASSET.format("json")]}}]
+        return httpx.Response(200, json={"code": "0", "data": data})
+    monkeypatch.setattr(recorder.documents.scnet, "transport", httpx.MockTransport(respond))
+    monkeypatch.setattr(scnet, "POLL_INTERVAL", 0)
+    response = client.post(API + "document", json=BODY | {"tool": "scnet.parse"})
+    assert response.status_code == code and "signature" not in response.text
 
 
 @pytest.mark.parametrize("code", [302, 445, 502])

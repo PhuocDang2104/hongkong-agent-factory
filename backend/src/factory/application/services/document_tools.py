@@ -22,8 +22,8 @@ class DocumentTools:
                 result = {"text": await self.vision.recognize(MEDIA[request.extension], content)}
             else:
                 result = await self.scnet.read(request, content)
-        text = result["text"].strip()
-        if not text:
+        text = result["text"].strip(" \r\n")
+        if not text.strip():
             raise NoText
         if "\0" in text:
             raise RecognitionFailed

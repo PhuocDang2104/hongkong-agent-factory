@@ -1,11 +1,12 @@
 """Bounded text-only reference extraction. Invoked as a short-lived process without a shell."""
+from base64 import b64encode
 import csv
 from io import BytesIO, StringIO
 import json
 import re
 import sys
 from xml.etree import ElementTree
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 MAX_TEXT = 60_000
 MAX_FILE = 3 * 1024 * 1024
@@ -60,23 +61,57 @@ def sheets(archive):
                 yield " | ".join(cells)
 
 
-def check_conversion(archive):
-    """Restrict provider output to passive Office parts before making a download available."""
-    if not {"[Content_Types].xml", "_rels/.rels"} <= set(archive.namelist()):
-        raise ValueError("Missing package metadata")
-    for name in archive.namelist():
-        if "\\" in name or ".." in name or name.startswith("/"):
-            raise ValueError("Invalid package path")
-        if name.endswith(("/", ".png", ".jpg", ".jpeg")):
-            continue
-        if not name.endswith((".xml", ".rels")):
-            raise ValueError("Unsupported embedded object")
-        for element in xml(archive, name).iter():
-            if (element.get("TargetMode", "Internal") != "Internal"
-                    or re.search(r"[:\\]|^//", element.get("Target", ""))
-                    or element.tag.split("}")[-1] in {"object", "oleObj", "altChunk", "instrText", "fldSimple"}
-                    or re.search("macroenabled|vba", element.get("ContentType", ""), re.I)):
-                raise ValueError("Active or external content")
+def check_limits(archive):
+    parts = archive.infolist()
+    if (len(parts) > 1000 or sum(p.file_size for p in parts) > 24 * 1024 * 1024
+            or len({p.filename.casefold() for p in parts}) != len(parts)
+            or any(p.flag_bits & 1 or p.filename.lower().endswith("vbaproject.bin")
+                   or p.compress_type not in (ZIP_STORED, ZIP_DEFLATED) for p in parts)):
+        raise ValueError("Invalid office container")
+
+
+def checked_package(kind, content, download):
+    """Check every entry in the resource-limited child. Repack only validated parts for downloads."""
+    main = {"docx": "word/document.xml", "xlsx": "xl/workbook.xml", "pptx": "ppt/presentation.xml"}[kind]
+    buffer = BytesIO()
+    with ZipFile(BytesIO(content)) as archive, ZipFile(buffer, "w", ZIP_DEFLATED) as output:
+        check_limits(archive)
+        if not {"[Content_Types].xml", "_rels/.rels", main} <= set(archive.namelist()):
+            raise ValueError("Missing package metadata")
+        for part in archive.infolist():
+            name = part.filename
+            if (part.orig_filename != name or "\\" in name or ".." in name or name.startswith("/")
+                    or ":" in name or (part.external_attr >> 16) & 0o170000 == 0o120000):
+                raise ValueError("Invalid package path")
+            if part.is_dir():
+                if part.file_size:
+                    raise ValueError("Invalid directory")
+                continue
+            data = archive.read(part)
+            if name.endswith((".xml", ".rels")):
+                check_part(data)
+            elif name.endswith(".png") and data.startswith(b"\x89PNG\r\n\x1a\n"):
+                pass
+            elif name.endswith((".jpeg", ".jpg")) and data.startswith(b"\xff\xd8\xff"):
+                pass
+            else:
+                raise ValueError("Unsupported embedded object")
+            if download:
+                output.writestr(name, data)
+    if buffer.tell() > MAX_FILE:
+        raise ValueError("Oversized output")
+    return buffer.getvalue()
+
+
+def check_part(data):
+    if b"<!" in data.replace(b"\x00", b""):
+        raise ValueError("Unexpected declaration")
+    for element in ElementTree.fromstring(data).iter():
+        if (element.get("TargetMode", "Internal") != "Internal"
+                or re.search(r"[:\\]|^//", element.get("Target", ""))
+                or element.tag.split("}")[-1] in {"object", "oleObj", "altChunk", "instrText", "fldSimple"}
+                or re.search("macroenabled|vba|activex|oleobject", element.get("ContentType", ""), re.I)):
+            raise ValueError("Active or external content")
 
 
 def word_lines(node):
@@ -90,15 +125,10 @@ def word_lines(node):
             yield from word_lines(item)
 
 
-def office(kind, content, converted=False):
+def office(kind, content):
     with ZipFile(BytesIO(content)) as archive:
         parts = archive.infolist()
-        if (len(parts) > 1000 or sum(p.file_size for p in parts) > 24 * 1024 * 1024
-                or len(set(archive.namelist())) != len(parts)
-                or any(p.flag_bits & 1 or p.filename.lower().endswith("vbaproject.bin") for p in parts)):
-            raise ValueError("Invalid office container")
-        if converted:
-            check_conversion(archive)
+        check_limits(archive)
         if kind == "xlsx":
             yield from sheets(archive)
         elif kind == "docx":
@@ -114,9 +144,6 @@ def office(kind, content, converted=False):
 
 
 def lines(kind, content):
-    if kind.startswith("converted-"):
-        yield from office(kind.removeprefix("converted-"), content, converted=True)
-        return
     if kind == "pdf":
         from pypdf import PdfReader
         if not content.startswith(b"%PDF-"):
@@ -125,7 +152,7 @@ def lines(kind, content):
         if reader.is_encrypted:
             raise ValueError("Encrypted")
         for i, page in enumerate(reader.pages, 1):
-            text = page.extract_text().strip()
+            text = page.extract_text().strip(" \r\n")
             yield f"[Page {i}]\n{text}" if text else None
         return
     if kind in {"docx", "xlsx", "pptx"}:
@@ -147,7 +174,16 @@ def lines(kind, content):
 
 
 def extract(kind, raw):
-    if kind not in KINDS | {"converted-docx", "converted-pptx"} or not 0 < len(raw) <= MAX_FILE:
+    if not 0 < len(raw) <= MAX_FILE:
+        raise ValueError("Invalid reference")
+    if kind in {"inspect-docx", "inspect-xlsx", "inspect-pptx"}:
+        checked_package(kind.removeprefix("inspect-"), raw, False)
+        return {"checked": True}
+    if kind in {"converted-docx", "converted-pptx"}:
+        target = kind.removeprefix("converted-")
+        safe = checked_package(target, raw, True)
+        return {**extract(target, safe), "artifact": {"extension": target, "data": b64encode(safe).decode()}}
+    if kind not in KINDS:
         raise ValueError("Invalid reference")
     chunks, size, incomplete = [], 0, False
     for line in lines(kind, raw):
@@ -161,8 +197,8 @@ def extract(kind, raw):
         if size > MAX_TEXT + 1:
             incomplete = True
             break
-    text = "\n".join(chunks).strip()
-    if not text or (kind in ("xlsx", "pptx", "converted-pptx")
+    text = "\n".join(chunks).strip(" \r\n")
+    if not text.strip() or (kind in ("xlsx", "pptx")
                     and all(s.startswith(("[Sheet ", "[Slide ")) for s in chunks)):
         raise ValueError("No readable text")
     return {"text": text[:MAX_TEXT], "clipped": incomplete or len(text) > MAX_TEXT}

@@ -31,6 +31,16 @@ it('asks for the specific file each time and keeps its name out of provider requ
   },signal)
 })
 
+it('requires a new confirmation for each conversion target',async()=>{
+  const confirm=vi.fn().mockReturnValue(false)
+  vi.stubGlobal('window',{confirm})
+  await expect(readFile(file('draft.png'),signal,'word')).rejects.toThrow('cancel')
+  await expect(readFile(file('draft.png'),signal,'slides')).rejects.toThrow('cancel')
+  expect(confirm.mock.calls[0][0]).toContain('Word')
+  expect(confirm.mock.calls[1][0]).toContain('PowerPoint')
+  expect(request).not.toHaveBeenCalled()
+})
+
 it('restricts conversion targets and never switches providers after a failure',async()=>{
   expect(accepted('slides','documentInput')).toBe('')
   expect(accepted('parse','documentInput')).toContain('.docx')

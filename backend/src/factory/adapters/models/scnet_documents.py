@@ -1,6 +1,5 @@
 """Pinned SCNet file endpoints. Signed result URLs are never accepted from clients."""
 import asyncio
-from base64 import b64encode
 from dataclasses import dataclass
 from html.parser import HTMLParser
 import json
@@ -10,9 +9,9 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from factory.application.ports.documents import MEDIA, DocumentRequest
+from factory.application.ports.documents import MEDIA, OFFICE, DocumentRequest
 from factory.application.ports.recognition import RecognitionFailed
-from ..references import read_conversion
+from ..references import inspect_office, read_conversion
 from .model_api import configured
 
 BASE = "https://api.scnet.ai/api/llm/v1/"
@@ -117,6 +116,9 @@ class SCNetDocuments:
     transport: httpx.AsyncBaseTransport | None = None
 
     async def read(self, request: DocumentRequest, data: bytes):
+        if request.extension in OFFICE:
+            # Reject invalid, oversized or active packages before sending a byte to the provider.
+            await asyncio.to_thread(inspect_office, request.extension, data)
         try:
             key = configured("SCNETAI_API_KEY")
             if not key:
@@ -169,8 +171,7 @@ class SCNetDocuments:
                     raw = await _bounded(client, "GET", asset, 3 * 1024 * 1024)
                     if not request.target:
                         return {"text": _parsed(json.loads(raw))}
-                    text = await asyncio.to_thread(read_conversion, request.target, raw)
-                    return {**text, "artifact": {"extension": request.target, "data": b64encode(raw).decode()}}
+                    return await asyncio.to_thread(read_conversion, request.target, raw)
                 raise TimeoutError
         except httpx.TimeoutException:
             raise TimeoutError from None
