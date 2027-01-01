@@ -379,7 +379,12 @@ def test_draft_context_only_includes_labels_and_links_for_visible_agent():
 
 
 def test_report_only_uses_reviewed_text_and_current_schema(monkeypatch):
+    saved = []
+
     class Workspace(Stub):
+        def stage_report(self, username, token, draft):
+            saved.append(draft)
+
         def read(self, *args):
             return {"items": {"session:bill": {"skills": ["imageInput", "tableReport"], "versions": [
                 {"checkpoints": [1]*10, "spec": {"fields": [{"name": "Amount"}]}, "request": "Read invoice"}
@@ -387,9 +392,11 @@ def test_report_only_uses_reviewed_text_and_current_schema(monkeypatch):
 
     class Advisor:
         def report(self, view):
-            assert view == {"columns": ["Amount"], "purpose": "Read invoice", "language": "en",
+            assert view == {"columns": ["Amount"], "field_specs": [{"name": "Amount"}],
+                            "purpose": "Read invoice", "language": "en",
                             "source": "Total 50 USD [email] [secret]"}
-            return {"ok": True}
+            return {"columns": ["Amount"], "model": "test", "summary": "Total",
+                    "rows": [{"cells": ["50 USD"], "evidence": "Total 50 USD"}]}
 
     monkeypatch.setattr(app.state, "studio", Workspace(), raising=False)
     monkeypatch.setattr(app.state, "advisor", Advisor(), raising=False)
@@ -397,7 +404,10 @@ def test_report_only_uses_reviewed_text_and_current_schema(monkeypatch):
     ask = dict(desk="bill", version=1, reviewed=True, text="Total 50 USD x@example.com token=foo", lang="en")
     assert c.post(URL+"report", json=ask).status_code == 401
     assert c.post(URL+"login", json={"username": USER, "password": "atoms-demo"}).is_success
-    assert c.post(URL+"report", json=ask).json() == {"ok": True}
+    report = c.post(URL+"report", json=ask).json()
+    assert report["rows"] == [{"cells": ["50 USD"], "evidence": "Total 50 USD"}]
+    assert report["review"]["canApprove"] and saved[0]["reportRef"] == report["review"]["reportRef"]
+    assert "x@example.com" not in str(saved) and "token=foo" not in str(saved)
     for change in [{"version": 2}, {"desk": "other"}, {"text": "   "}]:
         assert c.post(URL+"report", json=ask | change).status_code == 409
     for change in [{"reviewed": False}, {"text": "x"*6001}, {"data": "image"}, {"text": "a\0b"}]:

@@ -355,23 +355,41 @@ class WorkflowAdvisor:
             self.slots.release()
 
     def report(self, view):
-        from factory.application.services.input_report import ReportMismatch, report_plan
+        from factory.application.services.input_report import ReportMismatch, focused_recheck, report_plan
+        from .model_retry import current_attempt
         from .output_schema import InvalidModelOutput
 
         if not self.slots.acquire(blocking=False):
             return None
         try:
             payload, validate = report_plan(view, ROUTES["document"])
+            partial = followup = None
 
             def request(body, remaining):
+                nonlocal partial, followup
+                if followup:
+                    retry, accept = followup
+                    return accept(_response(retry, min(remaining, 25)))
                 result = _response(body, min(remaining, 25))
                 try:
-                    return validate(result)
+                    table = validate(result, review_omissions=current_attempt() > 1 and bool(view.get("field_specs")))
                 except ReportMismatch as error:
                     raise InvalidModelOutput(error.code, error.path) from None
+                if current_attempt() == 1:
+                    followup = focused_recheck(view, table, ROUTES["document"])
+                    if followup:
+                        partial = table
+                        raise InvalidModelOutput("unverified_fields")
+                return table
 
             # Format, record coverage, evidence and transport share one two-attempt budget.
-            return generate(request, payload, 50)
+            try:
+                return generate(request, payload, 50)
+            except (ValueError, KeyError, OSError, TypeError, AttributeError, httpx.HTTPError):
+                if partial is None:
+                    raise
+                # Still uncertain. The server will hold this table for human review.
+                return partial
         except (KeyError, OSError, TypeError, AttributeError, httpx.HTTPError):
             return None
         finally:

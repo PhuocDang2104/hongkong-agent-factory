@@ -220,6 +220,7 @@ class Graph(Model):
 class Column(Model):
     name: Name
     type: Literal["text", "number", "date", "status", "email", "note", "priority"]
+    required: bool = Field(default=False, exclude_if=lambda value: not value)
 
 
 class Definition(Model):
@@ -308,11 +309,64 @@ class ReportRow(Model):
     evidence: str = Field(min_length=1, max_length=180)
 
 
+RecordId = Annotated[str, Field(pattern=r"^r(?:[1-9]|1\d|20)$")]
+
+
+class CellFinding(Model):
+    recordId: RecordId
+    column: int = Field(ge=0, lt=14)
+    status: Literal["observed", "missing", "uncertain", "corrected"]
+    reason: Key
+    start: int = Field(ge=0, le=6000)
+    end: int = Field(ge=0, le=6000)
+    excerpt: str = Field(default="", max_length=180)
+    suggestion: str = Field(default="", max_length=180)
+    canBlank: bool = False
+    impact: Literal["display", "filter", "sort", "flag"] = "display"
+    decidedAt: int | None = Field(default=None, gt=1)
+
+
+class CellDecision(Model):
+    recordId: RecordId
+    column: int = Field(ge=0, lt=14)
+    action: Literal["replace", "blank", "recheck"]
+    value: str = Field(default="", max_length=180, pattern=r"^[^\x00]*$")
+
+
+class ReviewCells(Model):
+    desk: Key
+    reportRef: Key
+    baseRevision: int = Field(ge=1)
+    decisions: list[CellDecision] = Field(max_length=280)
+    decline: bool = False
+
+    @model_validator(mode="after")
+    def distinct(self):
+        cells = {(d.recordId, d.column) for d in self.decisions}
+        if (bool(cells) == self.decline or len(cells) != len(self.decisions)
+                or len(cells) > 1 and any(d.action == "recheck" for d in self.decisions)
+                or any((d.action == "replace") != bool(d.value.strip()) for d in self.decisions)):
+            raise ValueError("Expected one decision per cell or a decline")
+        return self
+
+
+class ReportReview(Model):
+    field_review_v2: bool
+    reportRef: Key
+    revision: int = Field(ge=1)
+    canApprove: bool
+    sourceKind: Literal["text", "ocr"]
+    recordIds: list[RecordId] = Field(max_length=20)
+    findings: list[CellFinding] = Field(max_length=280)
+    outcome: Outcome | None = None
+
+
 class ReportTable(Model):
     columns: list[Name] = Field(min_length=1, max_length=14)
     rows: list[ReportRow] = Field(max_length=20)
     summary: str = Field(min_length=1, max_length=600)
     model: Name
+    review: ReportReview | None = None
 
     @model_validator(mode="after")
     def check_width(self):
@@ -478,6 +532,11 @@ class NoticeBoard(Protocol):
 
 class StudioStore(Protocol):
     edits: "VerifiedEdits | None"
+
+    def stage_report(self, username: str, token: str, draft: dict) -> None: ...
+    def pending_report(self, username: str, token: str, desk: str) -> ReportTable | None: ...
+    def review_report(self, username: str, token: str, change: ReviewCells,
+                      suggestion: str = "") -> ReportTable | None: ...
     def calls(self, username: str, token: str) -> list[dict]: ...
     def audio(self, username: str, token: str, reference: str) -> bytes | None: ...
     def issue(self, username: str, sandbox: UUID | None) -> str: ...

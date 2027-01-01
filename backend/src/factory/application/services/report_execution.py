@@ -21,12 +21,17 @@ def current_rules(items, request):
 
 
 def execute_rules(table: ReportTable, request: ReportRun):
-    if not request.reportRules:
-        return table
-    labels, selected = transform(table.columns, [r.cells for r in table.rows], request.reportRules)
+    return carry_lineage(table, request.reportRules, request.lang)[0]
+
+
+def carry_lineage(table: ReportTable, rules, lang):
+    if not rules:
+        return table.model_copy(deep=True), [f"r{i+1}" for i in range(len(table.rows))]
+    labels, selected = transform(table.columns, [r.cells for r in table.rows], rules)
     # Recompute the summary. The original summary can disclose rows removed by a filter.
     n, count = len(selected), len(table.rows)
-    summary = (f"Kết quả sau khi xử lý bảng · {n}/{count} dòng" if request.lang == "vi"
+    summary = (f"Kết quả sau khi xử lý bảng · {n}/{count} dòng" if lang == "vi"
                else f"After applying table rules · {n}/{count} rows")
-    return ReportTable(columns=labels, summary=summary, model=table.model,
-                       rows=[ReportRow(cells=cells, evidence=table.rows[i].evidence) for i, cells in selected])
+    output = ReportTable(columns=labels, summary=summary, model=table.model,
+                         rows=[ReportRow(cells=cells, evidence=table.rows[i].evidence) for i, cells in selected])
+    return output, [f"r{i+1}" for i, _ in selected]

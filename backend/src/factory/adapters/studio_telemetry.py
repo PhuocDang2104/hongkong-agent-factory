@@ -10,6 +10,7 @@ from .langfuse_tracing import facts
 ROUTES = {
     ("POST", "/api/v1/studio/assist"): "studio.assist",
     ("POST", "/api/v1/studio/report"): "studio.report",
+    ("POST", "/api/v1/studio/report/review"): "studio.review",
     ("POST", "/api/v1/studio/tracker"): "studio.tracker",
     ("PUT", "/api/v1/studio/workspace"): "studio.commit",
 }

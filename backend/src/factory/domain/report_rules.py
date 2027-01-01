@@ -72,6 +72,15 @@ class ReportRule(BaseModel):
             return right <= left <= right + timedelta(days=self.days)
         return COMPARE[self.op](left, right)
 
+    def accepts(self, cell: str) -> bool:
+        if not cell.strip():
+            return True
+        try:
+            _convert(cell, self.kind)
+        except ValueError:
+            return False
+        return True
+
 
 ReportRules = Annotated[list[ReportRule], Field(max_length=10)]
 
@@ -95,11 +104,14 @@ def transform(columns, rows, rules: ReportRules):
     validate_fields(columns, rules)
     labels = list(columns)
     items = [(i, list(cells)) for i, cells in enumerate(rows)]
+    if any(len(cells) != len(columns) for _, cells in items):
+        raise ValueError("Invalid source width")
     for rule in rules:
+        before = {i: tuple(cells) for i, cells in items}
         if rule.op == "limit":
             items = items[:int(rule.value)]
-            continue
-        index = columns.index(rule.field)
+        else:
+            index = columns.index(rule.field)
         if rule.op in SORT:
             present = [x for x in items if x[1][index].strip()]
             missing = [x for x in items if not x[1][index].strip()]
@@ -110,6 +122,12 @@ def transform(columns, rows, rules: ReportRules):
             for _, cells in items:
                 match = rule.matches(cells[index])
                 cells.append("" if match is None else "✓" if match else "")
-        else:
+        elif rule.op != "limit":
             items = [x for x in items if rule.matches(x[1][index])]
+        ids = {i for i, _ in items}
+        if (len(ids) != len(items) or not ids.issubset(before)
+                or (rule.op in SORT or rule.flag) and len(ids) != len(before)
+                or any(tuple(cells[:len(before[i])]) != before[i] or len(cells) != len(labels)
+                       for i, cells in items)):
+            raise ValueError("Broken row lineage")
     return labels, items

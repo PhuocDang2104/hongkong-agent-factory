@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import Engine, text
 
+from factory.adapters.sql.report_review import ReportStore, guard_reports
 from factory.application.ports.studio import (
     PROCUREMENT, SESSION, SUPPLIER, Capacity, Change, Conflict, Expired, SupplierConfig, SupplierInsights, TrackerCommand,
 )
@@ -19,7 +20,7 @@ def fingerprint(value: str) -> str:
     return sha256(value.encode()).hexdigest()
 
 
-class PgStudio:
+class PgStudio(ReportStore):
     def __init__(self, engine: Engine, insights: SupplierInsights | None = None, *, edits: VerifiedEdits | None = None):
         self.engine = engine
         self.insights = insights
@@ -92,6 +93,7 @@ class PgStudio:
             items = dict(db.execute(text("""
                 SELECT key,body FROM shared.item
                 WHERE account=:account
+                  AND key NOT LIKE 'report:%'
                   AND key NOT IN ('session:acb-sourcing', 'desk:acb-sourcing', 'flow:acb-sourcing')
                 ORDER BY key
             """), params).all())
@@ -119,7 +121,7 @@ class PgStudio:
             raise Conflict()
         db.execute(text("""
             DELETE FROM shared.item WHERE account=:account AND (
-              key IN ('desk:'||:desk,'flow:'||:desk,'session:'||:desk)
+              key IN ('desk:'||:desk,'flow:'||:desk,'session:'||:desk,'report:'||:desk)
               OR (split_part(key,':',1)='rows' AND split_part(key,':',2)=:desk)
               OR (:supplier AND key IN ('supplierConfig','supplierPositions','tracker','trackerEdit')))
         """), p)
@@ -158,6 +160,7 @@ class PgStudio:
                 return previous.version
             if version != change.base:
                 raise Conflict()
+            guard_reports(db, account, change)
             deleted = set(db.scalars(text("""
                 SELECT split_part(key,':',2) FROM shared.item WHERE account=:account AND key LIKE 'deleted:%'
             """), p))

@@ -2,6 +2,7 @@
 
 from hashlib import sha256
 from html import escape
+import os
 import secrets
 from uuid import UUID
 
@@ -21,7 +22,9 @@ from factory.application.services.edit_batch import edit_receipt
 from factory.application.services.edit_capabilities import EDIT_VERSION, outcome_payload
 from factory.application.services.discovery import discovery_context
 from factory.application.services.input_report import prepare_report
-from factory.application.services.report_execution import ReportRun, current_rules, execute_rules
+from factory.application.services.report_execution import ReportRun, current_rules
+from factory.application.services.report_review import stage_report
+from factory.application.ports.studio import Key, ReportTable, ReviewCells
 from factory.application.services.mirror import MirrorRequest, Wording
 from factory.domain.supplier import excerpt
 
@@ -157,18 +160,54 @@ def report(body: ReportRun, request: Request, db: StudioStore = Depends(store), 
     if not snapshot:
         raise HTTPException(403)
     view = prepare_report(snapshot["items"], body)
-    if not view or not current_rules(snapshot["items"], body):
+    if (not view or not current_rules(snapshot["items"], body)
+            or (snapshot["items"].get("desk:" + body.desk) or {}).get("pendingReview")):
         raise HTTPException(409)
     advisor = getattr(request.app.state, "advisor", None)
     try:
         result = advisor.report(view) if advisor else None
-        if result and body.reportRules:
-            result = execute_rules(result, body)
+        if not result:
+            raise HTTPException(503)
+        enabled = os.environ.get("ATOMS_FIELD_REVIEW_V2", "1") == "1"
+        draft = stage_report(snapshot["items"], body, view, ReportTable.model_validate(result), enabled=enabled)
+        checked = draft.result()
+        db.stage_report(*auth, draft.model_dump())
     except ValueError:
         raise HTTPException(422, detail="Check the source text and fields.") from None
-    if not result:
-        raise HTTPException(503)
-    return result
+    return checked
+
+
+@router.get("/report/{desk}")
+def pending_report(desk: Key, db: StudioStore = Depends(store), auth=Depends(identity)):
+    return db.pending_report(*auth, desk)
+
+
+@router.post("/report/review")
+def review_report(body: ReviewCells, request: Request, db: StudioStore = Depends(store), auth=Depends(identity)):
+    suggestion = ""
+    try:
+        if body.decisions and body.decisions[0].action == "recheck":
+            # Read-only enrichment. The transaction below rechecks access and the
+            # revision after the model call, even when this tab was offline.
+            table = db.pending_report(*auth, body.desk)
+            meta = table.review if table else None
+            if not meta or (meta.reportRef, meta.revision) != (body.reportRef, body.baseRevision):
+                raise HTTPException(409)
+            cell = body.decisions[0]
+            finding = next((x for x in meta.findings if x.status == "uncertain"
+                            and (x.recordId, x.column) == (cell.recordId, cell.column)), None)
+            if not finding:
+                raise HTTPException(409)
+            advisor = getattr(request.app.state, "advisor", None)
+            answer = advisor.report({"source": finding.excerpt, "columns": [table.columns[cell.column]],
+                                     "purpose": "Check this one field against the excerpt."}) if advisor else None
+            if not answer:
+                raise HTTPException(503)
+            if len(answer.rows) == 1:
+                suggestion = answer.rows[0].cells[0]
+        return db.review_report(*auth, body, suggestion)
+    except ValueError:
+        raise HTTPException(422, detail="Check this value against its source.") from None
 
 
 def _decision(answer):

@@ -36,7 +36,17 @@ server {
         proxy_read_timeout 8s;
         proxy_pass http://api:8000;
     }
-    location ~ ^/api/v1/studio/(assist|report|mirror|apify)$ {
+    # The two document attempts share one 50 second deadline.
+    location ~ "^/api/v1/studio/report(/[A-Za-z0-9_-]{1,100})?$" {
+        client_max_body_size 24k;
+        limit_req zone=assistant burst=8 nodelay;
+        proxy_set_header Connection "";
+        proxy_set_header Authorization "";
+        proxy_connect_timeout 3s;
+        proxy_read_timeout 55s;
+        proxy_pass http://api:8000;
+    }
+    location ~ ^/api/v1/studio/(assist|mirror|apify)$ {
         client_max_body_size 24k;
         limit_req zone=assistant burst=8 nodelay;
         proxy_set_header Connection "";
