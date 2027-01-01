@@ -222,6 +222,19 @@ function arrange(canvas:Canvas,edit:Edit,vi:boolean):{canvas:Canvas;text:string}
 // Pure, all-or-nothing compilation. Never call a workflow, outbox or approval API from an edit.
 export function compileEdits(before:Canvas,edits:Edit[],vi:boolean):ChangeSet{
   if(!edits.length||edits.length>6)throw Error('Use 1–6 changes at a time.')
+  // A Tracker has one fixed filter. A general graph can have distinct insertion points.
+  const limits=new Map<string,string>()
+  edits=edits.filter(edit=>{
+    if(edit.op!=='limit')return true
+    const anchor=before.config?'filter':edit.after?task(before.graph,edit.after,vi).id:''
+    if(!limits.has(anchor)){
+      limits.set(anchor,edit.target)
+      return true
+    }
+    if(limits.get(anchor)!==edit.target)
+      throw Error(vi?'Hãy chọn một giới hạn cho mỗi bước.':'Choose one row limit per step.')
+    return false
+  })
   let after=before
   const lines:string[]=[]
   for(const edit of edits){

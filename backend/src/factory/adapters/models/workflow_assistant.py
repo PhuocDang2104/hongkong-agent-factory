@@ -506,6 +506,11 @@ class WorkflowAdvisor:
             data = _response(payload, 28)
             if data["status"] != "completed":
                 return unavailable("incomplete_answer")
+            # Never retain a subset of a mixed reply as an executable suggestion.
+            if catalog and any(item.get("type") == "function_call" for item in data["output"]):
+                actionable = [item for item in data["output"] if item.get("type") != "reasoning"]
+                if len(actionable) != 1:
+                    return unavailable("invalid_answer")
             if can_update and (change := requirement_proposal(data["output"], context)):
                 if catalog:
                     return outcome_payload(Outcome(kind="intent_only", reasonCode="requirement_note",

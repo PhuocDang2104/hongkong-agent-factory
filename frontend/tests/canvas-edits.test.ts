@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { compileEdits, directEdit, attachedGate, type Canvas, type Edit } from '../src/features/studio/canvasEdits'
 import { defaults } from '../src/features/studio/supplier/types'
+import { needsConfirmation } from '../src/features/studio/collaboration/commands'
 import { supplierLayout, restoreTrackerNode, deleteTrackerNode, hasReview, resolveChain, validPath } from '../src/features/studio/supplier/flow'
 import { removeSkill, addSkill, deskGraph, checkGraph, requireApproval, wire } from '../src/features/studio/pipeline'
 import { inputKinds, inputWorkflow } from '../src/features/studio/inputReport'
@@ -10,6 +11,16 @@ const initial:Canvas={config:defaults}
 const apply=(before:Canvas,edit:Edit)=>compileEdits(before,[edit],false).after
 const ask=(before:Canvas,text:string)=>apply(before,directEdit(text,!!before.config)!)
 describe('Typed edits from Query, model and Proactive mode',()=>{
+  it.each([[17,9],[9,17],[2,37]])('rejects conflicting caps %i and %i before any edit',(a,b)=>{
+    const limit=(value:number):Edit=>({op:'limit',target:String(value)})
+    const input=structuredClone(initial)
+    expect(()=>compileEdits(input,[limit(a),{op:'add_review',target:'send'},limit(b)],false)).toThrow(/one row limit/)
+    expect(input).toEqual(initial)
+    expect(compileEdits(input,[limit(a),limit(a)],true).edits).toHaveLength(1)
+    expect(needsConfirmation([limit(a)],'Limit to '+a)).toBe(true)
+    expect(needsConfirmation([{op:'add_review',target:'send'}],'Add review',true)).toBe(true)
+    expect(needsConfirmation([{op:'focus_step',target:'send'}],'Show Send',true)).toBe(false)
+  })
   it('matches the exact reported two-turn request without disabling the Gmail branch',()=>{
     const first=ask(initial,'add hitl skill in the Send node')
     expect(first.config).toMatchObject({gmail:true,reviewDraft:true,verifySend:true})
