@@ -17,7 +17,7 @@ from factory.domain.training_graph import MEANINGS
 from factory.domain.workflow import digest
 from factory.sovereign.recorder import Conflict
 from .automation import INTERACTIVE
-from .business_checks import criteria_failure
+from .business_checks import criteria_failure, unverified_parameters
 from .feasibility import check_feasibility, policy
 from .intake_decisions import DecisionCheck, Intake, bind_assessment, environment
 from .skill_registry import dag_skills
@@ -213,6 +213,16 @@ class Assessments:
                         # A retry can use these facts, but no old approval, plan or offer.
                         self._remember(session, body, data, facts, intake=intake, check=decision_check)
                         raise
+                uncovered = unverified_parameters(checked, intake.decisions if intake else None)
+                if uncovered:
+                    with observe("factory.verification", "evaluator", criteria_required=len(uncovered),
+                                 criteria_checked=0, outcome="blocked", reason_code="unverified"):
+                        reason = ("Sổ nhập tay chỉ cung cấp số liệu tổng hợp khi chạy. Mình chưa xác minh được "
+                                  "quy tắc trên từng dòng. Bạn muốn giữ quy tắc và đổi nguồn, hay chỉ tạo sổ nhập tay?"
+                                  if vi else "The manual register only supplies a summary at run time. "
+                                  "I couldn't verify the rule on individual rows. Would you like to keep the rule "
+                                  "and change the source, or create just the manual register?")
+                        checked = {"issue": "business_check", "reasonCode": "unverified", "clarify": reason}
                 if checked and checked.get("issue") and checked.get("reasonCode"):
                     result["reasonCode"] = checked["reasonCode"]
                 if checked and checked.get("reasonCode") == "unverified_criteria":
@@ -324,6 +334,8 @@ class Assessments:
         profile = environment(body, catalog) if record.intake else ""
         proof = record.intake.proof if record.intake else ""
         if profile != record.environment or bind_assessment(identity, profile, proof, record.facts) != record.identity:
+            raise Conflict
+        if record.intake and unverified_parameters(record.checked_plan, record.intake.decisions):
             raise Conflict
         if self.extensions and record.approvals:
             live = {(item["id"], item["hash"]) for item in self.extensions.available(session, catalog)}

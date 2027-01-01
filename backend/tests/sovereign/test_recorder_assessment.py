@@ -991,6 +991,29 @@ def test_selected_offer_recompiles_the_same_plan_without_a_second_architect_call
     assert preview["ticket"] == preview["trace"]["job"]
 
 
+@pytest.mark.parametrize("rule", ["Mark anything above 135 EUR.", "Keep at most 3 rows.",
+                                  "Remind the owner from 12 days."])
+def test_v2_summary_only_examples_do_not_prove_a_per_record_rule(interview, monkeypatch, rule):
+    from factory import bootstrap
+    from factory.adapters.models.examples import ExampleAuthor
+    from factory.entrypoints import recorder
+
+    def scope(self, context, deadline):
+        return dict(source="register_rows", key="", scope="all", predicate="", missing="separate",
+                    duplicates="keep", evidence=["goal"], unit="", approvals=0,
+                    forbidden=[], rules=[], outputs=[])
+
+    monkeypatch.setenv("ATOMS_FACTORY_CONTRACT_V2", "1")
+    monkeypatch.setattr(ExampleAuthor, "criteria", scope)
+    service = bootstrap.pip_projects(learning, conversation, assessments, recorder.extensions, recorder.automation)
+    monkeypatch.setattr(recorder, "projects", service)
+    browser, body, _ = interview
+    body.update(message=body["message"] + ". " + rule, decision_version=2)
+    answer = browser.post(BASE + "chat", json=body).json()
+    assert answer["discovery"]["stage"] == "clarify" and "id" not in answer["assessment"]
+    assert "summary" in answer["reply"] and answer["assessment"]["blockers"] == ["logic"]
+
+
 def test_v2_selected_offer_has_the_same_frozen_examples_and_one_architect(interview, monkeypatch):
     from factory import bootstrap
     from factory.adapters.models.examples import ExampleAuthor

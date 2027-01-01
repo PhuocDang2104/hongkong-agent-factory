@@ -20,6 +20,22 @@ def criteria_failure(vi):
             "Factory could not verify the acceptance criteria. No tests ran and no agent was created.")
 
 
+def unverified_parameters(plan, decisions):
+    """Check the actual runtime boundary against the resolved, source-backed controls.
+
+    Operation.run receives aggregate lines, never the individual records. A line
+    suite can prove delivery of that summary but cannot witness a row condition.
+    Apply this check to both fresh plans and previously verified suggestions.
+    """
+    if not plan or "issue" in plan or not decisions:
+        return ()
+    requirements = (plan.get("_verification") or {}).get("requirements") or {}
+    if requirements.get("source") != "register_rows":
+        return ()
+    return tuple(sorted({claim.scope.field for claim in decisions.resolved
+                         if claim.domain != "scalar" or claim.op != "set"}))
+
+
 def frozen_examples(brief, interface, suite, *, version, decisions=None):
     """The same binding is checked for published samples and model-authored cases."""
     return {"fingerprint": digest([hide(brief), interface]), "kind": interface["kind"],
