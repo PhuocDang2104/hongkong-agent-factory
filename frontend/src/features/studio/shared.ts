@@ -145,6 +145,8 @@ export class AccountStore {
   }
   get revision(){ return this.base.version }
   get verifiedEdits(){ return this.base.editVersion === 2 }
+  // Ephemeral per login. Turning off background suggestions never grants write permissions.
+  trackerSuggestions = true
   get trackerNeedsRefresh(){return this.unverifiedTracker}
   async deleteDesk(desk:string,base:number) {
     // Opening a dialog can coincide with a background refresh. Wait for it,
@@ -182,7 +184,8 @@ export class AccountStore {
     if(editing && this.pending.length && !(await this.waitForWrites()))throw Error('sync')
     return this.request('assist','POST',JSON.stringify({desk,prompt,lang,mode,canvas,formEdits,
       ...(editing?{editVersion:2,baseRevision:this.revision}:{}),
-      ...(partner?{proactive:true,focus:partner.focus}:{})}),partner?.signal) as Promise<ProposalReply & {
+      ...(editing&&desk===supplierId&&!this.trackerSuggestions?{proactive:false}:
+        partner?{proactive:true,focus:partner.focus}:{})}),partner?.signal) as Promise<ProposalReply & {
       reply?:string|null; reason?:string; model?:string; edits?:import('./canvasEdits').Edit[]; codes?:string[]; depth?:'brief'|'detail'|'checklist'|null
       outcome?:Outcome; parameterEdits?:ParameterEdit[]; catalogVersion?:string
       clarification?:import('./canvasEdits').Edit

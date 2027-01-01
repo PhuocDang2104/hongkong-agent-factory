@@ -69,7 +69,9 @@ class Question(Model):
                                or self.editVersion != 2 or self.baseRevision is None):
             raise ValueError("A settings form needs the current Tracker revision")
         # Keep legacy clients compatible. An open agent always gets the same canvas context.
-        if self.mode == "ask" and (self.desk == SUPPLIER or self.canvas is not None):
+        explicit_off = (self.desk == SUPPLIER and self.editVersion == 2 and
+                        "proactive" in self.model_fields_set and not self.proactive)
+        if self.mode == "ask" and not explicit_off and (self.desk == SUPPLIER or self.canvas is not None):
             self.proactive = True
         if self.mode == "discover" and (self.proactive or self.canvas or self.focus):
             raise ValueError("Discovery has no canvas")

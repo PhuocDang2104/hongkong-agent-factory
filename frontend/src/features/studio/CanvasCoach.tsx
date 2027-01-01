@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Undo2, X, Check } from 'lucide-react'
+import { Undo2, X, Check, Lightbulb, LightbulbOff } from 'lucide-react'
 import { equal, account } from './shared'
 import type { Workshop } from './useWorkshop'
 import type { Canvas } from './canvasEdits'
-import type { Tracker } from './supplier/types'
+import { supplierId, type Tracker } from './supplier/types'
 import { describeImpact } from './supplier/verifiedEdits'
 import { useLanguage } from './language'
 import { recommend, reviewable, reviewKey } from './proactive'
@@ -20,7 +20,9 @@ export function useCanvasCoach(work:Workshop,available:boolean){
   const {t,vi}=useLanguage()
   const {assistant,busy,run}=work
   const id=run.session.id
-  const on=available
+  const toggle=available&&id===supplierId&&!!account?.verifiedEdits
+  const [enabled,setEnabled]=useState(()=>account?.trackerSuggestions!==false)
+  const on=available&&(!toggle||enabled)
   const [view,set]=useState<Observation>({})
   const [ignored,ignore]=useState<Observation>()
   const [suggestion,suggest]=useState<ReturnType<typeof recommend>>()
@@ -103,11 +105,20 @@ export function useCanvasCoach(work:Workshop,available:boolean){
     return ()=>{controller.abort();window.clearTimeout(timer)}
   },[id,scope,latest,revision,run.demo,intent,view,vi,on,ignored,busy,offer,performing,locked])
 
-  const controls=available&&undo&&equal(view.canvas,undo.before)&&!locked&&
-    (!undo.after.config||account?.canUndoTracker(undo.after.config))&&<div className="coach-controls">
-      <button type="button" aria-label={t('Hoàn tác','Undo')} disabled={busy||performing}
+  const undoable=available&&undo&&equal(view.canvas,undo.before)&&!locked&&
+    (!undo.after.config||account?.canUndoTracker(undo.after.config))
+  const toggleLabel=t('Gợi ý chủ động','Proactive suggestions')
+  const controls=(toggle||undoable)&&<div className="coach-controls">
+      {toggle&&<button type="button" aria-pressed={on} aria-label={toggleLabel}
+        title={toggleLabel+' · '+(on?t('Bật','On'):t('Tắt','Off'))} disabled={busy||performing}
+        onClick={()=>{
+          if(account)account.trackerSuggestions=!on
+          setEnabled(!on)
+          suggest(undefined)
+        }}>{on?<Lightbulb size={15}/>:<LightbulbOff size={15}/>}</button>}
+      {undoable&&undo&&<button type="button" aria-label={t('Hoàn tác','Undo')} disabled={busy||performing}
         onClick={()=>assistant.undoEdit()} title={undo.text}>
-        <Undo2 size={15}/><span className="undo-text">{t('Hoàn tác','Undo')}</span></button>
+        <Undo2 size={15}/><span className="undo-text">{t('Hoàn tác','Undo')}</span></button>}
     </div>
   const card=available&&change&&!busy&&!performing&&<section className="coach-card" aria-live="polite">
     <button type="button" className="coach-dismiss" aria-label={t('Bỏ qua','Dismiss')} onClick={()=>settle('dismissed')}><X size={15}/></button>

@@ -504,8 +504,8 @@ class WorkflowAdvisor:
                                 "Pip preview. Do not claim that edits or external actions have happened.")
             elif proactive:
                 instructions = INSTRUCTIONS + COLLABORATE
-                if catalog:
-                    instructions += PARAMETERS
+            if catalog:
+                instructions += PARAMETERS
             level = effort(context.get("latest_question", ""), len(workflow.get("visible_canvas", {}).get("steps", [])))
             payload = dict(model=model, store=False, reasoning={"effort": level},
                            instructions=instructions,
