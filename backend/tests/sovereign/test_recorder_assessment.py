@@ -631,6 +631,8 @@ def test_distinct_scopes_equivalence_or_user_override_do_not_block(interview, me
     ("rules.txt", "Draft reminders from 13 business days."),
     ("rules.csv", "[1] reminderDays | 17"),
     ("rules.xlsx", "[Sheet Intake]\nA2: reminderDays | B2: 17"),
+    ("rules.csv", "[1] reminderDays | limit\n[2] 17 | 6"),
+    ("rules.xlsx", "[Sheet Intake]\nB2: limit | D2: reminderDays\nD3: 17 | B3: 6"),
 ])
 def test_file_cannot_supersede_or_coerce_units(interview, name, text):
     browser, body, _ = interview
@@ -692,7 +694,8 @@ def test_shadow_compares_without_authorizing_an_extra_plan(interview, monkeypatc
     assert "id" not in result["assessment"] and "conflict" not in result["assessment"]
 
 
-@pytest.mark.parametrize("raw", [b"reminderDays,17\nlimit,6", b"limit,6\nreminderDays,17"])
+@pytest.mark.parametrize("raw", [b"reminderDays,17\nlimit,6", b"limit,6\nreminderDays,17",
+                                b"reminderDays,limit\n17,6", b"limit,reminderDays\n6,17"])
 @pytest.mark.parametrize("same", [False, True])
 def test_table_assignment_uses_value_not_row_index(interview, raw, same):
     browser, body, _ = interview
@@ -712,11 +715,44 @@ def test_table_assignment_uses_value_not_row_index(interview, raw, same):
         assert "id" not in result["assessment"]
 
 
+@pytest.mark.parametrize("text", [
+    "[1] reminderDays | limit", "[1] reminderDays | limit\n[2] 19",
+    "[1] reminderDays | reminderDays\n[2] 19 | 19", "[1] reminderDays | limit\n[2] n/a | 7",
+    "[Sheet Test]\nC7: reminderDays | F7: limit\nC8: 19 | E8: 7",
+    "[Sheet Test]\nC7: reminderDays | F7: limit\nC8: =A4 [cached 19] | F8: 7",
+])
+def test_ambiguous_rule_sheets_need_input_before_precheck(interview, monkeypatch, text):
+    browser, body, _ = interview
+    name = "rules.xlsx" if text.startswith("[Sheet") else "rules.csv"
+    body.update(references=[dict(name=name, text=text)])
+    monkeypatch.setattr(workflow_assistant, "_response", lambda *_: pytest.fail("ambiguous sheet reached precheck"))
+    reply = browser.post(BASE + "chat", json=body).json()
+    assert reply["assessment"]["blockers"] == ["input"] and "id" not in reply["assessment"]
+
+
+def test_table_coordinates_bind_across_sparse_columns_and_ignore_ordinary_rows(interview):
+    browser, body, _ = interview
+    text = ("[Sheet Sales]\nB1: Supplier | D1: Limit\nB8: Remind from 45 days | D8: 12\n"
+            "[Sheet Config]\nB2: limit | D2: reminderDays\nD3: 17 | B3: 6")
+    body.update(references=[dict(name="config.xlsx", text=text)])
+    result = browser.post(BASE + "chat", json=body).json()
+    claims = assessments.records[result["assessment"]["id"]].intake.decisions.resolved
+    assert {(c.scope.field, c.value) for c in claims} == {("limit", 6), ("reminderDays", 17)}
+    for claim in claims:
+        ref, = claim.evidence
+        start, end = map(int, ref.location.split(":"))
+        assert text[start:end] == str(claim.value) and start > text.index("D3:")
+
+
 @pytest.mark.parametrize("lower,upper", [
     ("Filter waiting at least 15 days.", "Filter waiting at most 8 days."),
     ("Lọc hồ sơ chờ trên 8 ngày.", "Lọc hồ sơ chờ tối đa 8 ngày."),
     ("Filter duration > 5.5 minutes.", "Filter duration <= 5.5 minutes."),
     ("Filter amount >= 20.1 USD.", "Filter amount below 20.10 USD."),
+    ("Filter amount >= 1,200 HKD.", "Filter amount < 1000 HKD."),
+    ("Filter amount >= 1.200,25 EUR.", "Filter amount <= 1,200.24 EUR."),
+    ("Filter amount >= 1 200.25 HKD.", "Filter amount <= 1200.24 HKD."),
+    ("Filter amount >= HKD 1,200.25.", "Filter amount <= 1200.24 HKD."),
     ("Filter score at least 42.", "Filter score at most 26."),
 ])
 @pytest.mark.parametrize("reverse", [True, False])
@@ -730,6 +766,38 @@ def test_incompatible_bounds_stop_before_precheck(interview, monkeypatch, lower,
     options = result["assessment"]["conflict"]["options"]
     assert {o["source"] for o in options} == {"user", "file"}
     assert {o["label"][0] for o in options} == {"<", ">"}
+
+
+@pytest.mark.parametrize("amount", ["1.200", "1,20,00", "0,004", "2.300.55"])
+def test_ambiguous_currency_never_approves_a_partial_number(interview, monkeypatch, amount):
+    browser, body, _ = interview
+    body.update(message=body["message"] + f". Filter amount >= {amount} HKD.")
+    monkeypatch.setattr(workflow_assistant, "_response", lambda *_: pytest.fail("ambiguous amount reached precheck"))
+    reply = browser.post(BASE + "chat", json=body).json()
+    assert reply["assessment"]["blockers"] == ["input"] and "id" not in reply["assessment"]
+
+
+def test_equal_grouped_and_decimal_currency_preserve_value_and_citations(interview):
+    browser, body, _ = interview
+    body.update(message=body["message"] + ". Filter amount >= 1,200.25 HKD.",
+                references=[dict(name="rule.txt", text="Filter amount >= 1200,25 HKD.")])
+    result = browser.post(BASE + "chat", json=body).json()
+    claim, = assessments.records[result["assessment"]["id"]].intake.decisions.resolved
+    assert (claim.op, str(claim.value), claim.currency, len(claim.evidence)) == (">=", "1200.25", "HKD", 2)
+
+
+@pytest.mark.parametrize("reason,expected", [
+    ("unverified_criteria", "criteria"), ("business_check", "test results did not match"),
+])
+def test_precheck_preserves_reason_even_without_question(interview, monkeypatch, reason, expected):
+    browser, body, _ = interview
+    failure = {"issue": "business_check", "reasonCode": reason, "stuck": "unverified"}
+    monkeypatch.setattr(pip_factory, "isolated", lambda _: lambda *a, **kw: {"result": failure})
+    result = browser.post(BASE + "chat", json=body).json()
+    assert result["discovery"]["stage"] == "clarify" and "id" not in result["assessment"]
+    assert result["reasonCode"] == reason and expected in result["reply"]
+    if reason == "unverified_criteria":
+        assert "test results" not in result["reply"] and "example input" not in result["reply"]
 
 
 @pytest.mark.parametrize("lower,upper,values", [

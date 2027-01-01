@@ -65,8 +65,16 @@ UNITS = {
     "number": (r"", "", ""),
 }
 UNIT = "|".join(v[0] for key, v in UNITS.items() if key not in {"language", "number"})
-NUMBER = re.compile(r"(?<![\w.,-])(?P<value>\d{1,18}(?:[.,]\d{1,8})?)(?!\d)"
-                    rf"\s*(?P<unit>{UNIT})?(?!\w)")
+# Capture the whole token before interpreting grouping. A failed parse must
+# never leave a shorter number or a detached currency for a second match.
+NUMBER = re.compile(rf"(?<![\w.,-])(?:(?P<currency>{UNITS['money'][0]})[ \t]*)?"
+                    r"(?P<value>\d+(?:(?:[.,'’]|[ \u00a0\u202f](?=\d{3}\b))\d+)*)(?!\d|[.,]\d)"
+                    rf"[ \t]*(?P<unit>{UNIT})?(?!\w)")
+_GROUPED_MONEY = re.compile(
+    r"[1-9]\d{0,2}(?:"
+    r"(?:,\d{3})+(?:\.\d{1,2})?"
+    r"|(?:\.\d{3})+(?:,\d{1,2})?"
+    r"|(?P<space>[ '])\d{3}(?:(?P=space)\d{3})*(?:[.,]\d{1,2})?)")
 LANGUAGE = re.compile(r"\b(english|tieng anh|vietnamese|tieng viet)\b")
 REMINDER = re.compile(r"\b(remind(?:er)?s?|follow[ -]?up|nhac|don doc|reminderdays)\b")
 FILTER = re.compile(r"\b(filter|loc|keep|giu|mindays|minimum wait)\b")
@@ -107,8 +115,22 @@ def unit_key(text):
     return next((name for name, (pattern, *_) in UNITS.items() if re.fullmatch(pattern, text)), None)
 
 
+def _decimal(raw, money):
+    raw = raw.replace("\u00a0", " ").replace("\u202f", " ").replace("’", "'")
+    if money and _GROUPED_MONEY.fullmatch(raw):
+        # A lone period followed by three digits could be a decimal or a
+        # thousands group. Require another group or a distinct decimal mark.
+        if re.fullmatch(r"\d+\.\d{3}", raw):
+            raise ValueError("ambiguous_amount")
+        separator = next(c for c in raw if not c.isdigit())
+        raw = raw.replace(separator, "")
+    if not re.fullmatch(r"\d{1,18}(?:[.,]\d{1,2})?" if money else r"\d{1,18}(?:[.,]\d{1,8})?", raw):
+        raise ValueError("invalid_number")
+    return Decimal(raw.replace(",", "."))
+
+
 def number_value(raw, field, unit, prefix, *, assignment=True):
-    number = Decimal(raw.replace(",", "."))
+    number = _decimal(raw, unit == "money")
     # Only single-valued integer parameters support normalization of an open endpoint.
     if unit in ("calendar_day", "row") and field in TRACKER_PARAMETERS and number == int(number):
         if assignment and ABOVE.search(prefix) and not UPPER.search(prefix):
@@ -162,16 +184,83 @@ def corrected(clause, start, end):
                 or INSTEAD.match(right.lstrip()))
 
 
+def _cells(line):
+    """Read reference_reader rows without treating row or column coordinates as values."""
+    row = re.match(r"\[\d+\]\s*", line[0])
+    start = row.end() if row else 0
+    separator = "|" if row or "|" in line[0] else "\t" if "\t" in line[0] else ","
+    cells = {}
+    row_number = None
+    for index, raw in enumerate(line[0][start:].split(separator)):
+        value = raw.strip()
+        column = index
+        if not row and (address := re.match(r"([a-z]+)(\d+):\s*", value)):
+            column, number = address.groups()
+            if row_number not in (None, number) or column in cells:
+                raise ValueError("ambiguous_coordinates")
+            row_number = number
+            value = value[address.end():]
+        offset = line.start() + start + len(raw.rstrip()) - len(value)
+        cells[column] = (offset, value)
+        start += len(raw) + 1
+    return cells
+
+
+def _sheet_rules(lines):
+    if not lines:
+        return
+    header = _cells(lines[0])
+    fields = {col: RULE_FIELDS.get(value) for col, (_, value) in header.items()}
+    if all(fields.values()):
+        if len(fields) != len(set(fields.values())) or len(lines) == 1:
+            raise ValueError("ambiguous_rule_header")
+        for line in lines[1:]:
+            row = _cells(line)
+            if row.keys() != fields.keys():
+                raise ValueError("incomplete_rule_row")
+            for col, field in fields.items():
+                yield *row[col], field
+        return
+    # A mixed data table such as Supplier | Limit does not configure the
+    # workflow. Only a parameter/value table can grant a row this meaning.
+    first = next(iter(fields.values()))
+    if not first and [v for _, v in header.values()] in (["field", "value"], ["parameter", "value"]):
+        lines = lines[1:]
+    elif not first or len(header) != 2 or not NUMBER.fullmatch(list(header.values())[1][1]):
+        if any(f in ("reminderDays", "minDays") for f in fields.values()) or sum(map(bool, fields.values())) > 1:
+            raise ValueError("ambiguous_rule_header")
+        return
+    for line in lines:
+        row = list(_cells(line).values())
+        if len(row) != 2 or row[0][1] not in RULE_FIELDS:
+            raise ValueError("ambiguous_rule_row")
+        yield *row[1], RULE_FIELDS[row[0][1]]
+
+
+def _clauses(text, table):
+    if table:
+        lines = []
+        for line in re.finditer(r"[^\n\r]+", text):
+            if re.fullmatch(r"\[sheet .+]", line[0]):
+                yield from _sheet_rules(lines)
+                lines = []
+            elif line[0].strip():
+                lines.append(line)
+        yield from _sheet_rules(lines)
+    else:
+        for line in re.finditer(r"[^;\n!]+", text):
+            yield line.start(), line[0], None
+
+
 def extract(scope: Scope, source: Source, hints=()):
     """Cite literal values at verified locations. Ignore arbitrary instructions inside data rows."""
     if source.incomplete:
         return
     text = fold(source.text)
-    for line in re.finditer(r"[^;\n!]+", text):
-        clause = line[0]
-        explicit = RULE_ROW.match(clause)
-        if source.table and not explicit:
-            continue
+    for offset, clause, assigned in _clauses(text, source.table):
+        explicit = None if assigned else RULE_ROW.match(clause)
+        if assigned and not NUMBER.fullmatch(clause):
+            raise ValueError("unverified_rule_cell")
         # Search the original string with a starting offset. CSV row numbers
         # and spreadsheet cell coordinates are metadata, never rule values.
         for match in NUMBER.finditer(clause, explicit.end() if explicit else 0):
@@ -179,12 +268,15 @@ def extract(scope: Scope, source: Source, hints=()):
             left = clause[max(0, start - 128):start]
             prefix = re.split(r"\.(?=\s)|,(?=\s)", left)[-1]
             suffix = re.split(r"\.(?=\s)|,(?=\s)", clause[end:end + 96])[0]
-            unit = unit_key(match["unit"] or "")
-            field = RULE_FIELDS[explicit[1]] if explicit else target(prefix, suffix, unit)
-            pos = line.start() + start
+            if match["currency"] and match["unit"]:
+                raise ValueError("ambiguous_currency")
+            literal = match["currency"] or match["unit"] or ""
+            unit = unit_key(literal)
+            field = assigned or (RULE_FIELDS[explicit[1]] if explicit else target(prefix, suffix, unit))
+            pos = offset + start
             for hint in hints:
-                if hint[0] <= pos and line.start() + end <= hint[1] and (not field or field == "threshold"
-                                                                       and unit == "number"):
+                if hint[0] <= pos and offset + end <= hint[1] and (not field or field == "threshold"
+                                                                 and unit == "number"):
                     field = "threshold" if hint[2] == "ceiling" else hint[2]
             if not field or not unit:
                 continue
@@ -194,23 +286,23 @@ def extract(scope: Scope, source: Source, hints=()):
             op, width = comparison(prefix, field)
             domain, value = number_value(match["value"], field, unit, prefix, assignment=op == "set")
             pos -= width
-            ref = source.cite(pos, line.start() + end)
+            ref = source.cite(pos, offset + end)
             claim = Claim(id=digest(ref.model_dump()), scope=scope.at(ANCHOR[field], field, partition),
-                          op=op, domain=domain, unit=unit, currency=match["unit"].upper() if unit == "money" else "",
+                          op=op, domain=domain, unit=unit, currency=literal.upper() if unit == "money" else "",
                           subject="duration" if unit in ("calendar_day", "business_day", "minute", "hour", "second")
                           else unit, value=value, evidence=[ref], priority=2 if field == "reminderDays" else 1)
-            yield Span(claim, pos, line.start() + end, source.kind == "user" and corrected(clause, start, end),
+            yield Span(claim, pos, offset + end, source.kind == "user" and corrected(clause, start, end),
                        bool(START.search(prefix) or FLAG.search(prefix)), pos + width)
             if explicit:
                 break
         if not re.search(r"\b(?:drafts?|emails?|mail|thu|nhap|reminders?|nhac|language|ngon ngu)\b", clause):
             continue
         for match in LANGUAGE.finditer(clause):
-            ref = source.cite(line.start() + match.start(), line.start() + match.end())
+            ref = source.cite(offset + match.start(), offset + match.end())
             claim = Claim(id=digest(ref.model_dump()), scope=scope.at(ANCHOR["language"], "language", condition(clause)),
                           unit="language", value="en" if match[0] in ("english", "tieng anh") else "vi",
                           evidence=[ref])
-            yield Span(claim, line.start() + match.start(), line.start() + match.end(),
+            yield Span(claim, offset + match.start(), offset + match.end(),
                        source.kind == "user" and corrected(clause, match.start(), match.end()))
 
 
