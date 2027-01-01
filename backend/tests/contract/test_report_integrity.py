@@ -42,6 +42,44 @@ def test_one_record_can_reference_a_related_identifier():
     assert table.rows[0].cells == ["V-31", "East"]
 
 
+def test_report_can_wait_for_transient_contention_without_replaying_a_call(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    advisor = workflow_assistant.WorkflowAdvisor()
+    assert all(advisor.slots.acquire(blocking=False) for _ in range(3))
+    pending = Event()
+    take = advisor.slots.acquire
+
+    def observe(*args, **kwargs):
+        if kwargs.get("timeout", 0):
+            pending.set()
+        return take(*args, **kwargs)
+
+    calls = []
+    monkeypatch.setattr(advisor.slots, "acquire", observe)
+    monkeypatch.setattr(workflow_assistant, "_response", lambda *args: calls.append(1) or reply(COMPLETE))
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        work = pool.submit(advisor.report, PORTS)
+        assert pending.wait(1) and not calls
+        # Background suggestions should yield to the queued interactive request.
+        assert not advisor.answer({"observed_edit": "open", "workflow": {}}, False)
+        advisor.slots.release()
+        assert work.result(timeout=2).rows[0].cells == COMPLETE["r1"]
+    assert calls == [1] and take(blocking=False) and not take(blocking=False)
+
+
+def test_foreground_and_background_calls_have_bounded_admission(monkeypatch):
+    advisor = workflow_assistant.WorkflowAdvisor()
+    waits = []
+    monkeypatch.setattr(advisor.slots, "acquire", lambda **kw: waits.append(kw.get("timeout", 0)) or False)
+    monkeypatch.setattr(workflow_assistant, "_response", lambda *_: pytest.fail("no reserved capacity"))
+    advisor.answer({"workflow": {}, "latest_question": "Check the output"}, False)
+    advisor.answer({"workflow": {}, "observed_edit": "load"}, False)
+    advisor.report(PORTS)
+    assert 0 < waits[0] <= 5 and waits[1] == 0 and 0 < waits[2] <= 5
+
+
 def test_all_source_positions_required_independently_of_model_output():
     payload, validate = report_plan(PORTS, "test")
     source = json.loads(payload["input"])

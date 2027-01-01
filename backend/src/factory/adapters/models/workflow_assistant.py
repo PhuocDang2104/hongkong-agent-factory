@@ -336,6 +336,19 @@ def _response(payload, timeout=None):
 class WorkflowAdvisor:
     def __init__(self):
         self.slots = BoundedSemaphore(3)
+        self.waiting = BoundedSemaphore(3)
+
+    def _admit(self, *, background=False):
+        # Keep the per-process inference cap. A second wave of interactive work
+        # may wait briefly without replaying the HTTP request or the mutation.
+        if background:
+            return self.slots.acquire(blocking=False)
+        if not self.waiting.acquire(blocking=False):
+            return False
+        try:
+            return self.slots.acquire(timeout=5)
+        finally:
+            self.waiting.release()
 
     def mirror(self, view: dict) -> tuple[str, list] | None:
         if not self.slots.acquire(blocking=False):
@@ -361,7 +374,7 @@ class WorkflowAdvisor:
         from .model_retry import current_attempt
         from .output_schema import InvalidModelOutput
 
-        if not self.slots.acquire(blocking=False):
+        if not self._admit():
             return None
         try:
             payload, validate = report_plan(view, ROUTES["document"])
@@ -488,7 +501,8 @@ class WorkflowAdvisor:
                                                nextAction="retry", retryable=True), reply=None)
             return None
 
-        if not self.slots.acquire(blocking=False):
+        deadline = monotonic() + 28
+        if not self._admit(background="observed_edit" in context):
             return unavailable("advisor_busy")
         try:
             model = ROUTES["product_business"]
@@ -536,7 +550,7 @@ class WorkflowAdvisor:
                           and (not tracker or intent == "note"))
             if can_update:
                 payload["tools"].append(REQUIREMENT)
-            data = _response(payload, 28)
+            data = _response(payload, max(1, deadline - monotonic()))
             if data["status"] != "completed":
                 return unavailable("incomplete_answer")
             # Never retain a subset of a mixed reply as an executable suggestion.
