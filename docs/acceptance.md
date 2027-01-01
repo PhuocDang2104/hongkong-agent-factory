@@ -1,5 +1,14 @@
 # Nghiệm thu ATOMS
 
+## Chi phí thử nghiệm, khôi phục Canvas và kiểm tra nguồn · 01/01/2027
+
+Trên phuoc-web-vm, 8104 đang dùng ứng dụng `0886edb`, snapshot `16ebc9230c6b`, nhánh `codex/atoms-workflow-p0`. Xem [số liệu và giới hạn](benchmarks/qa-model-cost.md). Đối chiếu 13 ca lỗi gốc bằng kết quả đã có. Không chấm lại toàn bộ DOCX. Trạng thái phát hành **no-go** vì còn NV-09, NL-07, các bài UI cũ và thiếu bằng chứng trên cùng một phiên bản.
+
+- DeepSeek Flash High trên QA cho plan/refine và Proactive. 6/6 bài lập kế hoạch, 12/12 lượt chọn hành động có model và bốn lượt bỏ qua trước model. Chi phí cho 18 lượt gọi giảm từ 0,102050 USD xuống 0,005746 USD. Đã ghi riêng lượt 503 trên bản thử trước. Sau khi cho phép đổi nhà cung cấp cùng model dưới trần đơn giá, cùng yêu cầu đã tạo và chạy agent thành công. Helium giữ nhiệm vụ kiểm định độc lập.
+- Backend 840/840 và bộ chấm 57/57 trên bản đang thử. PostgreSQL 6/6 và frontend 527/527, TypeScript, ESLint trên `09bd2c8b8b88`. Hai bản có cùng nguồn frontend. Bản sau chỉ thay chính sách chọn nhà cung cấp và kiểm thử tương ứng. Đã so khớp 118 tệp của snapshot với Git trước khi triển khai.
+- Playwright 5/5 bài tập trung, trong đó hai bài so sánh nguồn mô phỏng API. Test bổ sung `8e9a6af` mở lại Tracker bằng URL trên tab mới và tải lại cũng đạt. Kiểm tra riêng bằng Chromium với dữ liệu tổng hợp xác nhận lọc đúng lô, đọc ảnh và dừng ở bước duyệt, xác nhận hai ô trống có nguồn và từ chối gửi lại revision cũ.
+- Mỗi lần chuyển bản đều giữ nguyên số phiên bản, checksum dữ liệu và số lượt chạy trước khi thử. Bốn dịch vụ của 8104 đều healthy. Giữ bản trước `09bd2c8b8b88` và bản trước khi đổi model `fbb03a40f2fb`. Production vẫn ở `6e584f3091e2`, không bật profile thử nghiệm.
+
 ## P0 · Pip, Factory và Canvas · 01/01/2027
 
 Nhánh `codex/atoms-workflow-p0` từ main `22d759d`. Mã ứng dụng `1054e93` trên phuoc-web-vm, stack thử 8104. Cấu hình production giữ nguyên. [Bảng đo, rủi ro và vị trí bằng chứng](benchmarks/hk-quality.md) và [kế hoạch thực hiện](superpowers/plans/2027-01-01-pip-factory-quality.md). Trạng thái **chưa đủ điều kiện phát hành**.
