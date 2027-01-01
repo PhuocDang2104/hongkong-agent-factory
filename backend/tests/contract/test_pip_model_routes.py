@@ -97,3 +97,12 @@ def test_production_keeps_existing_route_until_explicit_flash_opt_in(wire, monke
     assert url == api.ROUTER + "/chat/completions" and not direct
     assert body["reasoning"] == {"effort": "low"} and body["model"] == api.KIMI_FLASH
     assert "reasoning_effort" not in body
+
+
+
+def test_studio_summary_tracks_recorder_route_without_a_second_openai_key(wire, monkeypatch):
+    from factory.entrypoints.shared import model_profiles
+    monkeypatch.delenv("OPENAI_API_KEY_FILE")
+    assert model_profiles(None)["assistant"] == api.SOL
+    monkeypatch.setenv("ATOMS_PIP_ROUTE", "kimi-flash-low")
+    assert model_profiles(None)["assistant"] == api.KIMI_FLASH

@@ -44,7 +44,7 @@ def catalog(enabled):
         status = "disabled" if remote and not providers[tool.provider] else (
             "experimental" if tool.experimental else "configured" if remote else "available")
         result[key] = {"version": 1, "provider": tool.provider, "status": status,
-                       "extensions": tool.extensions, "outputs": tool.outputs,
+                       "extensions": list(tool.extensions), "outputs": list(tool.outputs),
                        "requiresConfirmation": remote}
     return result
 

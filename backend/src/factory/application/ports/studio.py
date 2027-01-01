@@ -72,8 +72,9 @@ NodeSkill = Native | Literal["operation", "output", "recipe", "context", "tableS
 
 
 class NodeData(Model):
+    model_config = ConfigDict(serialize_by_alias=True)
     skill: NodeSkill
-    register: Register | None = None
+    register_spec: Register | None = Field(None, alias="register")
     reportRules: ReportRules = Field(default_factory=list)
     recipe: Recipe | None = None
     label: str | None = None
@@ -217,7 +218,7 @@ class Graph(Model):
         if any(n.data.skill == "recipe" and not n.data.recipe for n in self.nodes):
             raise ValueError("Missing recipe")
         for n in self.nodes:
-            if n.data.register and (n.data.skill != "operation" or n.data.text or len(self.nodes) != 2
+            if n.data.register_spec and (n.data.skill != "operation" or n.data.text or len(self.nodes) != 2
                                     or len(self.edges) != 1 or self.edges[0].source != n.id
                                     or not any(m.data.skill == "output" and self.edges[0].target == m.id
                                                for m in self.nodes)):

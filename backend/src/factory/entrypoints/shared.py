@@ -80,14 +80,15 @@ def identity(request: Request, x_atoms_account: str = Header("")):
 @router.get("/models")
 def model_profiles(db: StudioStore = Depends(store)):
     """Configuration summary for Studio. No secrets, hostnames or provider requests."""
-    from factory.adapters.models.model_api import ASR, LIVE, TTS, configured
-    from factory.sovereign.model_config import PIP_MODEL, ROUTES
+    from factory.adapters.models.model_api import ASR, LIVE, TTS, REASONER, configured, pip_model
+    from factory.sovereign.model_config import ROUTES
 
     flags = {"kimi": bool(configured("SCNETAI_API_KEY")), "qwen": bool(configured("OPENROUTER_API_KEY")),
              "deepseek": bool(configured("DEEPSEEK_API_KEY"))}
     return {
         **flags,
-        "assistant": PIP_MODEL if flags["kimi"] else None,
+        # The Recorder alone owns the optional chat credential. This is its configured route.
+        "assistant": pip_model() if pip_model() != REASONER or flags["kimi"] else None,
         "factory": ROUTES["architecture"] if flags["kimi"] else None,
         "live": LIVE if flags["qwen"] else None,
         "stt": ASR if flags["qwen"] else None,
