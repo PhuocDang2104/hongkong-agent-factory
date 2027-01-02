@@ -1,7 +1,5 @@
 /* Keep the editor controls local to the editable Studio graph. */
 .editable-workflow {
-  --board: #f6f7fa;
-  --flow-dot: #d1d6e1;
   --wire: #315ef6;
   --wire-muted: #8598b5;
   --wire-ghost: #eaf0ff;
@@ -11,8 +9,6 @@
   container: diagram / inline-size;
 }
 .evening .editable-workflow {
-  --board: #121317;
-  --flow-dot: #343741;
   --wire: #86adff;
   --wire-muted: #8f9fbb;
   --wire-ghost: #232f4b;

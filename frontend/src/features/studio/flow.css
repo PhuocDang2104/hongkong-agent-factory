@@ -175,6 +175,14 @@
   min-height: 0;
   position: relative;
 }
+:is(.editable-workflow, .sg-stage, .sg-loading) {
+  --board: #f6f7fa;
+  --flow-dot: #d1d6e1;
+}
+.evening :is(.editable-workflow, .sg-stage, .sg-loading) {
+  --board: #121317;
+  --flow-dot: #343741;
+}
 .flow-stage {
   position: relative;
   min-width: 0;

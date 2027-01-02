@@ -1,5 +1,10 @@
 # Nghiệm thu ATOMS
 
+## Nền Canvas trong Product Tour · 02/01/2027
+
+- Product Tour dùng chung màu nền và màu chấm với Canvas chỉnh sửa. Nền sáng là `#f6f7fa`, chấm `#d1d6e1`. Nền tối là `#121317`, chấm `#343741`. Giữ nguyên cách lưới thay đổi theo mức thu phóng.
+- Đã đối chiếu màu hiển thị trên Chromium local với dữ liệu mẫu ở 1440 px (tiếng Anh) và 390 px (tiếng Việt), cả giao diện sáng và tối. Cả 4 ca đều đạt, gồm kiểm tra nền khi tải chậm, chạy thử bằng Enter, chuyển sang Pip bằng phím mũi tên phải và đóng tour bằng Escape.
+
 ## Thẻ gợi ý mua sắm của Pip và Mirror · 02/01/2027
 
 - Tên hiển thị là **Procurement table** hoặc **Bảng mua sắm**. Bỏ đoạn chữ xám về theo dõi nền khỏi thẻ. Giữ nguyên nút xem yêu cầu và lời nhắc khi Pip cần hỏi thêm thông tin.

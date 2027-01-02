@@ -12,6 +12,13 @@
   --sg-link:#a5c2ff; --sg-shade:rgb(0 0 0 / 55%);
 }
 .studio-guide::backdrop { background:transparent }
+.studio-guide:has(.sg-stage), .studio-guide:has(.sg-loading) { background:rgb(15 27 51 / 26%) }
+.sg-stage,.sg-loading {
+  position:absolute; inset:0; background:var(--board); color:var(--sg-ink);
+  display:flex; flex-direction:column; min-height:0; overflow:hidden;
+}
+.sg-loading { align-items:center; justify-content:center; gap:14px }
+.sg-loading .wk-pip { width:55px; height:55px }
 .studio-guide .sg-shade,.studio-guide .sg-anchor { pointer-events:auto }
 .studio-guide .sg-outline { pointer-events:none }
 .sg-shade { position:absolute; inset:0; background:var(--sg-shade) }
