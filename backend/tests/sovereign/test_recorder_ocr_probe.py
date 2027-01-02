@@ -319,3 +319,47 @@ def test_document_verification_covers_reviewed_rows_without_uploading_files():
     (examples, failure), calls = run_probe(["documentInput"], lambda _: pytest.fail("Unexpected image probe"))
     assert not failure and len(calls) == 1
     assert examples["coverage"]["untested"] == ["candidate_document_layout", "remote_document_tools"]
+
+
+def test_public_rollout_requires_exact_ocr_evidence_and_enabled_checks(proof, monkeypatch):
+    from factory import bootstrap
+    from factory.adapters.models import model_api, scnet_documents
+    from factory.settings import release_ocr_build
+
+    monkeypatch.setenv("PA_PUBLIC", "1")
+    monkeypatch.delenv("PA_LOOPBACK_PREVIEW", raising=False)
+    monkeypatch.delenv("ATOMS_QA_RELEASE", raising=False)
+    monkeypatch.setenv("ATOMS_LANGFUSE_ENVIRONMENT", "production")
+    monkeypatch.setenv("ATOMS_PIP_ROUTE", "kimi-flash-low")
+    monkeypatch.setenv("ATOMS_DECISION_CHECKS_V2", "1")
+    monkeypatch.setenv("ATOMS_FACTORY_CONTRACT_V2", "1")
+    monkeypatch.setattr(bootstrap, "configured", lambda _: "offline")
+    monkeypatch.setattr(scnet_documents, "configured", lambda _: "offline")
+    monkeypatch.delenv("ATOMS_WORKFLOW_RELEASE", raising=False)
+    with pytest.raises(RuntimeError, match="configuration"):
+        bootstrap.check_workflow_release()
+    assert not scnet_documents.provider_enabled("SCNet")
+    monkeypatch.setenv("ATOMS_WORKFLOW_RELEASE", "d"*40)
+    build = release_ocr_build()
+    assert build == sha256(("d"*40).encode()).hexdigest()
+    monkeypatch.setenv("ATOMS_OCR_BUILD", build)
+    with pytest.raises(RuntimeError, match="OCR proof"):
+        bootstrap.check_workflow_release()
+    path = proof / "probe.json"
+    data = json.loads(path.read_bytes())
+    lines = [f"Color: Red Count: {22+int(build[:2],16)%18}",
+             f"Color: Blue Count: {62+int(build[2:4],16)%18}"]
+    text = "\n".join(lines)
+    path.write_text(json.dumps(data | dict(expected=text, text=text, build=build)))
+    bootstrap.check_workflow_release()
+    assert model_api.pip_model() == model_api.KIMI_FLASH
+    assert model_api.ocr_model() == model_api.FAST_OCR
+    assert scnet_documents.provider_enabled("SCNet")
+    assert model_api.verification_model() == model_api.planning_model() == model_api.PLANNER
+    for key, value in (("ATOMS_WORKFLOW_RELEASE", "e"*40), ("ATOMS_OCR_BUILD", BUILD),
+                       ("ATOMS_QA_RELEASE", BUILD), ("ATOMS_PIP_ROUTE", "sol-low"),
+                       ("ATOMS_FACTORY_CONTRACT_V2", "shadow"), ("ATOMS_DECISION_CHECKS_V2", "0")):
+        with monkeypatch.context() as changed:
+            changed.setenv(key, value)
+            with pytest.raises(RuntimeError):
+                bootstrap.check_workflow_release()

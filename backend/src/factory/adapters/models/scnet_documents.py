@@ -11,6 +11,7 @@ import httpx
 
 from factory.application.ports.documents import MEDIA, OFFICE, DocumentRequest
 from factory.application.ports.recognition import RecognitionFailed
+from factory.settings import workflow_release
 from ..references import inspect_office, read_conversion
 from .model_api import configured
 
@@ -20,8 +21,9 @@ POLL_INTERVAL = 2
 
 
 def provider_enabled(provider):
-    if (os.getenv("ATOMS_LANGFUSE_ENVIRONMENT") != "test-8104"
-            or not re.fullmatch("[a-f0-9]{64}", os.getenv("ATOMS_QA_RELEASE", ""))):
+    if not (workflow_release() or (
+            os.getenv("ATOMS_LANGFUSE_ENVIRONMENT") == "test-8104"
+            and re.fullmatch("[a-f0-9]{64}", os.getenv("ATOMS_QA_RELEASE", "")))):
         return False
     try:
         name = {"SCNet": "SCNETAI_API_KEY", "OpenRouter": "OPENROUTER_API_KEY"}[provider]

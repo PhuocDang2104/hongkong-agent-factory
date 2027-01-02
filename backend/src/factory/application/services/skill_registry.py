@@ -1,6 +1,8 @@
 """The same skills and source bindings are used for planning, preview and Factory."""
 from typing import get_args
 
+from factory.settings import verified_registers
+
 from factory.adapters.business_skills import playbooks
 from factory.adapters.models.scnet_documents import provider_enabled
 from factory.application.ports.documents import REPORT_SOURCES, catalog as document_catalog
@@ -106,6 +108,8 @@ def dag_skills(input_reports: bool):
         "hitl": "human inspects incoming rows. Approval passes rows on. Decline blocks all output for revision",
         "filter": "After Apify board, Due this week compares the status column. Otherwise match any comma-separated substring ignoring case and accents",
     })
+    if not verified_registers():
+        available["operation"] = "Manual entry, search, CSV button and summary totals only. No row flags or numeric filters."
     return COMMON | available
 
 
@@ -182,7 +186,8 @@ def registry(catalog, input_reports=False, device=None):
     sheet["partition"] = {"id": "sheet.partition@1", "usage": "Split missing source fields before arithmetic"}
     return {
         "modes": checked_modes(dag_skills(input_reports)),
-        "row_boundaries": ROW_BOUNDARIES,
+        "row_boundaries": ROW_BOUNDARIES if verified_registers() else ROW_BOUNDARIES | {
+            "register_rows": {"default": "summary", "operators": []}},
         "business": {k: v for k, v in playbooks().items()
                      if set(v["requires"]) <= sheet.keys() and set(v["sources"]) <= tables.keys()},
         "execution": {"studio": studio_skills(input_reports) | {

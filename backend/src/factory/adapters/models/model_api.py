@@ -11,7 +11,7 @@ from .verification_sol import SOL, verify_once
 from .pip_transport import pip_once
 
 from factory.application.telemetry import observe
-from factory.settings import secret
+from factory.settings import secret, workflow_release
 from .output_schema import InvalidModelOutput, check_visible_reply, validate_json
 
 KIMI = "https://api.scnet.ai/api/llm/v1/chat/completions"
@@ -86,7 +86,9 @@ def pip_model():
 
 
 def ocr_model():
-    return FAST_OCR if test_workspace() and os.getenv("ATOMS_QA_OCR") == "flash" else OCR
+    if workflow_release() or (test_workspace() and os.getenv("ATOMS_QA_OCR") == "flash"):
+        return FAST_OCR
+    return OCR
 
 
 def verification_model():

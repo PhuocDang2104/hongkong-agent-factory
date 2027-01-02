@@ -124,6 +124,12 @@ def evaluate(report: Evaluation, evidence: dict, proposed: dict, vi: bool):
         decision = getattr(report.decisions, field)
         status = decision.status
         quote = normalize(decision.quote)
+        # An exact file quote can be attributed to the file, never to the person.
+        # Never infer authorization, creation intent or an app capability from that quote.
+        if (field not in ("goal", "approval") and status == "user" and len(quote.split()) >= 2
+                and not any(quote in s for s in sources["user"] + sources["app"])
+                and sum(s.count(quote) for s in sources["file"]) == 1):
+            status = "file"
         if status in ("user", "app", "file"):
             if (not decision.detail or not quote or not any(quote in s for s in sources[status])
                     or (field in ("goal", "approval") and status != "user")):

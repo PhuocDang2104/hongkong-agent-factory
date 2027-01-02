@@ -24,7 +24,7 @@ from factory.adapters.browser_package import PUBLIC_HOSTS, extension_archive
 from factory.adapters.references import read_reference
 from factory.application.services.teaching import training_message
 from factory.bootstrap import (
-    document_tools,
+    check_workflow_release, document_tools,
     recorder_tracing,
     browser_agents, execution_extensions, interactive_workspace, pa_conversation, pip_projects, recorder_services, saved_agents,
     automation_factory, direct_browser, requirement_assessments, teaching_service, voice_sessions,
@@ -44,6 +44,7 @@ from factory.domain.direct_browser import BrowserTask
 from factory.domain.invoices import Strict, Trace
 from factory.domain.sheets import Edit, Program, execute
 from factory.sovereign.model_config import MODEL
+from factory.adapters.models.model_api import pip_model
 from factory.sovereign.recorder import Conflict, ORDERS, RULE
 
 PUBLIC = os.getenv("PA_PUBLIC") == "1"
@@ -54,6 +55,7 @@ PREVIEW_HOSTS = ({"127.0.0.1:8104", "localhost:8104", "127.0.0.1:8080"}
 
 @asynccontextmanager
 async def lifespan(app):
+    check_workflow_release()
     app.state.tracing = recorder_tracing()
     executions.tracing = app.state.tracing
     try:
@@ -252,7 +254,7 @@ def prepare_browser(session: Session, body: Prepare):
 
 @app.get("/api/pa/learn/context")
 def catalog(session: Session):
-    return {**learning.context(session), "model": MODEL}
+    return {**learning.context(session), "model": pip_model()}
 
 
 @app.get("/api/pa/learn/supplier/sources")

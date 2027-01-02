@@ -162,6 +162,15 @@ class DecisionCheck:
         self.cancel = False
         if body.decision_version and data.get("references"):
             data["decision_sources"] = [s.key for s in self.inputs if not s.table]
+            # Surface the same parsed claims that the server will check, before asking for
+            # additional citations. No table rows, prior assistant prose or access grants.
+            spans, _ = collect(self.scope, [s for s in self.inputs if not s.table], ())
+            indexed = {s.key: s for s in self.inputs}
+            data["parsed_parameters"] = [
+                {"source": ref.source_id, "field": span.claim.scope.field,
+                 "quote": indexed[ref.source_id].text[span.start:span.end]}
+                for span in spans for ref in span.claim.evidence if ref.verified
+            ]
         if previous and previous.scope == self.scope and previous.history == self.history[:-1]:
             self.resume = previous
         pending = self.resume and self.resume.decisions.conflicts

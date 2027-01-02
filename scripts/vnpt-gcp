@@ -46,6 +46,14 @@ compose() {
       export SKILL_WORKER_IMAGE="$PA_IMAGE"
       overlay+=(-f "$PA_STATE/skill-sandbox.yaml")
     fi
+    # Pin workflow flags and the OCR challenge to the tree being served, including on rollback.
+    if git cat-file -e "$rev:infra/deploy/gcp/workflow.yaml" 2>/dev/null; then
+      cmp <(git show "$rev:infra/deploy/gcp/workflow.yaml") "$PA_STATE/workflow.yaml" || return 1
+      export PA_WORKFLOW_RELEASE="$rev"
+      PA_OCR_BUILD=$(printf '%s' "$rev" | sha256sum | cut -d' ' -f1)
+      export PA_OCR_BUILD
+      overlay+=(-f "$PA_STATE/workflow.yaml")
+    fi
     # Releases before tracing have no overlay. The private config stays outside every build.
     local tracing="$root/deploy/langfuse/production/recorder.json"
     if [[ -s "$PA_STATE/langfuse.yaml" && -s "$tracing" && -f "$tracing" && ! -L "$tracing" ]]; then

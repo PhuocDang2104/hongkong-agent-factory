@@ -1,18 +1,35 @@
 #!/usr/bin/env bash
-# Run from the verified Recorder snapshot after starting its web container.
+# Exercise the running QA web or an isolated public candidate before rollout.
 set -euo pipefail
 root=/srv/vnpt-agent-factory
 build=$1
 out=$(realpath -e "$2")
 [[ $(hostname -s) == phuoc-web-vm && $(id -un) == dev-phuoc && $build =~ ^[a-f0-9]{64}$ ]]
 [[ $out == "$root"/evidence/*/ocr ]]
-snapshot=$root/qa/recorder-$build/frontend
-web=vnpt-factory-test-web-1
+if [[ -n "${3:-}" ]]; then
+  image=$3
+  [[ "$image" =~ ^(vnpt-factory-web:[a-f0-9]{40}|atoms-web-public-test:[a-f0-9]{64})$ ]]
+  snapshot="$PWD/frontend"
+  [[ "$PWD" == "$root" || "$PWD" == "$root/qa/recorder-${image#*:}" ]]
+  # No host port, database, storage, model secrets or production network.
+  web=$(docker run -d --pull never --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+    --cpus=0.6 --memory=100m --add-host api:127.0.0.1 --add-host recorder:127.0.0.1 \
+    --entrypoint nginx "$image" -g "daemon off;")
+  trap 'docker stop -t 3 "$web" >/dev/null || true' EXIT
+  candidate=$(docker image inspect --format '{{.Id}}' "$image")
+else
+  snapshot=$root/qa/recorder-$build/frontend
+  web=vnpt-factory-test-web-1
+fi
 check_web() {
   local image
   image=$(docker inspect -f '{{.Config.Image}}' "$web")
-  [[ $image == "atoms-web-public-test:$build" || $image == "atoms-recorder-web:$build" ]] || return 1
-  test "$(docker port "$web" 8080/tcp)" = 127.0.0.1:8104 || return 1
+  if [[ -n "${candidate:-}" ]]; then
+    test "$(docker inspect -f '{{.Image}} {{.State.Running}}' "$web")" = "$candidate true" || return 1
+  else
+    [[ $image == "atoms-web-public-test:$build" || $image == "atoms-recorder-web:$build" ]] || return 1
+    test "$(docker port "$web" 8080/tcp)" = 127.0.0.1:8104 || return 1
+  fi
   docker inspect -f '{{.Id}}' "$web"
 }
 pin=$(check_web)

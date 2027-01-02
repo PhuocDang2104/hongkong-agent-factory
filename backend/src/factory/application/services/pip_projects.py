@@ -216,7 +216,7 @@ class PipProjects:
         identity = self._identity(body)
         with self.learning.budget(session):
             catalog = self.learning.catalog()
-            assessment = self.assessments.verify(session, body.assessment, identity, body, catalog)
+            assessment = self.assessments.verify(session, body.assessment, identity, body, catalog, preview=True)
             checked = assessment.checked_plan
             intent = {"decisions": assessment.facts["decisions"]}
             if self.extensions and checked and "contract" in checked:

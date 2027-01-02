@@ -1,6 +1,26 @@
 import os
+import re
+from hashlib import sha256
 from pathlib import Path
 from urllib.parse import urlsplit
+
+
+def workflow_release():
+    """Only a production server with a pinned deployment may use its bundled capabilities."""
+    release = os.getenv("ATOMS_WORKFLOW_RELEASE", "")
+    if (os.getenv("ATOMS_LANGFUSE_ENVIRONMENT") == "production" and not os.getenv("ATOMS_QA_RELEASE")
+            and re.fullmatch("[a-f0-9]{40}", release)):
+        return release
+    return ""
+
+
+def release_ocr_build():
+    release = workflow_release()
+    return sha256(release.encode("ascii")).hexdigest() if release else ""
+
+
+def verified_registers():
+    return os.getenv("ATOMS_FACTORY_CONTRACT_V2", "0") == "1"
 
 
 def secret(name):

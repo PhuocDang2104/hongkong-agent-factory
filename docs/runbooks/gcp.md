@@ -130,6 +130,13 @@ Trong Studio công khai, `POST /api/v1/studio/apify` xác thực phiên trước
 - API dùng chung cache một giờ trong từng tiến trình. Nếu thiếu token hoặc Actor lỗi, Studio ghi rõ `Sample board` và đọc bản tĩnh cùng nguồn. API đợi 90 giây trước lần thử mới. Lượt dùng cache không chứng minh khóa mới đã hoạt động.
 - Kiểm tra bằng **Tender Radar → Run** trong phiên thử riêng. Lần tải sau khi cache hết hạn phải hiện `Apify · live`, lần kế tiếp hiện `Apify · cached`. Đối chiếu mã NET-108 với nguồn số 9 (`/tenders.html#notice-9`). Kiểm tra cả liên kết và nội dung, vì bản dự phòng cho cùng dữ liệu.
 
+## Cấu hình workflow công khai
+
+- `scripts/pa-public` chạy Chromium trên web ứng viên không có cổng công khai. Cần image `atoms-recorder-qa:display-1.57` và `atoms-workflow-qa:deps` có đúng lockfile frontend. Chương trình kiểm tra dùng tệp worker, WASM và dữ liệu ngôn ngữ mà web ứng viên cung cấp. Không tái sử dụng bằng chứng của 8104.
+- Mỗi bản lưu [cấu hình workflow](../../infra/deploy/gcp/workflow.yaml) và bằng chứng OCR tại `deploy/pa/<tree>/`. Thử lại bộ đọc trước khi đổi traffic. Recorder chỉ chạy khi nhận đúng mã bản, bằng chứng, cờ xác minh và tuyến Pip. Lỗi build giữ bản cũ. Khi quay lui, dùng nguyên bộ image và cấu hình của bản đã chọn.
+- Recorder bật `ATOMS_FACTORY_CONTRACT_V2`, `ATOMS_DECISION_CHECKS_V2`. API bật `ATOMS_VERIFIED_EDITS_V2`, `ATOMS_FIELD_REVIEW_V2`. Hai dịch vụ chọn `kimi-flash-low` cho Pip. Không đưa cờ QA hoặc khóa OpenAI thử nghiệm vào production. Kiểm tra cả hai hostname qua smoke. Đối chiếu mô hình tại `/api/pa/learn/context` và trong trace, trạng thái duyệt trong Workspace và revision sau khi mở lại.
+- Bảng cũ thiếu chứng cứ duyệt cần từ chối và chạy lại. Trước khi quay lui bản không có bộ lọc `report:`, kiểm tra và xử lý các bản nháp còn lại theo [đánh giá tương thích](../benchmarks/p0-main-compatibility.md).
+
 ## Tự động phát hành từ main
 
 Mỗi lần đẩy hoặc gộp thay đổi vào `main`, xem [ATOMS cloud deployment](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/workflows/atoms-main.yml). Đội dự án chỉ cần đẩy code lên đúng nhánh. Không chạy `gcp-pull` song song khi bộ tự động đang triển khai.

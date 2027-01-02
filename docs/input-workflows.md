@@ -37,7 +37,7 @@ Xem thêm [kết quả benchmark, câu hỏi và đáp án](benchmarks/studio-in
 
 **Trên Canvas**, nối nguồn tài liệu (`documentInput`) vào bước **Trích xuất và tóm tắt** (`tableReport`). Có thể nối thêm nguồn ảnh hoặc văn bản để chọn khi chạy. Dùng **PDF / Office** cho PDF có lớp chữ, DOCX, XLSX hoặc PPTX. Kiểm tra các hàng, cột trống và mã định danh trước khi lập bảng. Nếu thấy cảnh báo chỉ đọc được một phần tệp, hãy chia nhỏ tài liệu hoặc dán lại phần đã kiểm tra.
 
-### Công cụ tùy chọn trên môi trường thử nghiệm 8104
+### Công cụ tùy chọn trên Studio công khai và 8104
 
 Trong Pip, mở **Công cụ tài liệu** bên cạnh nút kẹp giấy. Trên Canvas, chọn **Cách đọc tệp** trong hộp thoại **Chạy**. Nếu chọn một nhà cung cấp bên ngoài, bạn cần xác nhận gửi **toàn bộ tệp mẫu** mỗi lần. Chỉ chọn dữ liệu giả lập. Tệp gốc được gửi trước bước lọc văn bản.
 

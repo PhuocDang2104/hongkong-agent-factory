@@ -67,7 +67,8 @@ def verified_scope(plan):
 
 
 class Assessments:
-    def __init__(self, model: RequirementAssessor, extensions=None, *, decision_checks_v2="1"):
+    def __init__(self, model: RequirementAssessor, extensions=None, *, decision_checks_v2="1", public=False):
+        self.public = public
         if decision_checks_v2 not in {"0", "shadow", "1"}:
             raise ValueError("INVALID_DECISION_MODE")
         self.decision_checks_v2 = decision_checks_v2
@@ -173,7 +174,12 @@ class Assessments:
             for name in missing_quotes:
                 previous = getattr(report.decisions, name)
                 correction = getattr(fixed.decisions, name)
-                if fixed.creating and previous.status == correction.status:
+                # A second pass may cite a different verified non-user source, but it
+                # cannot promote file content to consent or change the requested task.
+                reattributed = (name not in ("goal", "approval") and correction.status in ("app", "file")
+                                and inline is not None)
+                if fixed.creating and (previous.status == correction.status or reattributed):
+                    previous.status = correction.status
                     previous.quote = correction.quote
                     if inline is not None:
                         previous.detail = correction.quote
@@ -219,7 +225,9 @@ class Assessments:
                         # A retry can use these facts, but no old approval, plan or offer.
                         self._remember(session, body, data, facts, intake=intake, check=decision_check)
                         raise
-                uncovered = unverified_parameters(checked, intake.decisions if intake else None)
+                uncovered = unverified_parameters(
+                    checked, intake.decisions if intake else None,
+                    allow_summary_preview=not self.public and not body.input_reports)
                 if uncovered:
                     with observe("factory.verification", "evaluator", criteria_required=len(uncovered),
                                  criteria_checked=0, outcome="blocked", reason_code="unverified"):
@@ -327,7 +335,7 @@ class Assessments:
                 if record.thread == (session, thread):
                     del self.records[key]
 
-    def verify(self, session, token, identity, body, catalog):
+    def verify(self, session, token, identity, body, catalog, *, preview=False):
         with self.lock:
             self._prune()
             record = self.records.get(token)
@@ -337,7 +345,9 @@ class Assessments:
         proof = record.intake.proof if record.intake else ""
         if profile != record.environment or bind_assessment(identity, profile, proof, record.facts) != record.identity:
             raise Conflict
-        if record.intake and unverified_parameters(record.checked_plan, record.intake.decisions):
+        if record.intake and unverified_parameters(
+                record.checked_plan, record.intake.decisions,
+                allow_summary_preview=preview and not self.public and not body.input_reports):
             raise Conflict
         if self.extensions and record.approvals:
             live = {(item["id"], item["hash"]) for item in self.extensions.available(session, catalog)}

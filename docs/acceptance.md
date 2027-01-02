@@ -1,5 +1,15 @@
 # Nghiệm thu ATOMS
 
+## Kiểm định bản phát hành P0 · 02/01/2027
+
+Đã sửa hai lỗi phát hành trong [đánh giá tương thích](benchmarks/p0-main-compatibility.md). Ngưỡng số phải có quy tắc thực thi đã kiểm chứng trước khi lưu agent. Kiểm tra giới hạn số dòng riêng. Pip có thể sửa nguồn của câu trích nguyên văn trong tệp, còn mục tiêu và quyền duyệt phải do người dùng xác nhận.
+
+Thử trên phuoc-web-vm bằng Chromium, model thật, DB thử riêng và dữ liệu tổng hợp. Sáu dịch vụ chạy trong dự án Compose tạm, không mở cổng. Recorder nhận mã ứng viên đã cập nhật sau khi phát hiện gán sai nguồn trích dẫn. Đã kiểm tra cấu hình Compose production, đọc ảnh mẫu ngay trên web ứng viên và xác nhận bằng chứng trong image Recorder với quyền người dùng chạy thật.
+
+- Pip qua OpenRouter dùng Kimi K3.2 Flash Low. Cùng tệp NV-09, chọn 5 ngày theo tệp hoặc 7 ngày theo chat. Xác nhận graph và chạy lại đủ 6/6 lượt, gồm biên bằng ngưỡng, đổi kết quả khi giữ tổng, giữ dòng trùng, tách dòng thiếu, lưu và CSV. Lượt hỏi ban đầu mất 4,24 và 46,76 giây.
+- Agent nhãn kho đọc đúng 4/4 ô từ PNG, giữ HITL trước đầu ra. Lượt sau cùng mất 43,81 giây ở request chat, preview 273 ms và build 78 ms. Đây là số đo riêng lẻ.
+- Ruff và 958 test backend liên quan đạt, 57 bài bộ chấm đạt. Đã dỡ dự án thử tạm. 8104 vẫn dùng Sol Low. Các kết quả trên được đo trước khi đổi bản production.
+
 ## Kiểm tra tương thích P0 với main · 02/01/2027
 
 Đã push `800a4c3` lên nhánh P0 rồi đồng bộ từ `22d759d`. Cây mã nguồn không đổi và không có conflict. Đối chiếu bằng các test gốc trên phuoc-web-vm. Backend đạt 527/527 trên main và 525/527 trên nhánh. Năm tệp frontend đạt 56/56 trên main và 53/56 trên nhánh. Bộ Vitest mới đạt 537/537. Không thay test, không triển khai.

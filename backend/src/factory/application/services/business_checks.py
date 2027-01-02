@@ -42,20 +42,37 @@ def register_controls(decisions):
                 or not start_age and claim.scope.anchor not in {"filter", "tableReport"}):
             op = "unsupported"
         controls.append(dict(op=op, value=str(value), field=claim.scope.field,
+                             cap=claim.unit == "row" and claim.scope.field == "limit" and claim.scope.condition == "*",
                              flag=start_age and claim.scope.anchor not in {"filter", "tableReport"}))
     return controls
 
 
-def unverified_parameters(plan, decisions):
+def unverified_parameters(plan, decisions, *, allow_summary_preview=False):
     """A line suite can prove summary delivery only. Recheck the real bound on a verified register."""
     if not plan or "issue" in plan or not decisions:
         return ()
     pin = plan.get("_verification") or {}
+    if not pin and allow_summary_preview:
+        # Older offline clients can inspect a summary proposal, never finalize it as a row rule.
+        return ()
     requirements = pin.get("requirements") or {}
-    if requirements.get("source") != "register_rows":
+    examples = plan.get("_examples") or {}
+    # With the independent verifier disabled, older prechecks still produce
+    # register_rows examples. A pair of line summaries cannot prove row semantics.
+    manual = any(step.get("skill") == "operation" for step in plan.get("steps", ()))
+    if not (manual or requirements.get("source") == "register_rows" or examples.get("kind") == "register_rows"):
         return ()
     controls = register_controls(decisions)
-    if (pin.get("register") and (plan.get("_examples") or {}).get("kind") == "register_rows"
+    # A native limit on the tested path constrains the number of records, never a cell value.
+    # Require a passing example which demonstrates the cap. A summary with no such step cannot qualify.
+    limits = [step.get("parameter") for step in plan.get("steps", ()) if step["skill"] == "limit"]
+    cases = (examples.get("suite") or {}).get("cases", ())
+    if not pin and len(limits) == 1 and limits[0] and limits[0].isdigit():
+        size = int(limits[0])
+        if (cases and all(len(c["expected"]) <= size for c in cases)
+                and any(len(c["inputs"]) > size == len(c["expected"]) for c in cases)):
+            controls = [c for c in controls if not (c["cap"] and c["value"] == limits[0])]
+    if (pin.get("register") and examples.get("kind") == "register_rows"
             and matches_controls(pin["register"]["rules"], controls, outputs=pin["register"]["outputs"])):
         return ()
     return tuple(sorted({c["field"] for c in controls}))

@@ -53,8 +53,27 @@ print("Public catalog", c["edition"], c["revision"], len(c["paths"]))'
     --build-arg VITE_ATOMS_SHEET_HOST="$ATOMS_SHEET_HOST"
   cp "$out/frontend.log" "$out/public-web.log"
   isolated --pull never --add-host api:127.0.0.1 --add-host recorder:127.0.0.1 --entrypoint nginx "$STUDIO_WEB" -t
+  pa_qualify_workflow "$state" "$rev" "$STUDIO_WEB" "$image" "$out/ocr"
   install -m 600 infra/deploy/gcp/langfuse.yaml "$state/langfuse.yaml"
   pa_prepare_sandbox "$state"
+}
+
+pa_qualify_workflow() {
+  local state=$1 release=$2 web=$3 recorder=$4 proofs=$5 challenge
+  [[ $release =~ ^[0-9a-f]{40}$ && ! -L "$state/ocr" && ! -L "$proofs" ]]
+  challenge=$(printf '%s' "$release" | sha256sum | cut -d' ' -f1)
+  mkdir -p "$proofs"
+  bash scripts/qa-ocr "$challenge" "$proofs" "$web"
+  # Validate the candidate's own reader as the unprivileged Recorder user before switching.
+  install -d -m 755 "$state/ocr"
+  install -m 644 "$proofs"/{engine.json,synthetic.png,readSource.js,probe.json} "$state/ocr/"
+  isolated --pull never --read-only --user 12001:12001 -v "$state/ocr:/run/atoms-ocr:ro" \
+    "$recorder" python -c 'import sys
+from factory.adapters.ocr_probe import load_ocr_probe
+proof = load_ocr_probe(sys.argv[1])
+assert proof and len(proof.rows) == 2, "Missing proof for this release"
+print("Validated OCR", proof.evidence)' "$challenge"
+  install -m 600 infra/deploy/gcp/workflow.yaml "$state/workflow.yaml"
 }
 
 pa_prepare_sandbox() {
@@ -74,6 +93,14 @@ assert 0 < float(worker["cpus"]) <= 0.5
 assert [(v["type"], v["source"], v["target"]) for v in worker["volumes"]] == [
     ("volume", "skill_ipc", "/var/lib/pa-agents")]
 assert recorder["depends_on"]["skill_worker"]["condition"] == "service_healthy"
+for service in (services["api"], recorder):
+    env = service["environment"]
+    assert env["ATOMS_PIP_ROUTE"] == "kimi-flash-low" and env["ATOMS_LANGFUSE_ENVIRONMENT"] == "production"
+    assert env["ATOMS_WORKFLOW_RELEASE"] == recorder["image"].split(":")[-1]
+    assert not any(k.startswith("ATOMS_QA_") for k in env)
+assert all(services["api"]["environment"][k] == "1" for k in ("ATOMS_VERIFIED_EDITS_V2", "ATOMS_FIELD_REVIEW_V2"))
+assert all(recorder["environment"][k] == "1" for k in ("ATOMS_DECISION_CHECKS_V2", "ATOMS_FACTORY_CONTRACT_V2"))
+assert any(v["target"] == "/run/atoms-ocr" and v["read_only"] for v in recorder["volumes"])
 assert recorder["environment"]["ATOMS_SKILL_SOCKET"] == "/run/skill-ipc/worker.sock"
 mounts = {v["source"]: v for v in recorder["volumes"]}
 assert mounts["skill_ipc"]["read_only"] and mounts["skill_ipc"]["target"] == "/run/skill-ipc"
@@ -101,7 +128,8 @@ pa_smoke() {
 }
 
 pa_origin_smoke() {
-  local base="$1" sid
+  local base="$1" sid pip="Kimi-K3.1-Pro"
+  if [[ -f "$root/deploy/pa/$rev/workflow.yaml" ]]; then pip="moonshotai/kimi-k3.2-flash"; fi
   sid=$(cat /proc/sys/kernel/random/uuid)
   local headers=(-H 'Sec-Fetch-Site: same-origin' -H "X-Recorder-Session: $sid")
   test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' "$base/api/pa/learn/context")" = 403
@@ -110,9 +138,9 @@ pa_origin_smoke() {
   curl -fsS --max-time 18 "${headers[@]}" "$base/api/pa/learn/context" | python3 -c '
 import sys, json
 r = json.load(sys.stdin)
-assert len(r["catalog"]["tables"]) == 8 and r["model"] == "Kimi-K3.1-Pro"
+assert len(r["catalog"]["tables"]) == 8 and r["model"] == sys.argv[1]
 assert r["draft"] is None and r["job"] is None
-print("Public PA", r["model"], r["catalog"]["edition"])'
+print("Public PA", r["model"], r["catalog"]["edition"])' "$pip"
   curl -fsS --max-time 12 "${headers[@]}" "$base/api/pa/learn/skills" |
     python3 -c 'import json,sys; assert json.load(sys.stdin)["generated"] == []'
   curl -fsS --max-time 10 "$base/downloads/atoms-recorder.zip" | python3 -c '

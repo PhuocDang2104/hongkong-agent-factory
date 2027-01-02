@@ -2,14 +2,14 @@
 
 | Task | Model ID | Transport |
 | --- | --- | --- |
-| Pip chat | `gpt-6.2-sol` Low on 8104, `Kimi-K3.1-Pro` with no overrides | Direct OpenAI Responses on QA. The selected future production override uses OpenRouter. |
+| Pip chat, evidence repair and offer checks | `moonshotai/kimi-k3.2-flash` Low on public Studio, `gpt-6.2-sol` Low on 8104 | OpenRouter in production. Direct OpenAI Responses on QA. |
 | Interactive Canvas edits, Factory critique, code, review and GraphRAG answers | `Kimi-K3.1-Pro` | SCNet AI international chat completions |
 | Factory planning and refinement, Proactive choice | `google/gemini-helium` Minimal by default | OpenRouter pinned to Google Vertex. The QA override is described below. |
 | Independent criteria and examples | `google/gemini-helium` Low by default, `gpt-6.2-sol` Low on 8104 | Vertex through OpenRouter by default. QA uses OpenAI Responses directly. |
 | Skill Recorder live conversation | `qwen/qwen3.8-omni-flash-realtime` | OpenRouter realtime WebSocket, audio in and out |
 | Query speech input and recorded dictation | `qwen/qwen-audio-3.1-asr-flash` | OpenRouter audio transcriptions |
 | Read a Pip answer aloud | `qwen/qwen-audio-3.1-tts-flash` | OpenRouter speech synthesis |
-| Explicit vision OCR for a synthetic attachment | `qwen/qwen3.8-flash` with thinking off on 8104 | OpenRouter only after file confirmation. SCNet and embedded text readers remain separate. |
+| Explicit vision OCR for a synthetic attachment | `qwen/qwen3.8-flash` with thinking off on public Studio and 8104 | OpenRouter only after file confirmation. SCNet and embedded text readers remain separate. |
 | Screen frames, default vision OCR, structured extraction, intent and other model-backed runtime tasks | `qwen/qwen3.7-plus` | OpenRouter chat completions |
 | Optional semantic ranking of supplied policy records | `qwen/qwen3-embedding-8b` | OpenRouter embeddings |
 
@@ -31,7 +31,7 @@ Independent verification selects its route separately. For 8104, set `ATOMS_QA_V
 
 Set `ATOMS_PIP_ROUTE=sol-low` on the QA Recorder and API with the marked release and `ATOMS_LANGFUSE_ENVIRONMENT=test-8104`. Only Recorder needs the OpenAI credential. The API reports the route in the Studio profile. Pip sends the bounded chat context, text evidence and supported tools to Responses with storage off. The independent checks keep their own settings. Use `ATOMS_QA_OCR=flash` on the QA Recorder for vision OCR. Local image OCR and embedded text inputs remain available.
 
-For a future production cutover, set `ATOMS_PIP_ROUTE=kimi-flash-low` and `ATOMS_LANGFUSE_ENVIRONMENT=production` on both services after confirming OpenRouter access on Recorder. This selects `moonshotai/kimi-k3.2-flash` Low for chat alone. Remove the chat flag to restore the default. This release does not change production. See the [comparison and regression checks](benchmarks/pip-routing-ocr.md).
+The [production overlay](../infra/deploy/gcp/workflow.yaml) pins `ATOMS_PIP_ROUTE=kimi-flash-low` and `ATOMS_LANGFUSE_ENVIRONMENT=production` for the release. The public Recorder checks the route, OpenRouter configuration, active requirement checks and the release-specific OCR proof at startup. Roll back the full release to change this binding. Planning and independent verification retain their Vertex routes. QA overrides stay outside production. See the [comparison and regression checks](benchmarks/pip-routing-ocr.md).
 
 Images and files stay on the document route. Mismatched model IDs, missing provider identity and policy refusals do not authorize a model change. Proactive still sees a bounded menu of validated edits. It can return a choice or skip. Some graphs skip without any model request. Consult the [QA measurements](benchmarks/qa-model-cost.md) before changing a profile.
 

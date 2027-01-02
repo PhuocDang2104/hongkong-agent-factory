@@ -2,7 +2,7 @@ import os
 import re
 from urllib.parse import urlsplit
 
-from .settings import Settings, database_url, secret
+from .settings import Settings, database_url, release_ocr_build, secret, verified_registers, workflow_release
 from .adapters.clock.system import TestClock, SystemClock
 from .adapters.sql.uow import SqlUnitOfWork
 from .adapters.artifacts.postgres import PgArtifactStore
@@ -21,6 +21,22 @@ from .application.commands.add_document import AddDocument
 from .application.commands.execute_step import ExecuteStep
 from .application.commands.save_draft import WorkflowService
 from .application.services.tool_gateway import ToolGateway
+
+
+def check_workflow_release():
+    """Fail before accepting public traffic if a deployment lost a workflow setting or proof."""
+    if not os.getenv("ATOMS_WORKFLOW_RELEASE") and (
+            os.getenv("PA_PUBLIC") != "1" or os.getenv("PA_LOOPBACK_PREVIEW") == "1"):
+        return
+    from .adapters.ocr_probe import load_ocr_probe
+    from .adapters.models.model_api import KIMI_FLASH, pip_model
+
+    build = release_ocr_build()
+    if (not build or not verified_registers() or os.getenv("ATOMS_DECISION_CHECKS_V2") != "1"
+            or pip_model() != KIMI_FLASH or not configured("OPENROUTER_API_KEY")):
+        raise RuntimeError("Public workflow configuration is incomplete")
+    if os.getenv("ATOMS_OCR_BUILD") != build or not load_ocr_probe(build):
+        raise RuntimeError("Missing or stale browser OCR proof for this release")
 
 
 def recorder_tracing():
@@ -212,7 +228,8 @@ def execution_extensions():
 def requirement_assessments(extensions):
     from .adapters.models.requirements import StudioAssessor
     from .application.services.requirements import Assessments
-    return Assessments(StudioAssessor(), extensions, decision_checks_v2=os.getenv("ATOMS_DECISION_CHECKS_V2", "1"))
+    return Assessments(StudioAssessor(), extensions, decision_checks_v2=os.getenv("ATOMS_DECISION_CHECKS_V2", "1"),
+                       public=os.getenv("PA_PUBLIC") == "1")
 
 
 def pa_conversation(learning, assessments, agents=None):
@@ -245,9 +262,11 @@ def pip_projects(learning, conversation, assessments, extensions=None, automatio
     from .adapters.studio_evaluator import evaluate_studio
 
     def report_profile():
-        release = os.getenv("ATOMS_QA_RELEASE", "")
-        if os.getenv("ATOMS_LANGFUSE_ENVIRONMENT") != "test-8104" or not re.fullmatch("[a-f0-9]{64}", release):
-            return None
+        release = workflow_release()
+        if not release:
+            release = os.getenv("ATOMS_QA_RELEASE", "")
+            if os.getenv("ATOMS_LANGFUSE_ENVIRONMENT") != "test-8104" or not re.fullmatch("[a-f0-9]{64}", release):
+                return None
         return [release, os.getenv("ATOMS_OCR_BUILD", ""), ROUTES["document"], ROUTES["architecture"],
                 planning_model(), verification_model()]
 

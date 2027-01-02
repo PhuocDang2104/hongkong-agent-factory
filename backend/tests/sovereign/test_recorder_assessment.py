@@ -1316,3 +1316,56 @@ def test_third_attachment_waits_for_a_reader(monkeypatch):
 
 def test_show_truncation():
     assert extract("md", b"a" * 60001) == {"text": "a" * 60000, "clipped": True}
+
+
+@pytest.mark.parametrize("mode", ["0", "shadow"])
+def test_summary_cannot_claim_a_verified_numeric_rule_without_a_contract(interview, monkeypatch, mode):
+    from factory import bootstrap
+    from factory.adapters.models.examples import ExampleAuthor
+    from factory.entrypoints import recorder
+
+    browser, body, _ = interview
+    body.update(message=body["message"] + ". Flag age from 6 days.", decision_version=2, input_reports=True)
+    monkeypatch.setenv("ATOMS_FACTORY_CONTRACT_V2", mode)
+    monkeypatch.setattr(ExampleAuthor, "criteria", lambda *_: dict(
+        source="register_rows", key="", scope="all", predicate="", missing="separate", duplicates="keep",
+        evidence=["goal"], unit="days", approvals=0, forbidden=[], rules=[], outputs=[]))
+    service = bootstrap.pip_projects(learning, conversation, assessments, recorder.extensions, recorder.automation)
+    monkeypatch.setattr(recorder, "projects", service)
+    answer = browser.post(BASE + "chat", json=body).json()
+    assert answer["discovery"]["stage"] == "clarify" and "id" not in answer["assessment"]
+    assert answer["assessment"]["blockers"] == ["logic"]
+    boundary = browser.get(BASE + "skills").json()["row_boundaries"]["register_rows"]
+    assert boundary["default"] == "summary" and not boundary.get("operators")
+
+
+def test_no_public_or_finalized_summary_can_claim_threshold_coverage(interview, monkeypatch):
+    browser, body, _ = interview
+    body["message"] += ". Flag age over 13 days."
+    monkeypatch.setattr(assessments, "public", True)
+    response = browser.post(BASE + "chat", json=body).json()
+    assert response["discovery"]["stage"] == "clarify" and "id" not in response["assessment"]
+    monkeypatch.setattr(assessments, "public", False)
+    response = browser.post(BASE + "chat", json=body).json()
+    brief = response["discovery"]["brief"]
+    request = dict(brief=brief, language="en", assessment=response["assessment"]["id"])
+    preview = browser.post(BASE + "project/preview", json=request).json()
+    publish = dict(brief=brief, language="en", project=str(uuid4()), ticket=preview["ticket"])
+    assert browser.post(BASE + "project", json=publish).status_code == 409
+
+
+@pytest.mark.parametrize("field,accepted", [("input", True), ("trigger", True), ("goal", False),
+                                            ("approval", False)])
+def test_unique_quote_can_correct_source_without_granting_user_authority(combined, field, accepted, monkeypatch):
+    browser, body, answer, _ = combined
+    body["references"] = [dict(name="sample.txt", text="Every month the supervisor provides quantities.")]
+    answer["decisions"][field] = {"status": "user", "detail": "supervisor provides quantities"}
+    if not accepted:
+        # Even a second model insisting on the same file quote cannot manufacture consent.
+        fixed = dict(creating=True, brief="unchanged", choices=[], question="",
+                     decisions={k: decision("user", answer["decisions"][k]["detail"]) for k in FIELDS})
+        monkeypatch.setattr(assessments.model, "assess", lambda *_: fixed)
+    result = browser.post(BASE + "chat", json=body).json()
+    facts = result["assessment"]
+    assert ("id" in facts) is accepted
+    assert facts["decisions"][field]["status"] == ("file" if accepted else "assumed")

@@ -1,0 +1,24 @@
+# Saved with one public release. No model credentials or QA-only override.
+x-workflow: &workflow
+  ATOMS_LANGFUSE_ENVIRONMENT: production
+  ATOMS_WORKFLOW_RELEASE: ${PA_WORKFLOW_RELEASE:?}
+  ATOMS_PIP_ROUTE: kimi-flash-low
+services:
+  api:
+    environment:
+      <<: *workflow
+      ATOMS_VERIFIED_EDITS_V2: "1"
+      ATOMS_FIELD_REVIEW_V2: "1"
+  recorder:
+    environment:
+      <<: *workflow
+      ATOMS_DECISION_CHECKS_V2: "1"
+      ATOMS_FACTORY_CONTRACT_V2: "1"
+      ATOMS_OCR_BUILD: ${PA_OCR_BUILD:?}
+    volumes:
+      - type: bind
+        source: ${PA_STATE:?}/ocr
+        target: /run/atoms-ocr
+        read_only: true
+        bind:
+          create_host_path: false
