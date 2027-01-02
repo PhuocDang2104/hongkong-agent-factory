@@ -11,8 +11,10 @@ import httpx
 
 from factory.application.ports.documents import MEDIA, OFFICE, DocumentRequest
 from factory.application.ports.recognition import RecognitionFailed
+from factory.application.services.privacy import protect_text
 from factory.settings import workflow_release
 from ..references import inspect_office, read_conversion
+from ..media_privacy import verify_media
 from .model_api import configured
 
 BASE = "https://api.scnet.ai/api/llm/v1/"
@@ -118,6 +120,7 @@ class SCNetDocuments:
     transport: httpx.AsyncBaseTransport | None = None
 
     async def read(self, request: DocumentRequest, data: bytes):
+        await asyncio.to_thread(verify_media, request.extension, data)
         if request.extension in OFFICE:
             # Reject invalid, oversized or active packages before sending a byte to the provider.
             await asyncio.to_thread(inspect_office, request.extension, data)
@@ -141,7 +144,7 @@ class SCNetDocuments:
                 files = {"file": ("sample." + ext, data, MEDIA[ext])}
                 if request.tool == "scnet.general":
                     result = await post("ocr/recognize", data={"ocrType": "GENERAL"}, files=files)
-                    return {"text": _general(result)}
+                    return {"text": protect_text(_general(result))}
                 if request.tool == "scnet.parse":
                     path, operation = "ocrdoc/submit", "DOC_PARING"
                 elif request.tool == "scnet.convert":
@@ -172,8 +175,9 @@ class SCNetDocuments:
                     asset = _asset(url, request.target or "json")
                     raw = await _bounded(client, "GET", asset, 3 * 1024 * 1024)
                     if not request.target:
-                        return {"text": _parsed(json.loads(raw))}
-                    return await asyncio.to_thread(read_conversion, request.target, raw)
+                        return {"text": protect_text(_parsed(json.loads(raw)))}
+                    converted = await asyncio.to_thread(read_conversion, request.target, raw)
+                    return {**converted, "text": protect_text(converted["text"])}
                 raise TimeoutError
         except httpx.TimeoutException:
             raise TimeoutError from None

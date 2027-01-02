@@ -5,7 +5,8 @@ import httpx
 
 from factory.application.telemetry import observe
 from .model_retry import current_attempt
-from .output_schema import InvalidModelOutput, ValidatedContract, validate_json
+from .output_schema import InvalidModelOutput, ValidatedContract
+from .privacy import protected_json, protected_request
 
 SOL = "gpt-6.2-sol"
 _ENDPOINT = "https://api.openai.com/v1/responses"
@@ -51,13 +52,13 @@ def _call(data, contract):
         calls.append({k: item.get(k) for k in ("type", "call_id", "name", "arguments")})
     if len(calls) != 1:
         raise InvalidModelOutput("invalid_tool_count")
-    validate_json(calls[0]["arguments"], contract, tool=True)
+    calls[0]["arguments"], _ = protected_json(calls[0]["arguments"], contract, tool=True)
     return calls
 
 
 def verify_once(payload, headers, timeout):
     """Use the caller's existing deadline and retry budget. Never export hidden reasoning."""
-    body = _body(payload)
+    body = protected_request(_body(payload))
     with observe("model.generation", "generation", model=SOL, provider="openai", payload=body,
                  attempt=current_attempt(), fallback=False) as record:
         response = httpx.post(_ENDPOINT, headers=headers, json=body, timeout=timeout,

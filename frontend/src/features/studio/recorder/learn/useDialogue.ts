@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useLanguage } from '../../language'
+import {maskLocal} from '../../supplier/privacy'
 import { useVoiceRoute } from '../../voiceRoute'
 import { supportsDialogue } from './liveAudio'
 import type { Capture } from './useCapture'
@@ -19,6 +20,7 @@ export function sheetContext(book:Pick<Workbook,'program'|'action'|'guide'|'shee
   const [left,,right]=action.args
   const operand=right?.trim()
   const valid=guide&&sheet.fields[left]==='number'&&/^[a-zA-Z_][a-zA-Z0-9_.]{0,63}$/.test(left)
+    && maskLocal(left+': '+operand)===left+': '+operand
     && (/^-?\d{1,16}(\.\d{1,8})?$/.test(operand)||
       (action.skill==='compute'&&/^\$[a-zA-Z_][a-zA-Z0-9_.]{0,63}$/.test(operand)&&sheet.fields[operand.slice(1)]==='number'))
   return JSON.stringify({table:program.source,steps:program.steps.map(s=>s.skill),
@@ -155,7 +157,9 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
       line.text=event.text
     }
     history.current=index===-1?[...previous,line]:previous.map((v,i)=>i===index?line:v)
-    render(history.current)
+    // Join streaming fragments in memory before detection. Mask the rendered
+    // transcript and the final text passed into the recorder separately.
+    render(history.current.map(item=>({...item,text:maskLocal(item.text),question:item.question&&maskLocal(item.question)})))
   }
 
   // A single owner for the whole recording, including both the picker and the in-record toggle.
@@ -210,7 +214,7 @@ export function useDialogue(capture:Capture,book:Workbook,write:Dispatch<SetStat
       'PA: '+line.question+'\n'+(language==='vi'?'Tôi: ':'Me: ')+line.text:line.text).join('\n')
     if(words){
       if(words.length>900)warn('full')
-      write(value=>[value,words].filter(Boolean).join('\n').slice(0,900))
+      write(value=>[value,maskLocal(words)].filter(Boolean).join('\n').slice(0,900))
     }
   },[capture.phase,phase,write])
   return {phase,model,enabled,arm,issue,connected,lines,clear,finishing,

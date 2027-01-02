@@ -6,6 +6,7 @@ from factory.application.services.router import MODELS
 from .model_api import DEEPSEEK, qwen_base
 from .model_retry import generate_async
 from .output_schema import InvalidModelOutput, validate_json
+from .privacy import protected_request
 
 
 class Intent(BaseModel):
@@ -55,7 +56,8 @@ class Provider:
             async with httpx.AsyncClient(
                 timeout=timeout, trust_env=False, transport=self.transport or httpx.AsyncHTTPTransport(retries=0)
             ) as client:
-                response = await client.post(url, headers={"Authorization": "Bearer " + self.key}, json=body)
+                response = await client.post(url, headers={"Authorization": "Bearer " + self.key},
+                                             json=protected_request(body))
                 response.raise_for_status()
             data = validate_json(response.text, {"type": "json_object"})
             try:

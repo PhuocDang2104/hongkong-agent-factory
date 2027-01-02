@@ -1,3 +1,5 @@
+import {PrivacyScanner} from '../../privateMedia'
+
 /** Sample only the explicitly selected tab/window, even while the demonstrator is on another tab. */
 export type Surface='browser'|'window'
 export type Sample={type:'frame';seq:number;ms:number;jpeg:string}
@@ -44,8 +46,12 @@ export function sampleScreen(stream:MediaStream,approved:Surface,initialMs:numbe
   const diff=small.getContext('2d',{willReadFrequently:true})!
   const canvas=document.createElement('canvas')
   const draw=canvas.getContext('2d')!
+  const scanner=new PrivacyScanner()
+  const controller=new AbortController()
   function stop(){
     closed=true
+    controller.abort()
+    scanner.close()
     window.clearTimeout(timer)
     video.srcObject=null
     canvas.width=small.width=0
@@ -68,25 +74,37 @@ export function sampleScreen(stream:MediaStream,approved:Surface,initialMs:numbe
       const pixels=diff.getImageData(0,0,small.width,small.height).data
       const now=performance.now()
       if(now-lastTime<1950||!changed(last,pixels)){errors=0;return}
-      // Preserve small controls. Shrink busy images before sending and never exceed the wire cap.
+      // Freeze once: the video may advance while OCR runs. Every retry must
+      // draw from the exact same sanitized raster, never from the live track.
+      const scale=Math.min(1,1600/width,1100/height)
+      canvas.width=Math.round(width*scale)
+      canvas.height=Math.round(height*scale)
+      draw.drawImage(source,0,0,canvas.width,canvas.height)
+      const safe=await scanner.protect(canvas,controller.signal)
+      if(!valid())return
       let jpeg=''
       for(const edge of [1600,1280,960]){
         const factor=Math.min(1,edge/width,1100/height)
         canvas.width=Math.round(width*factor)
         canvas.height=Math.round(height*factor)
-        draw.drawImage(source,0,0,canvas.width,canvas.height)
+        draw.drawImage(safe,0,0,canvas.width,canvas.height)
         jpeg=canvas.toDataURL('image/jpeg',edge===1600?.82:.69).split(',')[1]
         if(jpeg.length<=330000)break
       }
       if(jpeg.length>330000){stop();fail();return}
       const ms=Math.round(initialMs+now-start)
-      if(ms>120000||!valid())return
+      if(!jpeg||initialMs+performance.now()-start>120000||!valid())return
       if(deliver({type:'frame',seq:seq+1,ms,jpeg})){
         last=pixels;lastTime=now;seq++;errors=0
         if(seq>=MAX_LIVE_FRAMES)stop()
       }
-    }catch{
+    }catch(e){
       if(closed)return
+      if((e as Error).message==='PRIVACY_SCAN'){stop();fail();return}
+      if((e as Error).message==='PRIVATE_FRAME'){
+        if(++errors>=3){stop();fail()}
+        return
+      }
       if(capture){capture=undefined;decode()}
       else if(++errors>=3){stop();fail()}
     }finally{

@@ -112,6 +112,8 @@ export function Recording({capture,book,catalog,voice,discard,children}:{capture
   const paused=phase==='paused'
   const onSheet=source==='sheet'
   const errors:Record<string,string>={
+    PRIVACY_SCAN:t('Không thể kiểm tra dữ liệu riêng tư trên máy. Chưa gửi khung hình này.','On-device privacy scan failed. This frame was not shared.'),
+    PRIVATE_FRAME:t('Không có vùng chữ đủ rõ để chia sẻ. Hãy thử nguồn khác.','No readable text was safe to share. Try another source.'),
     CAPTURE:t('Quá trình ghi bị gián đoạn. Hãy thử ghi lại.','Recording was interrupted. Try recording again.'),
     LONG:t('Video dài hơn 2 phút. Hãy chọn đoạn ngắn hơn.','This clip exceeds 2 minutes. Choose a shorter one.'),
     SHORT:t('Đoạn ghi quá ngắn. Hãy làm mẫu rồi dừng ghi.','The clip is too short. Show a task before stopping.'),
@@ -123,7 +125,7 @@ export function Recording({capture,book,catalog,voice,discard,children}:{capture
     <button onClick={discard}>{t('Quay lại','Go back')}</button></div>
   if(!capture.live)return <div className="lr-empty" role="status"><LoaderCircle className="lr-spin"/>
     <h2>{phase==='choosing'?t('Chọn nguồn trong cửa sổ chia sẻ','Choose what to share'):
-      phase==='finishing'?t('Đang kết thúc bản ghi…','Finishing recording…'):t('Đang chọn khung hình trên thiết bị…','Selecting frames on device…')}</h2>
+      phase==='finishing'?t('Đang kết thúc bản ghi…','Finishing recording…'):t('Đang chọn khung hình và che dữ liệu riêng tư…','Selecting frames and masking private data on device…')}</h2>
     {phase==='decoding'&&<progress value={capture.progress} max={1}/>}
     <p>{t('Video vẫn ở trên thiết bị của bạn.','The video is still on your device.')}</p>
     <button onClick={discard}><X/>{t('Hủy','Cancel')}</button></div>
@@ -168,7 +170,7 @@ export function Evidence({capture,actions,note,send,discard,busy,voice,children}
   const selected=frames[index]
   const hasLog=log&&!!actions?.steps.length
   const differences=compareNoteNumbers(note,hasLog?actions:liveDraft)
-  const ready=consent && !busy && (!!included.length||hasLog)
+  const ready=consent && !busy && !capture.scanning && (!!included.length||hasLog)
   function view(ms:number) {
     current(ms)
     if(video.current) {video.current.pause();video.current.currentTime=ms/1000}
@@ -188,10 +190,12 @@ export function Evidence({capture,actions,note,send,discard,busy,voice,children}
       <video ref={video} controls playsInline muted src={url} onPlay={()=>current(undefined)}/>
       <div className="lr-bar lr-evidence-bar">
         <span>{clock(capture.elapsed)} · {included.length}/{frames.length} {t('khung được chọn','frames selected')}</span>
-        <button className="lr-subtle" disabled={busy||included.length>=MAX_FRAMES||frames.length>=30}
+        <button className="lr-subtle" disabled={busy||capture.scanning||included.length>=MAX_FRAMES||frames.length>=30}
           onClick={()=>{if(video.current){capture.addFrame(video.current);allow(false)}}}><ImagePlus/>{t('Thêm khung hiện tại','Add current frame')}</button>
         <a download={'demo.'+capture.extension} href={url}><Download/>{t('Lưu video','Save video')}</a>
       </div>
+      {capture.scanning&&<p role="status">{t('Đang che dữ liệu riêng tư…','Masking private data…')}</p>}
+      {capture.error&&<p role="alert">{t('Chưa thêm khung hình. Hãy chọn khung rõ chữ hơn.','Frame skipped. Select one with clearer text.')}</p>}
       <div className="lr-film" aria-label={t('Chọn hình gửi đi','Select frames to share')}>
         {frames.map(f=><div key={f.ms} className={(omitted.includes(f.ms)?'off ':'')+(focus===f.ms?'focused':'')}>
           <button className="lr-thumb" onClick={()=>view(f.ms)} aria-label={t('Xem lúc ','View at ')+stamp(f.ms)}>
@@ -230,8 +234,8 @@ export function Evidence({capture,actions,note,send,discard,busy,voice,children}
           </footer>
         </>}
       </dialog>
-      <p className="lr-small">{t('Bấm vào ảnh để xem lớn. Bỏ chọn khung có thông tin riêng. Tối đa 12 khung hình.',
-        'Click to enlarge a frame. Untick any sensitive frames. Limit of 12 frames.')}</p>
+      <p className="lr-small">{t('Khung hình được che tự động trên máy. Hãy xem kỹ và bỏ chọn khung còn thông tin riêng. Tối đa 12 khung hình.',
+        'Frames are masked on device. Check each one and untick any that still show private details. Limit of 12 frames.')}</p>
     </>}
     {!!actions?.steps.length&&<div className="lr-trace">
       <label><input type="checkbox" checked={log} disabled={busy} onChange={e=>{include(e.target.checked);allow(false)}}/>
@@ -254,7 +258,7 @@ export function Evidence({capture,actions,note,send,discard,busy,voice,children}
         {t('Sửa ghi chú','Edit note')}</button>
     </div>}
     <div className="lr-consent">
-      <label><input type="checkbox" checked={consent} disabled={busy} onChange={e=>allow(e.target.checked)}/>
+      <label><input type="checkbox" checked={consent} disabled={busy||capture.scanning} onChange={e=>allow(e.target.checked)}/>
         <span>{t('Đây là dữ liệu giả lập. Cho phép gửi cho nhà cung cấp AI.',
           'This is synthetic data. Allow sharing with the configured AI provider.')}
         <small>{[url?included.length+t(' khung hình',' frames'):'',

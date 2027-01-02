@@ -4,6 +4,7 @@ import { EvidenceLookup } from './EnterpriseDetails'
 import { useLanguage } from './language'
 import { dismissDialog } from './factoryMotion'
 import { classifyIntent } from './classifyIntent'
+import {maskLocal,protectedHistory} from './supplier/privacy'
 import {
   ArrowUp, ArrowUpRight, CalendarClock, ChevronDown, History, ListChecks,
   Mail, PanelsTopLeft, Plus, Trash2, X, type LucideIcon,
@@ -52,7 +53,12 @@ const employeeStarters: typeof starters = [
 let temporary: PersonalChats | undefined
 function load(language: PersonalChats['language']) {
   if (temporary) return temporary
-  try { return restoreChats(localStorage.getItem(personalChatKey), language) }
+  try {
+    const restored=restoreChats(localStorage.getItem(personalChatKey),language)
+    const clean=protectedHistory(restored)
+    if(JSON.stringify(restored)!==JSON.stringify(clean))localStorage.setItem(personalChatKey,JSON.stringify(clean))
+    return clean
+  }
   catch { return temporary = emptyChats(language) }
 }
 
@@ -114,10 +120,11 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
   }, [confirming])
 
   function save(next: PersonalChats) {
+    const clean=protectedHistory(next)
     try {
-      localStorage.setItem(personalChatKey, JSON.stringify(next))
+      localStorage.setItem(personalChatKey, JSON.stringify(clean))
       temporary = undefined
-    } catch { temporary = next }
+    } catch { temporary = clean }
     setChats(next)
   }
   function switchChat(next: PersonalChats) {
@@ -138,7 +145,7 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
       request.current = null
       wait(false)
     }
-    const next = postMessage(chats, text, intent, bank, agentView())
+    const next = postMessage(chats, maskLocal(text), intent, bank, agentView())
     if (next === chats) return
     save(next)
     input.current?.focus()
@@ -227,7 +234,7 @@ export function PersonalAssistant({ close: onClose, bank, agentView }: {
                   'Open Skill Recorder to review this request or show me a video. I’ll check the graph and ask about unclear steps.')}</p>
                 <a className="pa-recorder-link" href={'/?view=recorder&lang='+language}
                   onClick={()=>{
-                    try { sessionStorage.setItem('atoms.recorder.handoff',prompt.slice(0,550)) } catch { /* typing is still available */ }
+                    try { sessionStorage.setItem('atoms.recorder.handoff',maskLocal(prompt).slice(0,550)) } catch { /* typing is still available */ }
                   }}>{t('Mở bản nháp trong Skill Recorder','Open draft in Skill Recorder')}<ArrowUpRight size={17}/></a>
               </> : <ChatReply text={reply.text}/>}
             </div>

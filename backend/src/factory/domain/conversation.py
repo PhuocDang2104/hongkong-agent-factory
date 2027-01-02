@@ -1,7 +1,7 @@
 """Typed inputs for the shared PA. Browser hints never provide records or authority."""
 from typing import Annotated, Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, PrivateAttr, model_validator
 
 from .automation import Device
 from .projects import BRIEF_LIMIT, PIP_EXCHANGES, PIP_REPLY_CHARS
@@ -80,6 +80,8 @@ class AnswerRef(Strict):
 
 
 class Chat(Strict):
+    # Only derived inside ColumnReview. Never accepted from a caller or serialized into a saved agent.
+    _statistics: list[dict] = PrivateAttr(default_factory=list)
     resolution: AnswerRef | None = None
     decision_version: Literal[2] | None = None
     browser: Literal["unknown", "connected", "recorded", "busy"] = "unknown"

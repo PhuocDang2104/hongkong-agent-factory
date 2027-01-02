@@ -13,6 +13,8 @@ from factory.application.ports.teaching import Findings, Suggestion
 from factory.application.services.browser import checked_rows
 from factory.application.services.agents import SavedAgents
 from factory.application.services.teaching import Learning, shareable, training_message, validated
+from factory.application.services.privacy import ALIAS, protect_text, semantic
+from factory.application.services.private_table import summary_answer
 from factory.application.services.skill_registry import capabilities
 from factory.domain.conversation import Chat, Note, Preview, QueryTurn, View
 from factory.domain.links import Links
@@ -80,6 +82,7 @@ def context(request: Chat, catalog, draft, job, visible, links: Links):
         turns.append(turn)
     return {
         "discovery": view.discovery,
+        **({"verified_column_statistics": request._statistics} if request._statistics else {}),
         **({"capabilities": capabilities(catalog, request.input_reports, request.device)} if view.discovery else {}),
         **({"references": [{"name": clean(f.name), "text": text[:60_000],
                             "clipped": f.clipped or len(text) > 60_000}
@@ -184,7 +187,8 @@ class Tools:
             return {"simulated": True, "rows": rows}
         if name == "suggest_memory" and not self.data.get("workspace_demo"):
             note = Note.model_validate(args)
-            ensure(mask(note.text) == note.text and "[masked]" not in note.text
+            ensure(mask(note.text) == protect_text(note.text) == note.text and not ALIAS.search(note.text)
+                   and "[masked]" not in note.text
                    and not re.search(r"password|passcode|mật khẩu|api.?key|token|secret|mã pin|otp\b|số tài khoản|"
                                      r"https?://|cccd|[A-Za-z0-9_-]{32,}", note.text, re.I), "PRIVATE_NOTE")
             ensure((note.text in self.data["preferences"]) == (note.action == "forget"), "CHECK_SAVED_NOTES")
@@ -291,7 +295,7 @@ class Conversation:
                 current = self.agents.get(session, request.view.saved, receipt)
                 if current["latest"] != saved["latest"]:
                     raise Conflict
-            result = {"reply": training_message(answer, catalog), "tools": tools.used,
+            result = {"reply": training_message(semantic(answer), catalog), "tools": tools.used,
                       "memory": tools.note, "proposal": None}
             if request.view.discovery:
                 result["discovery"] = None
@@ -340,6 +344,14 @@ class Conversation:
                                           "program": tools.plan["spec"]["program"],
                                           "count": len(tools.plan["preview"]["rows"]),
                                           "replaces": bool(draft or job), "phase": job and job["phase"]}
+            # A completed local computation is a tool result. A non-building assessment
+            # must not discard it when deciding there is no workflow to create.
+            if (not result.get("discovery") and not result.get("resume") and not result.get("proposal")
+                    and (answer := summary_answer(request))):
+                result["reply"] = answer
+                result["tools"].append({"name": "sheet.aggregate", "source": "",
+                                        "count": request._statistics[0]["numeric_rows"]
+                                        if len(request._statistics) == 1 else None})
             result["reply"] = links.plain(result["reply"])
             return result
 

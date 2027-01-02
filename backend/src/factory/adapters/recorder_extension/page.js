@@ -6,7 +6,7 @@
   const sensitive=/pass(word|code)?|secret|otp|token|key|login|user.?name|pin\b|cc-|card|cvv|cvc|credit|bank|payment|email|phone|address|mật khẩu|mã xác|tài khoản|thẻ|điện thoại|địa chỉ/i
   const blocked=/delete|remove|pay\b|sign.?in|send|transfer|order now|purchase|buy\b|charge|publish|approve|submit|confirm|xóa|xoá|gửi|chuyển tiền|mua|đăng nhập|thanh toán|phê duyệt|đặt hàng|xác nhận giao dịch/i
   const selector='input,select,textarea,button,[role="button"]'
-  const publicText=s=>s.length<=160&&!/[\x00-\x1f]|@|https?:|bearer\s|sk-|(?:\d[ -]?){9,}|[a-z0-9+/=_-]{32,}/i.test(s)
+  const publicText=s=>s.length<=160&&!atomsSurfaces.privateValue(s)&&!/[\x00-\x1f]|@|https?:|bearer\s|sk-|[a-z0-9+/=_-]{32,}/i.test(s)
   // Guard in-memory navigation without retaining query parameters in the saved target.
   const route=()=>location.href
   let job
@@ -30,7 +30,7 @@
       el.placeholder||el.name||el.id)
     if(!label||label.length>100||!publicText(label))return
     const meta=[label,el.id,el.name,el.autocomplete,el.placeholder,el.title,el.dataset.testid,el.dataset.tool].join(' ')
-    if(sensitive.test(meta)||button&&blocked.test(meta))return
+    if(sensitive.test(meta)||atomsSurfaces.privateField(meta)||atomsSurfaces.privateCell(el)||button&&blocked.test(meta))return
     const kind=button?'click':check?'check':tag==='select'?'select':'fill'
     const scope=job?.scopes.find(s=>s.root===el.getRootNode())
     if(!scope)return

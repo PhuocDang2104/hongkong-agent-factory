@@ -1,4 +1,5 @@
 import { clean } from './composer'
+import {maskLocal} from './supplier/privacy'
 
 // The personal assistant is the only caller. The workflow channel skills never classify.
 const routes = {
@@ -24,7 +25,7 @@ export async function classifyIntent(text: string, signal: AbortSignal): Promise
   try {
     const result = await fetch('/api/ai/intent', {
       method: 'POST', mode: 'same-origin', redirect: 'error', cache: 'no-store', signal,
-      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }),
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text:maskLocal(text) }),
     })
     if (!result.ok) return
     const data = await result.json()

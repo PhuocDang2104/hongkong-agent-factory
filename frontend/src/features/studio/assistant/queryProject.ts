@@ -33,7 +33,7 @@ export const briefLimit = 16_000
 const starterKey = () => scoped('atoms.pip.starter')
 export function stageStarter(prompt: string) {
   const id = crypto.randomUUID()
-  sessionStorage.setItem(starterKey(), JSON.stringify({id, prompt, expires: Date.now() + 60_000}))
+  sessionStorage.setItem(starterKey(), JSON.stringify({id, prompt:maskLocal(prompt), expires: Date.now() + 60_000}))
   return id
 }
 export function takeStarter(id: string | null): string {

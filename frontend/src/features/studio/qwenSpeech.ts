@@ -1,4 +1,5 @@
 import { request } from './recorder/flow'
+import {maskLocal} from './supplier/privacy'
 import { VoiceLink } from './recorder/learn/voiceLink'
 import { supportsDialogue } from './recorder/learn/liveAudio'
 import type { VoiceTransport } from './speech'
@@ -45,7 +46,7 @@ export const qwenSpeech: VoiceTransport = {
     const timeout = window.setTimeout(() => finish('Voice playback timed out. The reply is shown below.'), 96000)
     audio.onended = () => finish()
     audio.onerror = () => finish('Audio unavailable. You can read the response here.')
-    const body = { consent: true, text: text.slice(0, 750), locale: language.startsWith('vi') ? 'vi' : 'en' }
+    const body = { consent: true, text: maskLocal(text).slice(0, 750), locale: language.startsWith('vi') ? 'vi' : 'en' }
     void request<{ audio: string }>('learn/speak', body, controller.signal).then(async data => {
       if (controller.signal.aborted) return
       const bytes = Uint8Array.from(atob(data.audio), c => c.charCodeAt(0))

@@ -1,11 +1,14 @@
 """Private speech and document adapters. Return recognized text only."""
 import base64
+import asyncio
 import json
 from dataclasses import dataclass
 
 import httpx
 
 from factory.application.ports.recognition import NoText, RecognitionFailed
+from factory.application.services.privacy import protect_text
+from ..media_privacy import verify_media
 from .model_api import FAST_OCR, ROUTER, audio_request, key_for, ocr_model
 
 
@@ -19,7 +22,7 @@ def _text(value) -> str:
 
 def transcript(payload) -> str:
     try:
-        return _text(payload["text"])
+        return protect_text(_text(payload["text"]))
     except (KeyError, TypeError):
         raise RecognitionFailed from None
 
@@ -63,6 +66,7 @@ _TRANSCRIPTION = (
 
 class DocumentReader(_Client):
     async def recognize(self, media_type: str, data: bytes) -> str:
+        await asyncio.to_thread(verify_media, media_type.split("/")[-1], data)
         uri = f"data:{media_type};base64," + base64.b64encode(data).decode("ascii")
         pdf = media_type == "application/pdf"
         media = ({"type": "file", "file": {"filename": "sample.pdf", "file_data": uri}}
@@ -85,6 +89,6 @@ class DocumentReader(_Client):
             text = choice["message"]["content"]
             _text(text)
             # Preserve tabs at the edges of TSV rows, including the first and last cells.
-            return text.strip(" \r\n")
+            return protect_text(text.strip(" \r\n"))
         except (TypeError, KeyError, AttributeError, IndexError):
             raise RecognitionFailed from None

@@ -52,7 +52,7 @@ ACTION = re.compile(
     r"\b(?:import|export|paste|upload|monitor|sync|"
     r"write|save|send|generate|create|automatically|automatic|extract|automation|trigger|schedule|"
     r"tạo|tự động|tự ghi|ghi vào|gửi|theo dõi|dán|tải lên|trích xuất|đồng bộ|kết nối|cập nhật|phát hành)\b", re.I)
-PRIVATE = re.compile(r"https?://|\btoken\s*[:=]|\[masked\]", re.I)
+PRIVATE = re.compile(r"https?://|\btoken\s*[:=]|\[(?:masked|email|secret|[A-Z]+_[A-Z]{12})\]", re.I)
 
 
 def browser_handoff(interaction, browser, t):

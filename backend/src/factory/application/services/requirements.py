@@ -377,9 +377,14 @@ class Assessments:
                                         "Could you clarify the missing data or rule?")
                 result["reply"] = training_message(question, catalog)
         else:
-            audit = self.audit(learning, {"phase": "question", "question": report.question, "answers": []})
-            result["reply"] = (training_message(report.question, catalog)
-                               if report.question and audit.intent == "dialogue" else
+            # Intake can classify a one-off analysis as a request while the second pass
+            # correctly declines to build an agent. Audit the text actually shown, not
+            # an empty clarification. Never revive an unverified proposed workflow.
+            prepared = any(t["name"] == "prepare_query" for t in result.get("tools", []))
+            candidate = report.question or ("" if prepared else result.get("reply", ""))
+            audit = self.audit(learning, {"phase": "question", "question": candidate, "answers": []})
+            result["reply"] = (training_message(candidate, catalog)
+                               if candidate and audit.intent == "dialogue" and not audit.blocks_scope else
                                "Bạn muốn làm gì tiếp theo?" if vi else "What would you like to do next?")
         discovery["choices"] = [links.plain(choice) for choice in discovery["choices"]]
         result["discovery"] = discovery if report.creating else None

@@ -1,6 +1,26 @@
 // Only reachable documents and open roots of the selected surface. Never cross
 // an origin here. A separately granted frame runs its own copy of this script.
 globalThis.atomsSurfaces=(()=>{
+  // Refuse sensitive labels and matching values before they can leave the
+  // isolated world, even when the destination is only extension storage.
+  function privateField(text){
+    return /\b(?:hk\s*id|cccd|cmnd|passport|personal[_ -]?id|full[_ -]?name|customer[_ -]?name|account[_ -]?(?:no|number)|phone|mobile)\b|họ (?:và )?tên|tên khách hàng|căn cước|hộ chiếu|身[份分]證|姓名|電話|住址|地址|電郵|密碼|驗證碼|護照/iu.test(text)
+  }
+  function privateValue(text,checkLabel=true){
+    if(checkLabel&&privateField(text))return true
+    if(/[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:password|bearer|token|secret|api.?key|otp|mật khẩu|密碼|驗證碼|姓名|地址|họ tên|full name)\s*[:：=]\s*\S/iu.test(text))return true
+    const residual=text.replace(/\b(?:\d{4}-\d\d-\d\d|\d\d-\d\d-\d{4}|[a-z]{2,}-\d{7})\b(?!\s*[(（])|\b\d[\d.,]*\s*(?:VND|HKD|USD|EUR)\b/gi,'')
+    return /(?:^|[^\p{L}\d])[a-z]{1,2}[- ]?\d{6} *(?:[(（] *[\da] *[)）]|[- ]?[\da](?![\p{L}\d]))|(?:^|\D)\+?\d(?:[ .()-]?\d){7,}(?!\d)/iu.test(residual)
+  }
+  function privateCell(el){
+    const cell=el.closest('td,[role=cell],[role=gridcell]')
+    const row=cell?.closest('tr,[role=row]')
+    const grid=row?.closest('table,[role=grid],[role=table]')
+    if(!grid)return false
+    const ix=[...row.querySelectorAll('td,th,[role=rowheader],[role=cell],[role=gridcell]')].indexOf(cell)
+    const column=grid.querySelectorAll('thead tr:last-child th,[role=columnheader]')[ix]
+    return !!column&&privateField(column.innerText)
+  }
   function visible(el){
     if(!el?.isConnected||el.closest('[hidden],[inert],[aria-hidden=true]'))return false
     return !!el.getClientRects().length&&el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})
@@ -66,5 +86,5 @@ globalThis.atomsSurfaces=(()=>{
       y=box.top+(y+el.clientTop)*box.height/el.offsetHeight
     }
   }
-  return {roots,same,all,visible,point,focused}
+  return {roots,same,all,visible,point,focused,privateField,privateValue,privateCell}
 })()

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AudioLines, ChevronRight, ScanText, X } from 'lucide-react'
 import './ai-input.css'
 import { dismissDialog } from './factoryMotion'
+import {maskLocal} from './supplier/privacy'
 
 const services = {
   stt: {
@@ -108,13 +109,23 @@ export function AiInput({ draft, close }: InputProps) {
     wait(true)
     warn('')
     try {
+      let source:Blob=sample.file
+      if(service==='ocr'&&sample.type.startsWith('image/')){
+        const {privateImage}=await import('./privateMedia')
+        try{
+          source=await privateImage(sample.file,controller.signal,sample.type==='image/png'?'.png':'.jpg',9_999_999)
+        }catch{
+          return warn(t('Đã dừng gửi ảnh. Chọn ảnh rõ chữ và chỉ dùng dữ liệu giả lập.',
+            'Image withheld. Choose a clear image with synthetic data.'))
+        }
+      }
       const response = await gateway(service, controller.signal, {
-        method: 'POST', headers: { 'Content-Type': sample.type }, body: sample.file,
+        method: 'POST', headers: { 'Content-Type': sample.type }, body: source,
       })
       if (!response.ok) return warn(messages[response.status] ?? t('Tạm thời không thể nhận dạng. Vui lòng thử lại sau.', 'Recognition is unavailable. Try again later.'))
       const result = await response.json()
       if (typeof result?.text !== 'string' || !result.text.trim()) return warn(messages[422])
-      edit(result.text)
+      edit(maskLocal(result.text))
       choose(undefined)
     } catch {
       warn(controller.signal.aborted ? messages[504] : t('Không thể kết nối với AI tools. Hãy kiểm tra kết nối mạng.', 'Could not reach AI tools. Check the connection.'))
@@ -163,7 +174,7 @@ export function AiInput({ draft, close }: InputProps) {
             ? t(`Rút gọn văn bản còn ${capacity} ký tự để vừa với bản nháp.`, `Shorten the text to ${capacity} characters to fit your draft.`)
             : t(`${text.length} / ${capacity} ký tự. Kiểm tra trước khi thêm vào Query.`, `${text.length} / ${capacity} characters. Review before adding to Query.`)}</p>
           <button type="button" className="ai-confirm" disabled={!text || text.length > capacity}
-            onClick={() => finish(prefix + text)}>
+            onClick={() => finish(prefix + maskLocal(text))}>
             {t('Thêm vào bản nháp', 'Add to draft')} <ChevronRight />
           </button>
         </>
@@ -177,6 +188,8 @@ export function AiInput({ draft, close }: InputProps) {
               disabled={pending} onChange={(e) => pick(e.target.files?.[0])} />
           </label>
           <p>{t('Chỉ dùng dữ liệu mô phỏng. Tệp sẽ được gửi đến', 'Use synthetic samples only. Sending shares the file with')} {name} {t('để nhận dạng.', 'for recognition.')}</p>
+          {service==='ocr'&&<p>{t('Ảnh được che tự động trên máy, có thể bỏ sót. PDF sẽ được gửi nguyên tệp đến ATOMS để kiểm tra.',
+            'Images are masked on device. OCR can miss details. ATOMS receives the entire PDF for review.')}</p>}
           {error && <p role="alert">{error}</p>}
           <button type="button" className="ai-confirm" disabled={!sample || pending} onClick={recognize}>
             {pending ? t('Đang nhận dạng…', 'Recognizing…') : t('Gửi đến ', 'Send to ') + name}

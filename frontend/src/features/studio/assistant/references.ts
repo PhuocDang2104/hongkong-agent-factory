@@ -14,7 +14,7 @@ export function attachmentLabels(items:Reference[]):AttachmentLabel[]{
 const maxText=60000
 const total=120000
 
-export async function readFile(file:File,signal:AbortSignal,reader:Reader='default',t:Localize=(_vi,en)=>en){
+export async function readFile(file:File,signal:AbortSignal,reader:Reader='default',t:Localize=(_vi,en)=>en,thread?:string){
   const suffix=file.name.toLowerCase().match(/\.[a-z]+$/)?.[0]??''
   if(!formats.split(',').includes(suffix)||file.name.length>180)throw Error('format')
   const image=['.png','.jpg','.jpeg'].includes(suffix)
@@ -23,13 +23,19 @@ export async function readFile(file:File,signal:AbortSignal,reader:Reader='defau
   if(image&&reader==='default'){
     const {readSource}=await import('../readSource')
     const raw=await readSource(file,true,signal,()=>{})
-    return {name,text:maskLocal(raw.slice(0,maxText)),clipped:raw.length>maxText}
+    // Link equal identifiers across text, images and spreadsheets at the same
+    // first-party ingress. No original pixels, filename or provider request.
+    const text=raw.slice(0,maxText)
+    if(!thread)return {name,text:maskLocal(text),clipped:raw.length>maxText}
+    const fileText=new File([text],'scan.txt',{type:'text/plain'})
+    const scan=await readDocument(fileText,fileText.name,signal,'default',t,thread)
+    return {name,text:scan.text,clipped:scan.clipped||raw.length>maxText}
   }
-  const value=await readDocument(file,name,signal,reader,t)
+  const value=await readDocument(file,name,signal,reader,t,thread)
   return {name,...value}
 }
 
-export function useReferences(scope:string,t:Localize){
+export function useReferences(scope:string,t:Localize,thread?:string){
   const [state,set]=useState<{scope:string;items:Reference[];problem?:string;loading?:string}>({scope,items:[]})
   const current=state.scope===scope?state:{scope,items:[]}
   const abort=useRef<AbortController|undefined>(undefined)
@@ -53,9 +59,10 @@ export function useReferences(scope:string,t:Localize){
     const issues:string[]=[]
     try{
       for(const file of files){
-        set({scope,items:[...next],loading:file.name})
+        const label=maskLocal(file.name)
+        set({scope,items:[...next],loading:label})
         try{
-          const ref=await readFile(file,controller.signal,reader,t)
+          const ref=await readFile(file,controller.signal,reader,t,thread)
           if(controller.signal.aborted)return
           if(next.reduce((n,x)=>n+x.text.length,0)+ref.text.length>total)throw Error('full')
           next.push({...ref,id:crypto.randomUUID(),reader})
@@ -64,10 +71,10 @@ export function useReferences(scope:string,t:Localize){
           const reason=(e as Error).message
           if(reason==='cancel')continue
           if(reader!=='default'&&reason!=='full'){
-            issues.push(file.name+' · '+readerProblem(reason,t))
+            issues.push(label+' · '+readerProblem(reason,t))
             continue
           }
-          issues.push(file.name+' · '+(reason==='size'?t('Tệp rỗng hoặc quá lớn. Tối đa 3 MB, ảnh 5 MB.','Empty or too large. Limit 3 MB, images 5 MB.')
+          issues.push(label+' · '+(reason==='size'?t('Tệp rỗng hoặc quá lớn. Tối đa 3 MB, ảnh 5 MB.','Empty or too large. Limit 3 MB, images 5 MB.')
             :reason==='format'?t('Hỗ trợ PDF, DOCX, XLSX, PPTX, CSV, TSV, TXT, MD, JSON, PNG và JPEG.','Use PDF, DOCX, XLSX, PPTX, CSV, TSV, TXT, MD, JSON, PNG or JPEG.')
             :reason==='full'?t('Tổng nội dung vượt 120.000 ký tự. Hãy bỏ bớt tệp.','Over 120,000 characters. Remove a file first.')
             :reason==='429'?t('Đang có yêu cầu khác. Thử lại sau nhé.','Busy. Try again shortly.')

@@ -7,6 +7,7 @@ from factory.application.telemetry import observe
 from .model_api import DEEPSEEK_FLASH, PLANNER, ROUTER, VERTEX, VISION, key_for, normalize, planning_model, planning_options
 from .model_retry import current_attempt, is_fallback
 from .output_schema import validate_json
+from .privacy import protected_request
 
 
 MODEL = PLANNER
@@ -84,7 +85,7 @@ def request(payload, timeout):
     """The shared retry policy owns the deadline, output repair and any explicit fallback."""
     if timeout <= 0:
         raise TimeoutError("Vertex deadline elapsed")
-    body = _body(payload)
+    body = protected_request(_body(payload))
     with observe("model.generation", "generation", model=body["model"], provider="openrouter",
                  attempt=current_attempt(), fallback=is_fallback(), payload=body) as record:
         response = httpx.post(ROUTER + "/chat/completions", headers=_headers(), json=body,

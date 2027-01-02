@@ -1,5 +1,5 @@
 // The page can request a review. Only a click in the trusted toolbar popup grants execution.
-importScripts('direct-worker.js','execution.js','consent.js','accessibility.js','mapping.js','frames.js')
+importScripts('surfaces.js','direct-worker.js','execution.js','consent.js','accessibility.js','mapping.js','frames.js')
 const session=chrome.storage.session
 const local=chrome.storage.local
 const version=chrome.runtime.getManifest().version
@@ -118,12 +118,14 @@ async function fromStudio(s,origin,tab,request,controllerDoc,account){
     requireOk(s.phase==='review'&&s.id===request.id&&s.steps.length)
     const recipe=request.recipe
     requireOk(short(request.name,64)&&request.name.trim()&&saved.length<12,'limit')
+    requireOk(!atomsSurfaces.privateValue(request.name,false),'restricted')
     requireOk(recipe?.recording===s.id&&recipe.steps?.length===s.steps.length)
     const steps=s.steps.map((step,i)=>{
       const binding=recipe.steps[i]
       requireOk(binding.kind===step.kind)
       if(binding.column===null)return step
       requireOk(['fill','select'].includes(step.kind)&&short(binding.column,64)&&binding.column)
+      requireOk(!atomsSurfaces.privateValue(binding.column),'restricted')
       return {...step,column:binding.column,value:undefined}
     })
     const agent={id:s.id,name:request.name.trim(),recipe,steps,origin:s.origin,path:s.path,view:s.view,sourceTab:s.tab}
@@ -136,7 +138,7 @@ async function fromStudio(s,origin,tab,request,controllerDoc,account){
     requireOk(agent)
     if(request.allow===true){
       const purpose=request.purpose?.trim()
-      requireOk(short(purpose,80)&&purpose&&!unsafeDescription.test(purpose),'invalid')
+      requireOk(short(purpose,80)&&purpose&&!unsafeDescription.test(purpose)&&!atomsSurfaces.privateValue(purpose),'invalid')
       agent.sharing={purpose,owner:await scopeKey(origin,request.session),fingerprint:await hashText(crypto.randomUUID())}
     }else delete agent.sharing
     return local.set({[agentKey(origin)]:saved})
@@ -150,8 +152,9 @@ async function fromStudio(s,origin,tab,request,controllerDoc,account){
   requireOk(agent&&Array.isArray(request.values)&&request.values.length===agent.steps.length)
   const steps=agent.steps.map((step,i)=>{
     const value=request.values[i]
-    if(!step.column){requireOk(value===null);return step}
+    if(!step.column){requireOk(value===null&&!atomsSurfaces.privateValue(step.value||''));return step}
     requireOk(short(value,160)&&value.length>0,'invalid')
+    requireOk(!atomsSurfaces.privateValue(value),'restricted')
     return {...step,value}
   })
   await update({...idle(),owner:origin,controller:tab,phase:'queued',id:crypto.randomUUID(),
@@ -218,6 +221,7 @@ async function handle(msg,sender){
   if(msg.type==='step'&&s.phase==='recording'){
     const step=msg.step
     requireOk(['click','check','select','fill'].includes(step.kind)&&short(step.label,100)&&short(step.value,160))
+    requireOk(!atomsSurfaces.privateValue(step.label)&&!atomsSurfaces.privateValue(step.value),'restricted')
     requireOk(JSON.stringify(step.target).length<=1024)
     s.steps.push(step)
     if(s.steps.length>=40)return stop(s,'limit')

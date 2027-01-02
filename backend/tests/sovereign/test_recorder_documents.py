@@ -5,6 +5,7 @@ from io import BytesIO
 from unittest.mock import AsyncMock
 from uuid import uuid4
 from zipfile import ZIP_DEFLATED, ZipFile
+from reportlab.pdfgen.canvas import Canvas
 
 from fastapi.testclient import TestClient
 import httpx
@@ -159,7 +160,13 @@ def test_async_file_job(client, monkeypatch, target, operation):
     monkeypatch.setattr(scnet, "POLL_INTERVAL", 0)
     body = BODY | {"tool": "scnet.convert" if target else "scnet.parse", "target": target}
     if operation == "PDF_TO_WORD":
-        body.update(extension="pdf", data=b64encode(b"%PDF-synthetic").decode())
+        blocked = body | {"extension": "pdf", "data": b64encode(b"%PDF-synthetic").decode()}
+        assert client.post(API + "document", json=blocked).status_code == 422 and not calls
+        stream = BytesIO()
+        page = Canvas(stream, invariant=True)
+        page.drawString(50, 50, "Synthetic purchase order")
+        page.save()
+        body.update(extension="pdf", data=b64encode(stream.getvalue()).decode())
     response = client.post(API + "document", json=body)
     assert calls == ["POST", "POST", "GET"] and response.status_code == 200
     assert "signature" not in response.text and "Sample" in response.json()["text"]

@@ -6,6 +6,7 @@ from factory.domain.generated_skill import RUNTIME, Candidate, SkillContract
 from factory.domain.sheets import Operation, ensure, read
 from factory.domain.table_partition import split_source
 from factory.domain.workflow import digest
+from .privacy import private_rows
 
 
 def owner(session):
@@ -66,7 +67,7 @@ class Extensions:
         cache = {}
 
         def apply(sheet):
-            rows = project_rows(sheet.rows, contract.inputs)
+            rows = private_rows(project_rows(sheet.rows, contract.inputs))
             key = digest(rows)
             if key not in cache:
                 cache[key] = self.sandbox.evaluate(candidate.code, rows)
@@ -95,6 +96,7 @@ class Extensions:
         samples, _ = split_source(catalog, design)
         for batch in ("sample", "changed"):
             rows.extend(project_rows(read(samples, design.source, batch).rows, contract.inputs))
+        rows = private_rows(rows)
         values = self.sandbox.evaluate(candidate.code, rows)
         actual = candidate.validate_results(values, len(rows))
         for i, target in enumerate(expected):

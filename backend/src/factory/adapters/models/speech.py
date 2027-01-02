@@ -10,8 +10,8 @@ from .recognition import transcript
 from .model_api import ASR, ROUTER, TTS, audio_request, key_for
 
 from factory.application.ports.teaching import Audio, Speech
+from factory.application.services.privacy import protect_text
 from factory.domain.sheets import ensure
-from factory.sovereign.knowledge_store import mask
 
 HEADERS = {"webm": b"\x1aE\xdf\xa3", "ogg": b"OggS", "wav": b"RIFF"}
 
@@ -33,7 +33,7 @@ def transcribe(fmt: str, raw: bytes, locale: str) -> str:
     response = httpx.post(ROUTER + "/audio/transcriptions", timeout=30, trust_env=False,
                           headers=key_for(ASR), json={**audio_request(fmt, raw), "language": locale})
     response.raise_for_status()
-    return mask(transcript(response.json()))[:900]
+    return transcript(response.json())[:900]
 
 
 class VoiceAdapter:
@@ -46,7 +46,7 @@ class VoiceAdapter:
 
     def speak(self, message: Speech) -> dict:
         voice = "qwen-audio-3.1-tts-flash-may_vi" if message.locale == "vi" else "longanhuan_v3.1"
-        body = {"model": TTS, "voice": voice, "input": message.text, "response_format": "pcm"}
+        body = {"model": TTS, "voice": voice, "input": protect_text(message.text), "response_format": "pcm"}
         pcm = bytearray()
         with httpx.stream("POST", ROUTER + "/audio/speech", headers=key_for(TTS),
                           json=body, timeout=45, trust_env=False) as response:

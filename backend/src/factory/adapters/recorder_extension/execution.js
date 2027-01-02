@@ -206,7 +206,7 @@ async function prepareRecorded(s,command){
   f.steps=item.steps.map(step=>{
     if(!step.column)return actionType(step)==='preview'?{...step,verifyPreview:true}:step
     const value=command.params[step.column]
-    requireOk(short(value,160)&&value.trim()&&!/^[=+@-]/.test(value)&&!unsafeDescription.test(value))
+    requireOk(short(value,160)&&value.trim()&&!/^[=+@-]/.test(value)&&!unsafeDescription.test(value)&&!atomsSurfaces.privateValue(value))
     return {...step,value}
   })
   f.changes=f.steps.map(({label,value,kind})=>({label,value,kind}))

@@ -3,6 +3,7 @@
 async function directStart(s,owner,controller,{goal,single,session},controllerDoc,account){
   requireOk(!active(s)&&s.phase!=='review','busy')
   requireOk(short(goal,3000)&&goal.trim()&&typeof single==='boolean','invalid')
+  requireOk(!atomsSurfaces.privateValue(goal,false),'restricted')
   requireOk(uuid(session)&&controllerDoc&&/^[a-f0-9]{64}$/.test(account),'restricted')
   const scope=await scopeKey(owner,session)
   const access={agent:'direct',digest:await hashText(JSON.stringify([goal,single])),tabs:single?['target']:['source','target']}
@@ -56,7 +57,7 @@ function checkedEdits({fields,goal,excerpts,calculated},edits){
     const text=evidence===0?goal:excerpts[evidence-1]
     const number=evidence===excerpts.length&&value===calculated&&/^-\d+(?:\.\d+)?$/.test(value)
     requireOk(short(value,160)&&value&&value.trim()===value&&(number||!value.startsWith('-'))&&!/^[=+@]|[\p{C}]|@|:\/\/|(?:\d[ .()-]?){9,}/u.test(value)&&
-      literal(text,value)&&value!==f.current&&(!f.options.length||f.options.includes(value)))
+      !atomsSurfaces.privateValue(value)&&literal(text,value)&&value!==f.current&&(!f.options.length||f.options.includes(value)))
     requireOk(fields.filter(c=>c.line===f.line&&c.label===f.label).length===1)
     if(f.line){
       requireOk(f.row.includes(key)&&(literal(text,key)||literal(goal,key)))

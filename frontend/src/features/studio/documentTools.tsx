@@ -2,6 +2,7 @@ import {useEffect, useState} from 'react'
 import {request} from './recorder/flow'
 import type {Localize} from './recorder/learn/contracts'
 import {useLanguage} from './language'
+import {maskLocal} from './supplier/privacy'
 import './document-tools.css'
 
 const routes={
@@ -28,21 +29,32 @@ export function readerName(reader:Reader){
   return reader==='default'?'ATOMS':routes[reader].name
 }
 
-export async function readDocument(file:File, name:string, signal:AbortSignal, reader:Reader, t:Localize){
+export async function readDocument(file:File, name:string, signal:AbortSignal, reader:Reader, t:Localize, thread?:string){
   if(!file.size||file.size>3*1024*1024)throw Error('document-size')
   const ext=file.name.toLowerCase().match(/\.[a-z]+$/)?.[0]??''
+  let source:Blob=file
   if(reader!=='default'){
     if(!accepted(reader,'any').split(',').includes(ext))throw Error('document-format')
     const provider=readerName(reader)
-    if(!window.confirm(t('Chỉ dùng dữ liệu giả lập. Gửi toàn bộ tệp “'+name+'” tới '+provider+' cho lần này?',
-      'Use only synthetic data. Send the entire file “'+name+'” to '+provider+' this time?')))throw Error('cancel')
+    const image=images.split(',').includes(ext)
+    const label=maskLocal(name)
+    const consent=image?t('Chỉ dùng dữ liệu giả lập. Gửi ảnh “'+label+'” sau khi che tự động trên máy tới '+provider+'? OCR có thể bỏ sót.',
+      'Use only synthetic data. Send “'+label+'” after on-device masking to '+provider+'? OCR can miss details.'):
+      t('Chỉ dùng dữ liệu giả lập. Gửi toàn bộ tệp “'+label+'” tới '+provider+' cho lần này?',
+        'Use only synthetic data. Send the entire file “'+label+'” to '+provider+' this time?')
+    if(!window.confirm(consent))throw Error('cancel')
+    if(image){
+      signal.throwIfAborted()
+      const {privateImage}=await import('./privateMedia')
+      source=await privateImage(file,signal,ext)
+    }
   }
-  const bytes=new Uint8Array(await file.arrayBuffer())
+  const bytes=new Uint8Array(await source.arrayBuffer())
   signal.throwIfAborted()
   let encoded=''
   for(let i=0;i<bytes.length;i+=0x4000)encoded+=String.fromCharCode(...bytes.subarray(i,i+0x4000))
   const data=btoa(encoded)
-  if(reader==='default')return request<DocumentText>('learn/attachment',{name,data},signal)
+  if(reader==='default')return request<DocumentText>('learn/attachment',{name,data,...(thread?{thread}:{})},signal)
   const route=routes[reader]
   return request<DocumentText>('learn/document',{
     tool:route.tool,extension:ext.slice(1),confirmed:true,data,...('target' in route?{target:route.target}:{}),
@@ -51,6 +63,9 @@ export async function readDocument(file:File, name:string, signal:AbortSignal, r
 
 export function readerProblem(reason:string,t:Localize){
   switch(reason){
+    case 'PRIVATE_FRAME':
+    case 'PRIVACY_SCAN':return t('Đã dừng gửi ảnh. Dùng OCR trên máy hoặc chọn ảnh rõ chữ hơn.',
+      'Image withheld. Use on-device OCR or choose a clearer image.')
     case 'document-size': return t('Chọn tệp có nội dung, tối đa 3 MB.','Choose a nonempty file up to 3 MB.')
     case 'document-format': return t('Công cụ đã chọn không hỗ trợ định dạng này.','The selected tool does not support this file type.')
     case '422': return t('Không đọc được chữ. Hãy kiểm tra định dạng, khóa tệp và liên kết ngoài.',

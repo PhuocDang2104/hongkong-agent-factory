@@ -3,7 +3,7 @@ import json
 import re
 
 from factory.domain.links import hide
-from factory.domain.retrieval import mask
+from factory.domain.privacy import protect_text, record_kinds
 
 # Four observations per export, two directions each. Keep below the private collector's 2 MiB.
 MAX_BYTES = 192 * 1024
@@ -26,16 +26,28 @@ CREDENTIAL = re.compile(
 )
 
 
-def _copy(value, depth=0):
+def _unique(pairs):
+    # Reusing an unchanged wire string is safe only if no values disappeared at parse time.
+    record = dict(pairs)
+    if len(record) != len(pairs):
+        raise ValueError("duplicate keys")
+    return record
+
+
+def _copy(value, depth=0, field=""):
     if depth > 36:
         return "[omitted: depth]"
     if isinstance(value, dict):
         if str(value.get("type", "")).lower() in MEDIA:
             return {"type": value["type"], "omitted": True}
         result = {}
+        # Classify siblings before dropping private columns such as email and phone.
+        # Their presence can establish that a bare name belongs to a person.
+        kinds = record_kinds(value)
         for key, item in value.items():
             normalized = re.sub(r"[^a-z0-9]", "", key.lower())
-            if normalized in PRIVATE or normalized.endswith(("apikey", "password", "accesstoken", "secretkey")):
+            if (normalized in PRIVATE or normalized.endswith(("apikey", "password", "accesstoken", "secretkey"))
+                    or kinds[key] == "SECRET"):
                 continue
             if normalized == "reasoning":
                 # Only a public effort setting is useful to diagnose provider routing.
@@ -43,29 +55,34 @@ def _copy(value, depth=0):
                     item = {"effort": item.get("effort")}
                 elif item not in ("none", "minimal", "low", "medium", "high", "max", "xhigh"):
                     continue
-            result[_text(key)] = _copy(item, depth + 1)
+            result[_text(key)] = _copy(item, depth + 1, "full name" if kinds[key] == "PERSON" else key)
         return result
     if isinstance(value, (list, tuple)):
-        return [_copy(v, depth + 1) for v in value]
+        return [_copy(v, depth + 1, field) for v in value]
     if isinstance(value, str):
         # Responses, chat completions and tool results often wrap the next JSON level in a string.
         if value.lstrip().startswith(("{", "[")):
             try:
-                original = json.loads(value)
+                original = json.loads(value, object_pairs_hook=_unique)
             except json.JSONDecodeError:
-                return _text(value)
-            clean = _copy(original, depth + 1)
+                return _text(value, field)
+            clean = _copy(original, depth + 1, field)
             return value if clean == original else json.dumps(clean, ensure_ascii=False, separators=(",", ":"))
-        return _text(value)
-    if value is None or type(value) in (int, float, bool):
+        return _text(value, field)
+    if type(value) in (int, float):
+        # JSON parsers can turn a telephone or account column into bare integers.
+        raw = str(value)
+        return HIDDEN if protect_text(raw, field=field) != raw else value
+    if value is None or isinstance(value, bool):
         return value
     return "[omitted: unsupported type]"
 
 
-def _text(value):
+def _text(value, field=""):
     # Avoid treating long unbroken media or opaque tokens as prose.
     value = re.sub(r"[\w+./=-]{256,}", HIDDEN, value)
-    return mask(CREDENTIAL.sub(HIDDEN, hide(value)))
+    # Telemetry must never resolve an original value or populate the request's token vault.
+    return protect_text(CREDENTIAL.sub(HIDDEN, hide(value)), field=field).replace("\0", "")
 
 
 def sanitized(payload):

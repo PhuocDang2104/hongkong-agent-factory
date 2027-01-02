@@ -98,11 +98,16 @@ def tool_call(name, call, handler=None, *, structured=False):
 
 
 def isolated(fn):
-    """Carry only the parent observation, leaving checkpoint state in the calling context."""
+    """Carry the observation and protection scope, leaving checkpoint state behind."""
+    from .services import privacy
     scope = _scope.get()
+    vault = privacy.current()
 
     def call(*args, **kwargs):
         _scope.set(scope)
+        if vault is not None:
+            with privacy.scope(vault):
+                return fn(*args, **kwargs)
         return fn(*args, **kwargs)
 
     return lambda *args, **kwargs: Context().run(call, *args, **kwargs)

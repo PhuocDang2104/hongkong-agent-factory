@@ -16,7 +16,8 @@ from factory.application.ports.teaching import (
 )
 from factory.domain.sheets import Program, compile_sheet, ensure, execute
 from factory.domain.training_graph import planner_context
-from factory.sovereign.knowledge_store import SECRET, mask
+from factory.domain.links import hide
+from .privacy import ALIAS, protect_text
 from factory.sovereign.recorder import Conflict
 
 
@@ -44,9 +45,10 @@ def training_message(value: str, catalog: dict) -> str:
         raw = match.group()
         digits = raw.replace(".", "").replace(" ", "")
         # Group the digits to disambiguate this known monetary value from a phone number.
-        return f"{int(digits):,}" if digits in amounts else "[masked]"
+        return f"{int(digits):,}" if digits in amounts else raw
 
-    return mask(SECRET.sub(clean, value))
+    safe = protect_text(hide(value).replace("\0", ""))
+    return re.sub(r"(?<!\d)\d{1,3}(?:\.\d{3}){2,}(?!\d)", clean, safe)
 
 
 LINK = re.compile(r"https?://[^\s\"<>“”]*", re.I)
@@ -56,8 +58,9 @@ def shareable(value: str, catalog: dict, said: list[str]) -> bool:
     """A brief may repeat a link the person wrote in this conversation. No other link, secret or identifier passes."""
     def links(text):
         return {link.rstrip(".,;:!?)") for link in LINK.findall(text)}
-    return (links(value) <= links("\n".join(said)) and "[masked]" not in training_message(value, catalog)
-            and not re.search(r"\btoken\s*[:=]", value, re.I))
+    safe = training_message(value, catalog)
+    return (links(value) <= links("\n".join(said)) and not ALIAS.search(safe)
+            and not re.search(r"\btoken\s*[:=]|\[(?:masked|email|secret)\]", safe, re.I))
 
 
 def refs_for(demo: Demo) -> dict:

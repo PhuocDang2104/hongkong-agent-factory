@@ -504,15 +504,44 @@ def test_evidence_scoped_and_revoked_on_conflict(interview, monkeypatch):
     assert token not in assessments.records
 
 
-def test_no_assessment_for_file_qa(interview, monkeypatch):
+@pytest.mark.parametrize("verdict,visible", [("dialogue", True), ("claim", False), ("restricted", False)])
+def test_one_off_analysis_preserves_only_audited_text(interview, monkeypatch, verdict, visible):
     browser, body, report = interview
+    body["message"] = "Summarize these records for me"
+    text = "Three groups of orders." if visible else "I have just contacted every supplier."
+    monkeypatch.setattr(conversation.model, "reply", lambda *_: text)
+    monkeypatch.setattr(assessments.model, "assess",
+                        lambda *_: dict(report, creating=False, question="", choices=[]))
+    reviewed = []
+
+    def audit(view):
+        if view["phase"] == "question":
+            reviewed.append(view["question"])
+        return {"intent": "request" if view["phase"] == "chat" else verdict,
+                "interaction": "none", "saved_slot": 0}
+
+    monkeypatch.setattr(assessments.model, "audit", audit)
+    response = browser.post(BASE + "chat", json=body)
+    assert response.status_code == 200 and reviewed == [text]
+    assert (response.json()["reply"] == text) == visible
+    assert response.json()["discovery"] is None and "assessment" not in response.json()
+
+
+def test_no_assessment_for_file_qa(interview, monkeypatch):
+    import re
+    browser, body, report = interview
+    observed = []
     def reply(data, _):
-        assert "[masked]" in data["references"][0]["text"]
+        observed.append(data["references"][0]["text"])
         return "Rules"
     monkeypatch.setattr(conversation.model, "reply", reply)
     monkeypatch.setattr(assessments.model, "assess", lambda *_: pytest.fail("Unexpected assessor"))
     body["references"] = [{"name": "notes.txt", "text": "test@example.com"}]
-    assert "assessment" not in browser.post(BASE + "chat", json=body).json()
+    response = browser.post(BASE + "chat", json=body)
+    assert response.status_code == 200 and response.json()["reply"] == "Rules"
+    assert "assessment" not in response.json()
+    assert len(observed) == 1 and re.fullmatch(r"\[EMAIL_[A-Z]{12}\]", observed[0])
+    assert "test@example.com" not in str(observed) + response.text
     assert browser.post(BASE + "chat", json=body | {"view": {"page": "workspace"}}).status_code == 422
     assert browser.post(BASE + "chat", json=body | {"references": body["references"] * 6}).status_code == 422
 

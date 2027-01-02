@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react'
 import { Check, LoaderCircle, Mic, Square, Volume2, X } from 'lucide-react'
 import { useLanguage } from '../../language'
+import {maskLocal} from '../../supplier/privacy'
 import { request } from '../flow'
 import { audioBytes, canSpeak, waveBlob } from './media'
 import { clock } from './contracts'
@@ -43,7 +44,7 @@ export function ReadAloud({text,disabled=false}:{text:string;disabled?:boolean})
   function play() {
     if(playing||task.working){stop();return}
     void task.run(async signal=>{
-      const value=await request<{audio:string}>('learn/speak',{text,locale:language,consent:true},signal)
+      const value=await request<{audio:string}>('learn/speak',{text:maskLocal(text),locale:language,consent:true},signal)
       if(signal.aborted)return
       const audio=new Audio(URL.createObjectURL(waveBlob(value.audio)))
       player.current=audio
@@ -156,7 +157,8 @@ export function Dictation({disabled,input,write}:DictationProps) {
   }
   if(!canSpeak()) return null
   const discard=t('Hủy ghi âm','Discard voice note')
-  const notice=t('Dịch vụ ASR sẽ chép lời khi bạn dừng ghi.','The ASR service will transcribe your audio when recording stops.')
+  const notice=t('Dịch vụ ASR nhận bản ghi âm gốc khi bạn dừng ghi. Chỉ nói dữ liệu giả lập.',
+    'The ASR service receives the original audio when recording stops. Only speak synthetic data.')
   const limit=t(`Ghi tối đa ${MAX_VOICE} giây.`,`Record up to ${MAX_VOICE} seconds.`)
   if(recording||asking||task.working)return <div className="lr-dictation lr-listening"
     onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();clear()}}}>

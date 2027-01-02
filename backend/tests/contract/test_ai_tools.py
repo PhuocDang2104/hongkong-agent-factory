@@ -2,6 +2,8 @@
 
 import asyncio
 import json
+from io import BytesIO
+from reportlab.pdfgen.canvas import Canvas
 
 import httpx
 import pytest
@@ -13,7 +15,18 @@ from factory.entrypoints.ai_tools import MAX_SIZE, create_gateway
 
 GATEWAY = "synthetic" * 4
 WAV = b"RIFF\x04\x00\x00\x00WAVE"
-PDF = b"%PDF-1.4\n"
+# Egress now requires a readable, locally inspected PDF, not just a magic prefix.
+_buffer = BytesIO()
+_page = Canvas(_buffer, invariant=True)
+_page.drawString(50, 50, "Invoice 42")
+_page.save()
+PDF = _buffer.getvalue()
+
+
+def test_unreadable_pdf_cannot_reach_external_reader():
+    reader = DocumentReader(transport=httpx.MockTransport(lambda _: pytest.fail("Unexpected egress")))
+    result = request(create_gateway({"ocr": reader}, GATEWAY, 1), "ocr", b"%PDF-1.4\n", "application/pdf")
+    assert result.status_code == 422
 
 
 def request(app, service="capabilities", content=None, media_type="audio/wav", key=GATEWAY):

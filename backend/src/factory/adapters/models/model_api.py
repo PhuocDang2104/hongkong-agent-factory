@@ -11,8 +11,10 @@ from .verification_sol import SOL, verify_once
 from .pip_transport import pip_once
 
 from factory.application.telemetry import observe
+from factory.application.services.privacy import protect_text
 from factory.settings import secret, workflow_release
-from .output_schema import InvalidModelOutput, check_visible_reply, validate_json
+from .output_schema import InvalidModelOutput, check_visible_reply
+from .privacy import protected_json, protected_request
 
 KIMI = "https://api.scnet.ai/api/llm/v1/chat/completions"
 REASONER = "Kimi-K3.1-Pro"
@@ -243,7 +245,7 @@ def chat_request(payload):
             body["parallel_tool_calls"] = False
     if response_format := _response_format(payload):
         body["response_format"] = response_format
-    return body
+    return protected_request(body)
 
 
 def normalize(data, payload):
@@ -285,14 +287,22 @@ def normalize(data, payload):
             raise InvalidModelOutput("unknown_tool")
         if len(calls) > 1 and fn["name"] not in batchable:
             raise InvalidModelOutput("mixed_tool_batch")
-        args = validate_json(fn.get("arguments"), allowed[fn["name"]], tool=True)
+        arguments, args = protected_json(fn.get("arguments"), allowed[fn["name"]], tool=True)
         for field in ("reply", "brief"):
             check_visible_reply(args.get(field), payload.get("_context_keys"))
         output.append({"type": "function_call", "call_id": item["id"], "name": fn["name"],
-                       "arguments": fn["arguments"]})
-        # Kept within the ephemeral tool loop, never included in a Studio answer.
-        if payload["model"] in (REASONER, KIMI_FLASH):
-            output[-1]["provider_message"] = message
+                       "arguments": arguments})
+    if output and payload["model"] in (REASONER, KIMI_FLASH):
+        # Kimi needs its original batch for the next turn. Only carry validated,
+        # protected arguments forward, retaining opaque reasoning and call IDs.
+        replay = {**message, "tool_calls": [
+            {**item, "function": {**item["function"], "arguments": call["arguments"]}}
+            for item, call in zip(calls, output, strict=True)
+        ]}
+        if isinstance(message.get("content"), str):
+            replay["content"] = protect_text(message["content"])
+        for call in output:
+            call["provider_message"] = replay
     if not output:
         content = message.get("content")
         if not isinstance(content, str) or not content.strip():
@@ -300,7 +310,9 @@ def normalize(data, payload):
         check_visible_reply(content, payload.get("_context_keys"))
         fmt = payload.get("text", {}).get("format", {})
         if fmt.get("type") in ("json_object", "json_schema") or "schema" in fmt:
-            validate_json(content, fmt)
+            content, _ = protected_json(content, fmt)
+        else:
+            content = protect_text(content)
         output.append({"type": "message", "role": "assistant",
                        "content": [{"type": "output_text", "text": content}]})
     usage = data["usage"] if isinstance(data.get("usage"), dict) else {}
@@ -353,7 +365,7 @@ def _send_once(payload, timeout, path):
         url = KIMI if model == REASONER else ROUTER + "/chat/completions"
         body = chat_request(payload)
     elif path == "embeddings" and model == EMBEDDING:
-        url, body = ROUTER + "/embeddings", payload
+        url, body = ROUTER + "/embeddings", protected_request(payload)
     else:
         raise ValueError("Unsupported model operation")
     provider = "scnetai" if model == REASONER else "openrouter"

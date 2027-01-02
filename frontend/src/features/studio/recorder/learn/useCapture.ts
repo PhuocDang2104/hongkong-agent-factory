@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createCapture, decode, MAX_FRAMES, MAX_MS, shutdown, snapshot, startDisplay } from './media'
 import type { ImageFrame } from './contracts'
+import {PrivacyScanner} from '../../privateMedia'
 
 type Phase='idle'|'choosing'|'recording'|'paused'|'finishing'|'decoding'|'ready'|'error'
 type Source='tab'|'sheet'|'upload'|'sample'
@@ -15,6 +16,7 @@ export function useCapture() {
   const [omitted,exclude]=useState<number[]>([])
   const [progress,report]=useState(0)
   const [error,fail]=useState('')
+  const [scanning,setScanning]=useState(false)
   const active=useRef<ReturnType<typeof createCapture>|undefined>(undefined)
   const current=useRef(0)
   const local=useRef('')
@@ -34,7 +36,7 @@ export function useCapture() {
   }
   function clear() {
     release()
-    setPhase('idle');time(0);fail('');report(0);connect(undefined)
+    setPhase('idle');time(0);fail('');setScanning(false);report(0);connect(undefined)
     setUrl('');update([]);exclude([])
     accumulated.current=0
   }
@@ -144,15 +146,22 @@ export function useCapture() {
   function toggle(ms:number) {
     exclude(list=>list.includes(ms)?(included.length<MAX_FRAMES?list.filter(n=>n!==ms):list):[...list,ms])
   }
-  function addFrame(video:HTMLVideoElement) {
-    if(included.length>=MAX_FRAMES || frames.length>=30)return
-    const frame=snapshot(video)
-    if(frames.some(f=>f.ms===frame.ms)) {
-      exclude(list=>list.filter(ms=>ms!==frame.ms))
-    } else update(list=>[...list,frame].sort((a,b)=>a.ms-b.ms))
+  async function addFrame(video:HTMLVideoElement) {
+    if(scanning||included.length>=MAX_FRAMES||frames.length>=30||!task.current)return
+    const {signal}=task.current
+    const scanner=new PrivacyScanner()
+    fail('');setScanning(true)
+    try{
+      const frame=await snapshot(video,signal,scanner)
+      if(signal.aborted)return
+      if(frames.some(f=>f.ms===frame.ms)){
+        exclude(list=>list.filter(ms=>ms!==frame.ms))
+      }else update(list=>[...list,frame].sort((a,b)=>a.ms-b.ms))
+    }catch{if(!signal.aborted)fail('PRIVATE_FRAME')}
+    finally{scanner.close();if(!signal.aborted)setScanning(false)}
   }
   const startFailed=phase==='error'&&(error==='PERMISSION'||error==='DISPLAY')
   return {phase,source,elapsed,stream,url,extension,frames,included,progress,error,live,omitted,startFailed,
-    start,upload,sample,stop,clear,pause,toggle,addFrame}
+    start,upload,sample,stop,clear,pause,toggle,addFrame,scanning}
 }
 export type Capture=ReturnType<typeof useCapture>

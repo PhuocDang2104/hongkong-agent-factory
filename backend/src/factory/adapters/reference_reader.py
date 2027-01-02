@@ -176,6 +176,27 @@ def lines(kind, content):
 def extract(kind, raw):
     if not 0 < len(raw) <= MAX_FILE:
         raise ValueError("Invalid reference")
+    if kind.startswith("private-"):
+        kind = kind.removeprefix("private-")
+        # Text extraction cannot attest to hidden/embedded content. Keep it local.
+        if kind == "pdf":
+            from pypdf import PdfReader
+            pdf = PdfReader(BytesIO(raw))
+            if pdf.is_encrypted or pdf.attachments or any(
+                    page.get("/Annots") or page.get("/Resources", {}).get_object().get("/XObject")
+                    for page in pdf.pages):
+                raise ValueError("Unscanned PDF data")
+        elif kind in {"docx", "pptx", "xlsx"}:
+            checked_package(kind, raw, False)
+            with ZipFile(BytesIO(raw)) as archive:
+                for path in archive.namelist():
+                    if not path.endswith((".xml", ".rels")):
+                        raise ValueError("Unscanned Office data")
+                    if re.search(rb'(?:hidden|state)="(?:1|hidden|veryHidden)"', archive.read(path)):
+                        raise ValueError("Hidden Office data")
+        else:
+            raise ValueError("Unexpected media")
+        return extract(kind, raw)
     if kind in {"inspect-docx", "inspect-xlsx", "inspect-pptx"}:
         checked_package(kind.removeprefix("inspect-"), raw, False)
         return {"checked": True}

@@ -11,7 +11,7 @@ from uuid import uuid4
 
 from factory.application import telemetry
 from factory.domain.automation import (
-    MAX_ACTIONS, MAX_SECONDS, Begin, Binding, Decision, ReviewedTask, RunEvent, current_goal, match_row, projection,
+    MAX_ACTIONS, MAX_SECONDS, Begin, Binding, Decision, ReviewedTask, RunEvent, current_goal, projection,
 )
 from factory.domain.direct_browser import Edit, Proposal, safe, validate_plan
 from factory.domain.sheets import ensure
@@ -19,6 +19,7 @@ from factory.domain.workflow import digest
 from factory.sovereign.recorder import Conflict
 
 from .automation import AutomationFactory, card, owner
+from .privacy import Grant, Principal, Vault, scope as privacy_scope, trusted_lookup
 from .teaching import Busy, Unavailable
 
 
@@ -46,6 +47,13 @@ class Run:
     projected: dict[str, str] = field(default_factory=dict)
     mapping_key: str = ""
     slots: tuple[int, ...] = ()
+    privacy: Vault = field(init=False, repr=False)
+    lookup_grant: Grant = field(init=False, repr=False)
+
+    def __post_init__(self):
+        subject = Principal(self.owner, self.agent + ":" + self.version, self.id)
+        self.privacy = Vault(subject, expires=self.until)
+        self.lookup_grant = Grant(subject, "sheet.lookup", self.binding.plan.match)
 
     def command(self, action, **data):
         return {"run": self.id, "seq": self.seq, "action": action, "stage": self.stage, **data}
@@ -69,6 +77,7 @@ class Executions:
         with self.lock:
             self.active.pop((run.owner, run.id), None)
         run.facts.clear()
+        run.privacy.close()
         self.store.finish(run.owner, run.agent, run.id, receipt)
         if status == "verified" and run.authorization == "session" and run.mapping_key and run.slots:
             with self.lock:
@@ -98,7 +107,7 @@ class Executions:
                 self.active[scope, run.id] = run
                 run.busy = True
             try:
-                with self._trace(session, run) as record:
+                with privacy_scope(run.privacy), self._trace(session, run) as record:
                     try:
                         if binding.plan.read_tab:
                             command = run.command("switch")
@@ -169,7 +178,8 @@ class Executions:
                         "lookup": run.lookup}
             with telemetry.observe("lookup" if p.match else "take", "tool", payload=criteria,
                                    input_count=len(rows)) as log:
-                pos = match_row(p, rows, evidence, run.lookup)
+                actor = Principal(owner(session), run.agent + ":" + run.version, run.id)
+                pos = trusted_lookup(actor, run.lookup_grant, p, rows, evidence, run.lookup)
                 log["payload"] = rows[pos]
             if run.lookup and p.destination == "form":
                 run.goal = current_goal(p, rows, run.goal, run.lookup)
@@ -308,7 +318,7 @@ class Executions:
                 raise Conflict
             run.busy = True
         try:
-            with self._trace(session, run, event) as record:
+            with privacy_scope(run.privacy), self._trace(session, run, event) as record:
                 # Browser edits happen in the extension. Only report its acknowledged count, never guess DOM values.
                 if event.action in ("complete", "fail") and run.stage == "applying":
                     name = "browser.recorded" if run.binding.recording else "browser.edit"

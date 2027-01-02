@@ -1,4 +1,5 @@
 import type { ImageFrame } from './contracts'
+import {PrivacyScanner} from '../../privateMedia'
 
 export const MAX_MS = 120_000
 export const MAX_FRAMES = 12
@@ -85,11 +86,13 @@ function paint(video:HTMLVideoElement,canvas:HTMLCanvasElement,maxWidth:number,m
   return context
 }
 
-export function snapshot(video:HTMLVideoElement, ms=Math.round(video.currentTime*1000)): ImageFrame {
+export async function snapshot(video:HTMLVideoElement,signal:AbortSignal,scanner:PrivacyScanner,
+  ms=Math.round(video.currentTime*1000)):Promise<ImageFrame>{
   const canvas=document.createElement('canvas')
   paint(video,canvas,1440,1000)
+  const safe=await scanner.protect(canvas,signal)
   for(const quality of [.86,.73,.56,.38]) {
-    const jpeg=canvas.toDataURL('image/jpeg',quality).split(',')[1]
+    const jpeg=safe.toDataURL('image/jpeg',quality).split(',')[1]
     if (jpeg && jpeg.length<=420000) return {ms,jpeg}
   }
   throw Error('FRAME_TOO_LARGE')
@@ -118,6 +121,7 @@ export async function decode(url:string,signal:AbortSignal,progress:(fraction:nu
   video.preload='auto'
   video.src=url
   const thumb=document.createElement('canvas')
+  const scanner=new PrivacyScanner()
   async function seek(ms:number) {
     if (signal.aborted) throw Error('ABORT')
     const wait=until(video,'seeked',signal)
@@ -149,13 +153,16 @@ export async function decode(url:string,signal:AbortSignal,progress:(fraction:nu
     }
     const selected=keyframes(samples)
     const frames:ImageFrame[]=[]
-    for(const ms of selected) {
+    for(const [index,ms] of selected.entries()) {
       await seek(ms)
-      frames.push(snapshot(video,ms))
-      progress((total+frames.length)/(total+selected.length))
+      try{frames.push(await snapshot(video,signal,scanner,ms))}
+      catch(e){if((e as Error).message!=='PRIVATE_FRAME')throw e}
+      progress((total+index+1)/(total+selected.length))
     }
+    if(!frames.length)throw Error('PRIVATE_FRAME')
     return {frames,length}
   } finally {
+    scanner.close()
     video.removeAttribute('src')
     video.load()
   }

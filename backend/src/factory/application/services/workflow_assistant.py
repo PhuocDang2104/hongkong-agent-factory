@@ -2,11 +2,12 @@
 import re
 from typing import Annotated, Literal
 
-from factory.domain.links import LINK, hide, swap, tidy
+from factory.domain.links import hide, swap, tidy
 from factory.domain.intent import (
     Intent, TRACKER_TRANSFORMS, TRANSFORMS, available_edits, manifests, review_boundaries, summarize,
 )
-from factory.domain.privacy import mask_identity
+from factory.domain.privacy import protect_text
+from factory.application.services.privacy import semantic
 from factory.domain.projects import BRIEF_LIMIT, PIP_EXCHANGES, PIP_REPLY_CHARS
 from factory.domain.report_rules import ReportRules
 from pydantic import Field, model_validator
@@ -80,24 +81,28 @@ class Question(Model):
         return self
 
 
-NUMBER = r"\+?\d(?:[\s.-]?\d){7,}"
-
-
 def mask(text: str) -> str:
-    return re.sub(NUMBER, "[number]", _mask_words(text))
+    return _mask_words(text)
 
 
 def _mask_words(text: str) -> str:
-    text = mask_identity(text)
     text = re.sub(r"(?i)\b(password|token|secret|api[_ -]?key|mật khẩu)\s*[:=]\s*\S+", "[secret]", text)
-    return re.sub(r"[\w.+-]+@[\w.-]+\.\w+", "[email]", text)
+    return protect_text(text, replace=lambda kind, _: {
+        "PHONE": "[number]", "UNKNOWN": "[number]", "EMAIL": "[email]",
+    }.get(kind, "[masked]"))
 
 
 def mask_brief(text: str) -> str:
     """mask() for the brief a person reviews and Factory stores. A link stays whole, including the digits
     that pick its sheet, but loses any login or access key. Pass it through hide() before a model reads it."""
-    return re.sub(f"({LINK.pattern})|{NUMBER}", lambda m: m[1] or "[number]",
-                  _mask_words(swap(text, tidy)), flags=re.I)
+    links = []
+
+    def keep(link):
+        links.append(tidy(link))
+        return f"\0{len(links)}\0"
+
+    safe = _mask_words(swap(text.replace("\0", ""), keep))
+    return re.sub("\0([0-9]+)\0", lambda m: links[int(m[1]) - 1], safe)
 
 
 def supplier_view(config: SupplierConfig):
@@ -281,5 +286,6 @@ def context(question: Question, role: str, items: dict, *,
         visible = {n["id"] for n in workflow["visible_canvas"]["steps"]}
         view["proactive"] = {"focus": question.focus if question.focus in visible else None}
     key = "observed_edit" if question.mode == "suggest" else "latest_question"
-    view[key] = hide(mask(question.prompt)) if observing else mask(question.prompt)
+    value = semantic(mask(question.prompt))
+    view[key] = hide(value) if observing else value
     return view

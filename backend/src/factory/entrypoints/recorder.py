@@ -12,6 +12,9 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import Field
 
 from factory.application import telemetry
+from factory.application.services.privacy import Chats, PrivacyMiddleware, scope as private_scope, semantic
+from factory.adapters.local_ner import detect
+from factory.application.services.privacy_intake import ColumnReview, protected_chat
 from factory.application.ports.documents import DocumentRequest, catalog as document_catalog
 from factory.application.ports.recognition import NoText, RecognitionFailed
 from factory.entrypoints.runtime import router as runtime_router
@@ -69,6 +72,9 @@ async def lifespan(app):
 
 app = FastAPI(openapi_url=None, lifespan=lifespan)
 app.include_router(runtime_router)
+app.add_middleware(PrivacyMiddleware, detector=detect)
+privacy_chats = Chats()
+column_review = ColumnReview()
 workshops, assistant = recorder_services()
 learning = teaching_service()
 documents = document_tools()
@@ -319,15 +325,18 @@ if not PUBLIC:
 
 
 class Attachment(Strict):
+    thread: str | None = Field(default=None, pattern=r"^[a-f0-9-]{36}$")
     name: str = Field(min_length=1, max_length=180, pattern=r"^[^/\\\x00-\x1f]+$")
     data: str = Field(min_length=1, max_length=4_194_304)
 
 
 @app.post("/api/pa/learn/attachment")
 def inspect_attachment(session: Session, body: Attachment):
-    with learning.budget(session):
+    with learning.budget(session), private_scope(privacy_chats.get(session, body.thread)):
         result = read_reference(body.name, body.data)
-        text = training_message(result["text"], learning.catalog())
+        text = training_message(semantic(result["text"]), learning.catalog())
+        if not result["clipped"] and len(text) <= 60_000:
+            column_review.statistics.inspect(session, body.thread, result["text"], text)
         return {"text": text[:60_000], "clipped": result["clipped"] or len(text) > 60_000}
 
 
@@ -350,7 +359,7 @@ async def read_document(session: Session, body: DocumentRequest):
             raise HTTPException(422, "DOCUMENT_NO_TEXT") from None
         except RecognitionFailed:
             raise HTTPException(502, "DOCUMENT_PROVIDER_ERROR") from None
-        text = training_message(result["text"], await asyncio.to_thread(learning.catalog))
+        text = training_message(await asyncio.to_thread(semantic, result["text"]), await asyncio.to_thread(learning.catalog))
         return {**result, "text": text[:60_000], "clipped": result["clipped"] or len(text) > 60_000}
 
 
@@ -427,7 +436,19 @@ def traced(operation, handler, session, body, response):
 
 @app.post("/api/pa/learn/chat")
 def chat(session: Session, body: PipChat, response: Response = None):
-    return traced("pip.chat", projects.discuss, session, body, response)
+    def discuss(subject, request):
+        request, question = column_review.check(subject, request)
+        if question:
+            with learning.budget(subject):
+                return question
+        return projects.discuss(subject, request)
+
+    with private_scope(privacy_chats.get(session, body.thread)):
+        safe = protected_chat(body)
+        result = traced("pip.chat", discuss, session, safe, response)
+        if safe.message != body.message:
+            result = {**result, "protected_message": safe.message}
+        return result
 
 
 @app.get("/api/pa/learn/execution")

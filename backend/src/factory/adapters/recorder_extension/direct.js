@@ -4,7 +4,7 @@
   const clean=s=>String(s??'').replace(/\s+/gu,' ').trim()
   const privateText=/@|(?:https?|data|javascript|file):|www\.|:\/\/|(?:\d[ .()-]?){9,}|[a-z0-9+/=_-]{32,}|\b(?:bearer|sk-|password|passwd|secret|cookie|token|passcode|otp|pin|api.?key|cvv|cvc|credit card|bank account)\b|mật khẩu|mã xác thực|tài khoản|thanh toán|đăng nhập/iu
   const protectedField=/pass(word|code)?|secret|otp|token|login|user.?name|pin\b|cc-|card|cvv|cvc|credit|bank|pay(ment)?\b|email|phone|address|auth|submit|send|delete|publish|confirm|transfer|approve|điện thoại|địa chỉ|gửi|chuyển tiền|phê duyệt|xác nhận|xóa/iu
-  const safe=(v,n)=>v.length<=n&&!privateText.test(v)&&!/[\p{C}]/u.test(v)
+  const safe=(v,n)=>v.length<=n&&!privateText.test(v)&&!atomsSurfaces.privateValue(v)&&!/[\p{C}]/u.test(v)
   const tree=atomsSurfaces
   const {visible,focused}=tree
   const scopes=tree.roots()
@@ -20,7 +20,7 @@
       const p=node.parentElement
       if(!p||!clean(node.nodeValue)||p.closest(controls+',script,style,button,nav,svg,noscript,form,[role=textbox]')||!visible(p))continue
       const block=p.closest('p,li,[role=listitem],[role=article],td,div,article')||p
-      if(block===blocks.at(-1)||block.querySelector(controls))continue
+      if(block===blocks.at(-1)||block.querySelector(controls)||tree.privateCell(block))continue
       if(viewport&&(!onScreen(block)||block.querySelector('[aria-hidden=true],button,script,style')))continue
       blocks.push(block)
     }
@@ -40,7 +40,7 @@
     const cells=[...tr.querySelectorAll('td,th,[role=rowheader],[role=cell],[role=gridcell]')]
     const headings=grid.querySelectorAll('thead tr:last-child th,[role=columnheader]')
     const column=clean(headings[cells.indexOf(cell)]?.innerText)
-    const row=cells.filter(c=>c!==cell&&!c.querySelector(controls)&&visible(c))
+    const row=cells.filter(c=>c!==cell&&!c.querySelector(controls)&&visible(c)&&!tree.privateCell(c))
       .map(c=>clean(c.innerText)).filter(v=>v&&safe(v,80)).slice(0,8)
     if(row.length)return {line:rows.indexOf(tr)+1,row,column}
   }
@@ -67,7 +67,7 @@
     const label=clean(el.getAttribute('aria-label')||column||refs?.map(node=>node.innerText).join(' ')||
       el.labels?.[0]?.innerText||el.placeholder||el.name||title)
     const meta=[label,column,el.name,el.id,el.autocomplete,el.title,el.placeholder,el.dataset.testid].join(' ')
-    if(!label||!safe(label,100)||protectedField.test(meta)||privateText.test(meta))return
+    if(!label||!safe(label,100)||protectedField.test(meta)||privateText.test(meta)||tree.privateField(meta))return
     if(accessible&&(!safe(accessible,100)||protectedField.test(accessible)))return
     const current=editable?el.innerText:select?el.selectedOptions[0]?.label||'':el.value
     const options=select?[...el.options].filter(o=>!o.matches(':disabled')&&o.value).map(o=>o.label):[]
@@ -86,7 +86,7 @@
       if(el.localName!=='summary'&&(!panel||visible(panel)))continue
       const label=clean(el.getAttribute('aria-label')||el.innerText)
       const meta=[label,el.id,el.name,el.title].join(' ')
-      if(!label||!safe(label,100)||privateText.test(meta)||protectedField.test(meta)||
+      if(!label||!safe(label,100)||privateText.test(meta)||protectedField.test(meta)||tree.privateField(meta)||
         /archive|delete|remove|purchase|order now|reset|charge|logout|save|download|subscription|unsubscribe|mua ngay|đặt hàng|tải xuống|lưu thay đổi/iu.test(meta))continue
       links.push({label,el})
       if(links.length>=24)break

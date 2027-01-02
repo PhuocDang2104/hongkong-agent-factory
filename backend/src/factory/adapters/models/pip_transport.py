@@ -7,6 +7,7 @@ from factory.application.telemetry import observe
 
 from .model_retry import current_attempt
 from .output_schema import InvalidModelOutput
+from .privacy import protected_request
 from .verification_sol import SOL
 
 
@@ -71,6 +72,7 @@ def pip_once(payload, headers, timeout, *, router, messages, normalize):
         body = dict(model=payload["model"], messages=messages(payload), tools=tools,
                     reasoning={"effort": "low"}, provider={"require_parameters": True},
                     tool_choice=payload["tool_choice"], max_tokens=payload["max_output_tokens"], stream=False)
+    body = protected_request(body)
     with observe("model.generation", "generation", model=body["model"],
                  provider="openai" if direct else "openrouter", attempt=current_attempt(), fallback=False,
                  payload=body) as record:

@@ -1,6 +1,7 @@
 import {useEffect,useState,type ReactNode} from 'react'
 import {ArrowUpRight, CheckCircle2, MousePointer2} from 'lucide-react'
 import {useLanguage} from '../../language'
+import {maskLocal} from '../../supplier/privacy'
 import {recorderSession,request} from '../flow'
 import type {BrowserLink,DirectEdit,DirectTask} from './browserBridge'
 import './direct.css'
@@ -98,7 +99,9 @@ export function DirectBrowser({link,download}:{link:BrowserLink;download:ReactNo
     <p>{t('Giải nén bản mới vào thư mục cũ, bấm tải lại tiện ích tại chrome://extensions rồi tải lại trang này.',
       'Unzip into the existing folder, reload the extension at chrome://extensions, then reload this tab.')}</p>{download}
   </section>
-  const start=()=>void link.command('direct',{session:recorderSession(),goal:goal.trim().replace(/\s+/g,' '),single}).catch(()=>{})
+  const instruction=goal.trim().replace(/\s+/g,' ')
+  const privateInput=maskLocal(instruction)!==instruction
+  const start=()=>void link.command('direct',{session:recorderSession(),goal:instruction,single}).catch(()=>{})
   return <>
     {status.reason==='unchanged'?<p role="status">{t('Các ô đã khớp.','Fields already match.')}</p>:status.directResult&&<p role="status" className="br-output"><CheckCircle2/>{t('Đã kiểm tra lại','Verified')} {status.done}/{status.steps.length}
       {' · '}{t('Kiểm tra trạng thái lưu tại trang đích.','Check save status on the destination site.')}</p>}
@@ -118,13 +121,15 @@ export function DirectBrowser({link,download}:{link:BrowserLink;download:ReactNo
             placeholder={t('Nêu ô cần điền và cách xác định đúng dòng…','Describe the fields and how to identify the row…')}/>
         </label>
         <div className="br-row">
-          <button disabled={link.busy||!goal.trim()||goal.length>3000} className="lr-primary" data-direct-mode={single?'single':'pair'} onClick={start}>
+          <button disabled={link.busy||privateInput||!instruction||goal.length>3000} className="lr-primary" data-direct-mode={single?'single':'pair'} onClick={start}>
             {t('Bắt đầu phiên','Start session')}</button>
           <button className="lr-subtle" onClick={()=>{setSingle(false);write(t(
             'Đọc tin nhắn mới nhất. Tìm dòng trùng tên mặt hàng, điền tiến độ và người phụ trách theo nguyên văn. Giữ nguyên các ô khác.',
             'Read the latest message. Match the item name and copy the exact status and owner. Leave other cells unchanged.'))}}>
             {t('Dùng yêu cầu mẫu','Use sample task')}</button>
         </div>
+        {privateInput&&<p role="alert">{t('Hãy bỏ dữ liệu riêng tư khỏi yêu cầu và mô tả tên cột cần dùng.',
+          'Remove private values from the task and describe the column names to use.')}</p>}
         <small>{t('Mỗi phiên kéo dài 5 phút. Chỉ hỗ trợ văn bản và ô nhập trên web. Không tự gửi biểu mẫu.',
           'Sessions last 5 minutes. Visible text and web fields only. No form submission.')}</small>
       </section>}

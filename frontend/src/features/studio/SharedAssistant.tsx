@@ -152,6 +152,7 @@ function ToolUse({turn}:{turn:ChatTurn}){
   if(!tools.length)return null
   const labels:Record<string,string>={
     read_results:t('Kết quả đang xem','Current results'),query_table:t('Tra bảng','Table query'),
+    'sheet.aggregate':t('Tính trên bảng nội bộ','Local calculation'),
     graph_details:t('Tra graph','Graph lookup'),read_connector:t('API mẫu','Sample API'),
     prepare_table:t('Thử dữ liệu mẫu','Sample check'), prepare_extension:t('Viết và thử kỹ năng','Write and test skill'),
     reuse_extension:t('Dùng kỹ năng đã duyệt','Approved skill'),

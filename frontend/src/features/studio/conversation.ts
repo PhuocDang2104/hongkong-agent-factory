@@ -4,7 +4,7 @@ import {PromptDrafts} from './assistant/promptDrafts'
 import {request} from './recorder/flow'
 import {browserInventory} from './recorder/learn/browserBridge'
 import type {ExecutionPlan} from './assistant/execution'
-import {maskLocal} from './supplier/privacy'
+import {maskLocal,protectedHistory} from './supplier/privacy'
 import {planningRecipes} from './assistant/recipeLibrary'
 import {studioContext,useReferences,type AttachmentLabel} from './assistant/references'
 import type {Assessment} from './assistant/Intake'
@@ -45,14 +45,15 @@ function fresh():Library {
 export const conversationKey=()=>scoped('atoms.pa.conversations.v1')
 const temporary=new Map<string,Library>()
 function store(key:string,next:Library){
-  const json=JSON.stringify(next)
+  const clean=protectedHistory(next)
+  const json=JSON.stringify(clean)
   try {
     localStorage.setItem(key,json)
     temporary.delete(key)
     try{sessionStorage.removeItem(key)}catch{ /* Storage partition unavailable. */ }
     return true
   }catch{
-    temporary.set(key,next)
+    temporary.set(key,clean)
     try{sessionStorage.setItem(key,json)}catch{ /* Memory only. */ }
     return false
   }
@@ -84,8 +85,9 @@ function load(key:string):Library {
        &&value.threads.every((x:Thread)=>typeof x.id==='string'&&Array.isArray(x.turns)
          &&x.turns.every(t=>typeof t.user==='string'&&typeof t.reply==='string'&&Array.isArray(t.tools)))
        &&Array.isArray(value.notes)&&value.notes.every((s:unknown)=>typeof s==='string')){
-      const active=activeChats(value)
-      if(active!==value)store(key,active)
+      const active=protectedHistory(activeChats(value))
+      // Upgrade old locally saved transcripts, without a storage-event loop across tabs.
+      if(JSON.stringify(active)!==JSON.stringify(value))store(key,active)
       return active
     }
   } catch { /* Keep working without browser storage. */ }
@@ -97,7 +99,11 @@ const projectKey=(id:string)=>scoped('atoms.pip.project.'+id)
 export function projectChat(id:string):Exchange[]{
   try {
     const saved=JSON.parse(localStorage.getItem(projectKey(id))??'null')
-    if(Array.isArray(saved)&&saved.every(m=>typeof m.user==='string'&&typeof m.reply==='string'))return saved
+    if(Array.isArray(saved)&&saved.every(m=>typeof m.user==='string'&&typeof m.reply==='string')){
+      const clean=protectedHistory(saved)
+      if(JSON.stringify(clean)!==JSON.stringify(saved))localStorage.setItem(projectKey(id),JSON.stringify(clean))
+      return clean
+    }
   }catch{ /* The private introduction is optional on another device. */ }
   return load(conversationKey()).threads.find(thread=>thread.id===id)?.turns??[]
 }
@@ -216,7 +222,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
   const draftFor=(item:Thread)=>drafts.read(draftKey(item))
   const text=useSyncExternalStore(drafts.subscribe,()=>draftFor(thread))
   const write=(value:SetStateAction<string>)=>drafts.write(draftKey(thread),value)
-  const files=useReferences(key+':'+thread.id,t)
+  const files=useReferences(key+':'+thread.id,t,thread.id)
   const busy=!!pending||!!files.loading
   const input=useRef<HTMLTextAreaElement>(null)
   const feed=useRef<HTMLDivElement>(null)
@@ -347,13 +353,13 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
     if(!message||message.length>messageLimit||files.loading)return
     const role=employeeSession()
     return command('chat',async signal=>{
-      setOutgoing(message)
+      setOutgoing(maskLocal(message))
       const [agent,inventory]=view.discovery?await Promise.all([studioContext(),browserInventory()]):[view.agent,undefined]
       if(signal.aborted||key!==conversationKey())return
       const history=historyForModel(turns,view.discovery)
       const last=turns.at(-1)
       const question=last?.fileKey===files.key?last.assessment?.conflict:undefined
-      const answer=await request<Response>('learn/chat',{
+      const {protected_message,...answer}=await request<Response & {protected_message?:string}>('learn/chat',{
         message,locale:language,...(view.discovery?{input_reports:!!role,thread:thread.id,references:files.payload,
           decision_version:2,...inventory,...planningRecipes(),
           resolution:question?.schemaVersion===1?{conflictId:question.conflictId,evidenceDigest:question.evidenceDigest}:undefined}:{}),
@@ -375,8 +381,8 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
         }else answer.discovery={...answer.discovery,...offer}
       }
       if(demo)answer.memory=null
-      change([...turns,{...answer,id:crypto.randomUUID(),user:message,fileKey:files.key,
-        attachments:files.pending.length?files.pending:undefined}])
+      change([...turns,protectedHistory({...answer,id:crypto.randomUUID(),user:protected_message??message,fileKey:files.key,
+        attachments:files.pending.length?files.pending:undefined})])
       files.sent()
       if(value===text)write('')
       requestAnimationFrame(()=>{

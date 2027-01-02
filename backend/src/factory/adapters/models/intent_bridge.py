@@ -4,6 +4,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict
 
 from factory.application.ports.intent import Intent, IntentUnavailable
+from factory.application.services.privacy import protect_text
 
 
 class Classification(BaseModel):
@@ -23,7 +24,7 @@ class IntentBridge:
                 transport=self.transport, timeout=3, follow_redirects=False, trust_env=False
             ) as client:
                 result = await client.post(
-                    self.url, headers={"Authorization": f"Bearer {self.token}"}, json={"text": text}
+                    self.url, headers={"Authorization": f"Bearer {self.token}"}, json={"text": protect_text(text)}
                 )
                 result.raise_for_status()
                 return Classification.model_validate_json(result.content).intent

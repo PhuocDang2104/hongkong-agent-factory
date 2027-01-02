@@ -738,7 +738,7 @@ export function useWorkshop(data: Studio, now: number, initial: NonNullable<Retu
     if (report && data.bank && !data.bank.policies.some(p=>p.code===reports[report][0])) {
       const time = Date.now()/1000
       const version = session.versions.length
-      push({ ...session, messages:[...session.messages, {role:'You',text:prompt,time,version},
+      push({ ...session, messages:[...session.messages, {role:'You',text:maskLocal(prompt),time,version},
         {role:'Query',text:'This register is outside your current workspace.',time,version}] })
       draft((prev) => ({ ...prev, [session.id]: '' }))
       return

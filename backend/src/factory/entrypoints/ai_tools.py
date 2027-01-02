@@ -95,6 +95,8 @@ def create_gateway(
                 return {"text": text}
         except NoText:
             raise HTTPException(422, "NO_TEXT") from None
+        except ValueError:
+            raise HTTPException(422, "PRIVATE_OR_UNREADABLE_MEDIA") from None
         except TimeoutError:
             raise HTTPException(504, "ATOMS_TIMEOUT") from None
         except RecognitionFailed:

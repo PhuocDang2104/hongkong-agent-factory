@@ -1,5 +1,6 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {MousePointer2} from 'lucide-react'
+import {maskLocal} from '../../supplier/privacy'
 import {useLanguage} from '../../language'
 import {request} from '../flow'
 import {waveBlob} from '../learn/media'
@@ -83,7 +84,7 @@ export function usePlayback({s,room}:Desk,modalOpen:boolean){
       if(signal.aborted)return
       let blob=cache.current.get(key)
       if(!blob){
-        const sending=request<{audio:string}>('learn/speak',{locale:language,text:body,consent:true},AbortSignal.timeout(22000))
+        const sending=request<{audio:string}>('learn/speak',{locale:language,text:maskLocal(body),consent:true},AbortSignal.timeout(22000))
         flight.current=sending
         wait(true)
         try{

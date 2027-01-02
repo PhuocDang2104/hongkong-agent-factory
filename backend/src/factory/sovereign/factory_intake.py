@@ -5,7 +5,7 @@ from time import monotonic
 from langgraph.graph import END
 
 from factory.application.services.skill_registry import registry
-from factory.application.services.teaching import Unavailable, training_message
+from factory.application.services.teaching import Unavailable, shareable
 from factory.application.services.verification_runner import pinned_suite, verify_candidate
 from factory.application.telemetry import observe
 from factory.domain.generated_skill import Candidate, SkillContract
@@ -103,7 +103,7 @@ class FactoryIntake(StudioProject):
                    "UNAPPROVED_SKILL")
             decision = "REUSE"
         for value in fields:
-            ensure("[masked]" not in training_message(value, catalog)
+            ensure(shareable(value, catalog, [])
                    and not re.search(r"https?://|\btoken\s*[:=]", value, re.I), "PRIVATE_BRIEF")
         return {"decision": decision, "plan": plan}
 
