@@ -1,4 +1,3 @@
-import { TraceLink } from './TraceLink'
 import { ChevronDown, CircleCheck, CircleAlert, History } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Actions } from './Panels'
@@ -62,7 +61,6 @@ export function RunHistory({work, ops, openDesk}: Pick<Actions,'work'|'ops'|'ope
     : desk && record?.history.map((entry,index) => (
       <RunCard key={entry.at + ':' + entry.version + ':' + index} at={entry.at} status={entry.status} trigger={entry.trigger}
         version={entry.version} label={receiptSummary(entry.summary,vi)}>
-        <TraceLink run={entry.traceRun}/>
         {desk.id === supplierId
           ? <p>{entry.lines.join(' · ') || t('Mở các bước trên Canvas để xem chi tiết.', 'Open the nodes on the canvas to inspect the current run.')}</p>
           : <Result ops={ops} desk={desk} record={record} index={index} choose={openDesk} />}

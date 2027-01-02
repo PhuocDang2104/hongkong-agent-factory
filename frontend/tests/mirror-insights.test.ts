@@ -1,5 +1,8 @@
 import { createHash } from 'node:crypto'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { Suggestions } from '../src/features/studio/assistant/Suggestions'
 import { canAutomate, sampleReport, summary, type Suggestion } from '../src/features/studio/mirror/analysis'
 import { field } from '../src/features/studio/mirror/labels'
 import { sampleMessage } from '../src/features/studio/mirror/message'
@@ -10,6 +13,17 @@ import { messageLimit } from '../src/features/studio/conversation'
 describe('Proactive Assistant messages', () => {
   const extract = { decision: 'create', action: 'extract', title: 'Table', reason: 'Repeated transfer',
     human: 'Check the rows.', prompt: 'Build a table.' } as const
+  it('labels analyzed samples but never labels a real session or inserts the example files',()=>{
+    const item={...extract,evidence:['P1']}
+    const show=(sample:boolean)=>renderToStaticMarkup(createElement(Suggestions,{
+      sample,example:false,busy:false,tasks:[item],automate:()=>{},
+      review:{report:{...sampleReport,started:sample?0:12345},analysis:{source:'rules',model:null,suggestions:[item]}},
+    }))
+    expect(show(true)).toContain('Example — Table')
+    const session=show(false)
+    expect(session).toContain('Steps repeated 9 times')
+    expect(session).not.toMatch(/Example — |Show example|Tien_do_mua_sam|IT Procurement/)
+  })
   it('excludes deferred or blank drafts before displaying automation buttons', () => {
     const item = { ...extract, evidence: ['P1'] }
     expect(canAutomate(item)).toBe(true)
@@ -22,11 +36,18 @@ describe('Proactive Assistant messages', () => {
       const { analysis, report } = sampleReview(vi, true)
       const [manual, ...originals] = analysis.suggestions
       expect(originals).toEqual(sampleReview(vi).analysis.suggestions)
-      expect(manual.evidence).toEqual(['S1'])
+      expect(manual.evidence).toEqual(['S1','P1'])
+      expect(manual.prompt.startsWith(vi?'Ví dụ — ':'Example — ')).toBe(true)
+      expect(manual.prompt).toContain(vi?'12 lần chuyển giữa Zalo và Excel':'12 switches between Zalo and Excel')
+      expect(manual.prompt).toContain(vi?'lặp lại 9 lần':'On 9 occasions')
+      expect(manual.prompt.match(/^\d\. /gm)).toHaveLength(5)
+      expect(manual.prompt).toContain(manual.exampleRow!.columns.join(' | '))
+      expect(manual.prompt).toContain(manual.exampleRow!.values.join(' | '))
       expect(manual.prompt.length).toBeLessThan(messageLimit)
       expect(manual.prompt).toContain(manual.reason)
       expect(manual.prompt).toContain(vi ? 'Tôi tự cập nhật bảng tính gốc' : 'I update the original spreadsheet myself')
-      expect(manual.prompt).not.toMatch(/Zalo|Excel|https?:|monitor|theo dõi/i)
+      expect(manual.prompt).not.toMatch(/https?:|monitor|theo dõi/i)
+      expect(manual.prompt.split(vi?'Tạo agent':'Create a manual agent').at(-1)).not.toMatch(/Zalo|Excel/)
       expect(await withContext(manual, report, vi)).toBe(manual.prompt)
       expect(manual.open).toBeUndefined()
     }
@@ -171,6 +192,18 @@ describe('A prompt written from what this device recorded', () => {
   it('lists the columns of a register the person keeps by hand', async () => {
     extension({ ...full, moves: [], routine: [step('edit', from, 'C'), step('select', from, 'Trạng thái')] })
     expect(await withContext(item, report, true)).toContain('- Các cột cần có: Mirror thấy tôi cập nhật cột C và ô “Trạng thái”. Hãy hỏi tôi tên tiêu đề của từng cột và còn cột nào nữa.')
+  })
+  it('retains services without links and asks before filling partial or ambiguous column moves',async()=>{
+    extension({source:[from,to],target:[to,from],
+      moves:[{from:'B',to:'C',count:2},{from:'D',to:'',count:1}],
+      routine:[{service:'chat',action:'copy',spot:'Order'}, {service:'sheet',action:'paste',spot:'C'}]})
+    const result=await withContext(item,report,false)
+    expect(result).toContain('In chat, copy')
+    expect(result).toContain('In a spreadsheet, paste into column C')
+    expect(result).toContain('confirm the missing source and destination fields')
+    expect(result).toContain(open.take)
+    expect(result).toContain(open.fill)
+    expect(result).toContain(open.hand)
   })
   it('keeps the questions when the extension is older, missing or answers with something else', async () => {
     const odd = { link: 'javascript:alert(1)', name: 'x', sheet: 'y' }

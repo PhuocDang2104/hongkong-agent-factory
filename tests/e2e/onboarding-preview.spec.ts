@@ -24,6 +24,28 @@ async function checkStop(page:Page,id:string) {
 
 test.describe('Standalone preview routes',()=>{
 test.skip(!preview, 'Local fixture links only')
+for(const [lang,width] of [['en',1280],['vi',390]] as const) {
+  test('Mirror labels example messages and prompts in '+lang,async({page})=>{
+    const vi=lang==='vi'
+    const sent:string[]=[]
+    page.on('request',r=>{if(r.url().includes('/learn/chat'))sent.push(r.url())})
+    await page.setViewportSize({width,height:840})
+    await page.goto('/?view=pa&mode=suggestions&lang='+lang)
+    const cards=page.locator('.pa-suggestions article')
+    await expect(cards).toHaveCount(3)
+    for(const card of await cards.all())await expect(card).toHaveAccessibleName(vi?/^Ví dụ — /:/^Example — /)
+    await cards.first().getByRole('button',{name:vi?'Xem ví dụ':'Show example'}).click()
+    await expect(cards.first().locator('td')).toHaveText(vi?['Máy in','Đang chờ báo giá','Lan']:['Printer','Awaiting quote','Lan'])
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+    await cards.first().getByRole('button',{name:vi?'Xem yêu cầu':'Review prompt'}).click()
+    await expect(page.locator('.pa-greeting h1')).toHaveText(vi?'Yêu cầu mẫu':'Example prompt')
+    const prompt=page.locator('#lr-message')
+    await expect(prompt).toHaveValue(vi?/12 lần chuyển[\s\S]*9 lần[\s\S]*Mặt hàng \| Trạng thái/:/12 switches[\s\S]*9 occasions[\s\S]*Item \| Status/)
+    await prompt.fill('My own task')
+    await expect(page.locator('.pa-greeting h1')).not.toHaveText(vi?'Yêu cầu mẫu':'Example prompt')
+    expect(sent).toEqual([])
+  })
+}
 test('the intro waits for Start tour, including replay and skip',async({page})=>{
   await page.goto('/')
   await expect(page.getByRole('heading',{name:'Welcome to ATOMS'})).toBeVisible()

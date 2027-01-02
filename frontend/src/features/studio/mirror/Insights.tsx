@@ -41,7 +41,7 @@ function Dashboard({ current, mirror, openMessages }: Props & { current: Report 
     try {
       const candidates = await account.mirror(summary(report, language, mirror.nextTurn()), task.signal)
       const analysis=sample?withSampleContext(candidates,language==='vi'):candidates
-      const response=paQueryEnabled?await checkOffers(analysis,language,task.signal):
+      const response=paQueryEnabled?await checkOffers(analysis,language,task.signal,undefined,sample?'example':'live'):
         {...analysis,suggestions:analysis.suggestions.filter(item=>!canAutomate(item))}
       if (task.signal.aborted) return
       setSnapshot(undefined)

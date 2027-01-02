@@ -49,7 +49,7 @@ export async function withContext(item: Suggestion, report: Report, vi: boolean)
   }).filter(m => m.count > 0 && (m.from || m.to))
   const routine = list(context.routine, 24).flatMap(value => {
     const { action, service, place, spot } = (value ?? {}) as Partial<Step>
-    return action && Object.hasOwn(verbs, action) && typeof service === 'string'
+    return action && Object.hasOwn(verbs, action) && typeof service === 'string' && /^[a-z]+$/.test(service)
       ? [{ action, service, place: checked(place), spot: line(spot, 60) }] : []
   })
 
@@ -83,7 +83,9 @@ export async function withContext(item: Suggestion, report: Report, vi: boolean)
       const [plainVi, plainEn, atVi, atEn] = verbs[action]
       const done = name && atVi && atEn ? t(atVi, atEn) + ' ' + spot(name) : t(plainVi, plainEn)
       const back = at !== undefined && at !== key && seen.has(key)
-      told.push((back ? t(`Quay lại ${where}, `, `Back in ${where}, `) : '') + done + '.')
+      const location = back ? t(`Quay lại ${where}, `, `Back in ${where}, `)
+        : !place && at !== key ? t(`Trong ${where}, `, `In ${where}, `) : ''
+      told.push(location + done + '.')
       seen.add(key)
       at = key
     }
@@ -99,23 +101,26 @@ export async function withContext(item: Suggestion, report: Report, vi: boolean)
     `- Columns: Mirror saw me update ${joined(touched.map(spot))}. ${touched.some(s => letters.test(s)) ? 'Ask me for the header of each column and any others.' : 'Ask me if there are more.'}`)
   if (moves.length) {
     const unnamed = moves.some(m => letters.test(m.from) || letters.test(m.to))
+    const incomplete = moves.some(m => !m.from || !m.to)
     lines.columns = [t('- Các cột cần có, đúng thứ tự tôi chép:', '- Columns, in the order I copy them:'),
       ...moves.map(({ from, to, count }, i) => `  ${i + 1}) ` + t(
         `${from ? spot(from) : 'phần tôi chọn'} ở nguồn → ${to ? spot(to) : 'chỗ tôi chọn'} ở nơi nhận, ${count} lần`,
         `${from ? spot(from) : 'the part I select'} in the source → ${to ? spot(to) : 'the spot I select'} in the destination, ${count} times`)),
-      unnamed ? t('  Mirror chỉ thấy chữ cái của cột. Hãy hỏi tôi tên tiêu đề của từng cột, đừng tự đặt tên.',
+      incomplete ? t('  Hỏi tôi xác nhận các cột nguồn và cột đích còn thiếu trước khi ghép dữ liệu.',
+        '  Ask me to confirm the missing source and destination fields before mapping values.')
+      : unnamed ? t('  Mirror chỉ thấy chữ cái của cột. Hãy hỏi tôi tên tiêu đề của từng cột, đừng tự đặt tên.',
         '  Mirror only sees column letters. Ask me for the header of each column and do not make up names.')
         : t('  Dùng đúng các tên này. Còn cột nào nữa thì hỏi tôi.', '  Use exactly these names. Ask me if there are more.')].join('\n')
     const from = each('from'), to = each('to'), origin = source[0] && called(source[0])
     const rows = moves.every(m => letters.test(m.from))
-    if (open.take && from.length) lines.take = t(
+    if (open.take && from.length && moves.every(m=>m.from) && source.length<=1) lines.take = t(
       `${numbered(open.take)}Khi tôi bấm Run, hiện ô để tôi dán ${joined(from)}${origin ? ' lấy từ ' + origin : ''}.${rows ? ' Mỗi dòng dán vào là một dòng của bảng.' : ''}`,
       `${numbered(open.take)}When I press Run, show a box where I paste ${joined(from)}${origin ? ' from ' + origin : ''}.${rows ? ' Each pasted line is one row.' : ''}`)
     const pairs = moves.filter(m => m.from && m.to)
-    if (open.fill && pairs.length) lines.fill = t(
+    if (open.fill && pairs.length && !incomplete) lines.fill = t(
       `${numbered(open.fill)}Xếp bảng theo thứ tự ở nơi nhận: ${joined(pairs.map(m => `${spot(m.to)} lấy từ ${spot(m.from)}`))}. Giữ nguyên chữ, số và định dạng như trong nguồn.`,
       `${numbered(open.fill)}Lay out the table in the order of the destination: ${joined(pairs.map(m => `${spot(m.to)} from ${spot(m.from)}`))}. Keep words, numbers and formats exactly as in the source.`)
-    if (open.hand && to.length && target[0] && called(target[0])) lines.hand = t(
+    if (open.hand && to.length && moves.every(m=>m.to) && target.length===1 && called(target[0])) lines.hand = t(
       `${numbered(open.hand)}Sau khi tôi duyệt, giữ bảng trong kết quả của lần chạy. Tôi tự dán vào ${joined(to)} ở ${called(target[0])}.`,
       `${numbered(open.hand)}After my approval, keep the table in the run result. I will paste it into ${joined(to)} in ${called(target[0])} myself.`)
   }

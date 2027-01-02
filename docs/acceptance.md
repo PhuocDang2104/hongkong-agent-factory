@@ -1,5 +1,16 @@
 # Nghiệm thu ATOMS
 
+## Gỡ liên kết View Trace khỏi Studio · 02/01/2027
+
+Đã gỡ liên kết ở cả 10 vị trí trên Canvas, trong lịch sử, bảng kết quả, Trợ lý và Recorder. Giữ cơ chế ghi nhận lần chạy. Kiểm tra local đạt TypeScript, ESLint, 93 kiểm thử Vitest và 4 ca Chrome. Sau khi chạy mẫu trên Canvas, thanh công cụ tiếng Anh ở 1280 px và tiếng Việt ở 390 px đều hiện đủ nút chạy và không còn liên kết mở trace.
+
+## Mirror và gợi ý mẫu của Pip · 02/01/2027
+
+- Ở `/?view=pa&mode=suggestions`, tiêu đề từng gợi ý mẫu có chữ **Example** hoặc **Ví dụ**, kể cả khi đã phân tích lại dữ liệu mẫu. Mở **Show example** để đối chiếu tin nhắn với dòng kết quả. **Review prompt** đưa yêu cầu vào ô soạn để xem và sửa. Chưa có tin nhắn nào gửi đi ở bước này.
+- Mẫu mua sắm phân biệt 12 lần chuyển ứng dụng và 9 lần lặp chuỗi sao chép, dán, lưu. Tin nhắn minh họa do người dùng cung cấp riêng. Bản nháp nêu cách xử lý ô thiếu, bước duyệt và người cập nhật bảng gốc. Bản mẫu trước vẫn được kiểm tra theo đúng cặp yêu cầu và mô tả của nó.
+- Với dữ liệu phiên, kiểm tra riêng trường hợp chỉ đổi ứng dụng, thiếu liên kết, thiếu cột hoặc có nhiều tệp. Bản nháp cần hỏi lại khi chưa xác định được nguồn và đích. Không dùng dữ liệu mẫu để điền vào phiên thật.
+- Đã kiểm tra local bằng dữ liệu giả. TypeScript, ESLint, 74 kiểm thử frontend, 76 kiểm thử backend và 10 ca Chrome đều đạt. Đã so khớp cả nội dung lẫn mô tả tiếng Anh giữa Studio và Factory. Trên Windows, bộ kiểm thử dùng đường dẫn Node và tệp đánh giá được dựng từ mã Studio tại máy. Giao diện tiếng Anh và tiếng Việt đã kiểm tra ở các chiều rộng 320, 390 và 1366 px. Chưa kiểm tra với phiên ghi thật hoặc phát hành bản này.
+
 ## Skill Recorder khi đang quay · 02/01/2027
 
 - Đổi bố cục bộ đếm và các nút điều khiển. Thước thời gian dùng cùng `elapsed` và `MAX_MS` với bộ ghi. Trạng thái thoại, ảnh đã chia sẻ và bản nháp nằm chung một hàng. Mục xem trước vẫn dùng video từ luồng đang ghi.

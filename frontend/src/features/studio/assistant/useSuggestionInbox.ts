@@ -25,7 +25,7 @@ export function useSuggestionInbox({ review, sample }: MirrorState, enabled: boo
   const current = useMemo(() => {
     if (!enabled) return
     if (!sample) return review
-    return review ? { ...review, analysis: withSampleContext(review.analysis, vi) } : sampleReview(vi, !!account)
+    return review ? { ...review, analysis: withSampleContext(review.analysis, vi) } : sampleReview(vi, !!account || guidePreview)
   }, [enabled, review, sample, vi, account])
   const [verified,show]=useState<{source:Analysis;account:typeof account;checked:Analysis;pending?:boolean;failed?:boolean}>()
   // Keep the synthetic example out of live Mirror sessions and normal proposal checks.
@@ -35,7 +35,7 @@ export function useSuggestionInbox({ review, sample }: MirrorState, enabled: boo
     const abort=new AbortController()
     const source=current.analysis
     const example = sample && !review
-    const context = example && language === 'en' ? 'example' : 'live'
+    const context = sample ? 'example' : 'live'
     let checked: Analysis = {...source, suggestions: []}
     const publish = (suggestions: Suggestion[]) => {
       checked = {...source, suggestions}
@@ -71,12 +71,20 @@ export function useSuggestionInbox({ review, sample }: MirrorState, enabled: boo
     return ()=>abort.abort()
   },[current,enabled,viewing,language,attempt,account,sample,review,illustrative])
   const gate=verified?.account===account && verified?.source===current?.analysis?verified:undefined
-  const tasks=illustrative ? current.analysis.suggestions.filter(canAutomate).slice(0,1).map(item=>({
-    ...item,title:chatName,reason:'You copied three Teams requests into Excel.',
-    human:'I can put each item and quantity in a new row.',
-    offer:requests.slice(0,3).map(r=>r.message).join(' · '),prompt:chatPrompt,
+  const tourExample = illustrative && walking
+  const tasks: Suggestion[] = tourExample ? [{
+    evidence:['P1'],decision:'create',action:'extract',title:chatName,
+    reason:t('Trong ví dụ này, ba yêu cầu được chép từ Teams sang Excel.', 'In this example, three requests were copied from Teams into Excel.'),
+    human:t('Pip có thể tách mặt hàng và số lượng thành từng dòng.', 'Pip can put each item and quantity in a new row.'),
+    offer:requests.slice(0,3).map(r=>r.message).join(' · '),
+    prompt:t('Ví dụ — Nhập yêu cầu từ Teams vào Excel.\nTách mỗi tin nhắn thành một dòng gồm mặt hàng và số lượng. Để trống ô thiếu dữ liệu và cho tôi duyệt bảng.',
+      'Example — '+chatPrompt+'\nUse one row per message. Leave missing values blank and show me the rows for review.')+
+      '\n\n'+requests.map(r=>r.message).join('\n'),
     ask:false,continuous:false,
-  })) : gate?.checked.suggestions.filter(canAutomate)??[]
+  }] : guidePreview && illustrative
+    // Standalone preview has no Factory server. Show the sample cards outside the guided tour.
+    ? current.analysis.suggestions.map(item=>({...item,continuous:!item.exampleRow,ask:!item.exampleRow}))
+    : gate?.checked.suggestions.filter(canAutomate)??[]
   const incoming=illustrative || (gate&&!gate.pending)?tasks:current?.analysis.suggestions.filter(canAutomate)??[]
 
   // Only the demo's language-independent task IDs and arrival time persist.
@@ -112,10 +120,11 @@ export function useSuggestionInbox({ review, sample }: MirrorState, enabled: boo
 
   const notice: PipNotice | undefined = incoming.length ? {
     at, count: incoming.length, unread: unread && !viewing, markRead,
-    summary: gate&&!gate.pending?tasks.map(item => item.title).join(' · '):
-      t('Xem các việc lặp lại để kiểm tra khả năng tự động hóa.', 'Review repeated tasks with Factory.'),
+    summary: (sample ? t('Ví dụ — ', 'Example — ') : '') + (gate&&!gate.pending || illustrative ? tasks.map(item => item.title).join(' · '):
+      sample ? t('Xem gợi ý từ nhật ký mẫu.', 'Explore suggestions from a sample log.')
+        : t('Xem các việc lặp lại để kiểm tra khả năng tự động hóa.', 'Review repeated tasks with Factory.')),
   } : undefined
-  return { notice, feed: { review: current, tasks, sample, example: !review, illustrative,
+  return { notice, feed: { review: current, tasks, sample, example: !review, illustrative:tourExample,
     checking: !illustrative && !!(current&&(!gate||gate.pending)),
     retry: gate?.failed ? () => { show(undefined);retry(n=>n+1) } : undefined,
   } }

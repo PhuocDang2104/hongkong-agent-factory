@@ -21,11 +21,12 @@ function Observed({ item, report }: { item: Suggestion; report: Report }) {
     const swap = ref.startsWith('S') ? report.switches[n] : undefined
     if (swap) return <p key={ref}>{t(`Chuyển qua lại giữa ${swap.between.map(k => placeName(k, vi)).join(' và ')} ${swap.count} lần.`,
       `Switched between ${swap.between.map(k => placeName(k, vi)).join(' and ')} ${swap.count} times.`)}</p>
-    const pattern = report.patterns[n]
+    const pattern = ref.startsWith('P') && report.patterns[n]
     if (!pattern) return null
     return <div key={ref}>
       <p>{t(`Các bước lặp lại ${pattern.count} lần:`, `Steps repeated ${pattern.count} times:`)}</p>
       <ol>{pattern.steps.map((code, i) => <li key={i}>{capital(step(code, vi))}</li>)}</ol>
+      {pattern.cases > 0 && <p>{t(`Số hồ sơ phân biệt được: ${pattern.cases}`, `Distinct records identified: ${pattern.cases}`)}</p>}
       {!!pattern.fields?.length && <p>{t('Loại ô: ', 'Fields: ')}{pattern.fields.map(f => field(f, vi)).join(', ')}</p>}
     </div>
   })
@@ -43,7 +44,7 @@ function Message({ item, review, sample, example, illustrative, busy, automate }
   useEffect(() => { shown.current = true; return () => { shown.current = false } }, [])
   async function start() {
     setFilling(true)
-    const prompt = tourExample ? item.prompt : await withContext(item, report, vi)
+    const prompt = sample ? item.prompt : await withContext(item, report, vi)
     // The person may have left for another page while the extension was answering.
     if (!shown.current) return
     setFilling(false)
@@ -55,8 +56,8 @@ function Message({ item, review, sample, example, illustrative, busy, automate }
   return <article className="pa-incoming" aria-labelledby={id + '-title'}>
     <Pip motion="idle" />
     <div className="pa-bubble">
-      <h2 id={id + '-title'}>{item.title}</h2>
-      <p>{activity.split(/(\d+ (?:lần|lượt|times)|[\w-]+\.(?:xlsx|pdf))/g).map((part, i) =>
+      <h2 id={id + '-title'}>{sample && t('Ví dụ — ', 'Example — ')}{item.title}</h2>
+      <p>{activity.split(/(\d+ (?:lần|lượt|times|switches|occasions)|[\w-]+\.(?:xlsx|pdf))/g).map((part, i) =>
         i % 2 ? <strong key={i}>{part}</strong> : part)}</p>
       <p>{offer}</p>
       {item.ask && <p className="pa-ask">{scopeNote(item, t)}</p>}
@@ -68,15 +69,22 @@ function Message({ item, review, sample, example, illustrative, busy, automate }
           setExpanded(!expanded)
           if (!expanded) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'nearest' }))
         }}>
-          {expanded ? t('Thu gọn', 'Show less') : example ? t('Xem ví dụ', 'Show example')
+          {expanded ? t('Thu gọn', 'Show less') : sample ? t('Xem ví dụ', 'Show example')
             : t('Vì sao có gợi ý này?', 'Why this suggestion?')}<ChevronDown aria-hidden />
         </button>
       </div>
-      {!example && item.open && <small>{t('Khi bạn bấm, prompt được viết sẵn từng bước, kèm link, file, sheet và cột Mirror đã ghi trong ca này. Bạn xem lại rồi mới gửi.',
-        'Press this for a prompt with every step, link, file, sheet and column Mirror kept in this session. You review it before sending.')}</small>}
+      {!sample && item.open && <small>{t('Bản nháp sẽ dùng các bước, tên tệp, trang tính và cột mà Mirror ghi nhận được. Bạn có thể sửa trước khi gửi.',
+        'Review the recorded steps and any available files, sheets and columns before sending the draft.')}</small>}
       <div className="pa-evidence" id={id} hidden={!expanded}>
-        {tourExample ? <p>{item.offer}</p> : example ? <><p>{item.reason}</p><p>{item.human}</p></> : <Observed item={item} report={report} />}
-        {!example && <small>{analysis.source === 'rules' ? t('Gợi ý theo quy tắc', 'Rule-based suggestions')
+        {tourExample ? <p>{item.offer}</p> : sample && example && item.exampleRow ? <>
+          <p>{t('Tin nhắn mẫu để bạn dán vào Studio', 'Example message to paste into Studio')}</p>
+          <p>“{item.reason}”</p>
+          <table aria-label={t('Kết quả mẫu', 'Example result')}>
+            <thead><tr>{item.exampleRow.columns.map(label=><th scope="col" key={label}>{label}</th>)}</tr></thead>
+            <tbody><tr>{item.exampleRow.values.map((cell,i)=><td key={i}>{cell}</td>)}</tr></tbody>
+          </table>
+        </> : sample ? <><p>{item.reason}</p><p>{item.human}</p></> : <Observed item={item} report={report} />}
+        {!sample && <small>{analysis.source === 'rules' ? t('Gợi ý theo quy tắc', 'Rule-based suggestions')
           : [t('AI phân tích', 'AI analysis'), analysis.model].filter(Boolean).join(' · ')}</small>}
       </div>
     </div>
@@ -89,7 +97,6 @@ export function Suggestions({ review, tasks, sample, example, illustrative, busy
   const label = t('Gợi ý chủ động', 'Proactive Suggestions')
   return <section className="pa-suggestions" aria-label={label}>
     <div role="log" aria-label={t('Tin nhắn từ Pip', 'Messages from Pip')}>
-      {illustrative && sample && example && <p className="pa-advanced">Sample activity · No browser activity was collected</p>}
       {review && tasks.map((item, index) =>
         <Fragment key={item.evidence.join()}>
           {example && item.continuous && !tasks[index - 1]?.continuous &&

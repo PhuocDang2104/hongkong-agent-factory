@@ -56,6 +56,9 @@
   color: var(--ink); font-size: 15px; line-height: 1.55; scroll-margin-block: 18px;
 }
 .pa-evidence > p:first-child { font-weight: 520 }
+.pa-evidence table { width: 100%; border-collapse: collapse; margin-top: 12px; text-align: left }
+.pa-evidence :is(th,td) { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--edge); text-align: start }
+.pa-evidence th { color: var(--sub); font-weight: 550 }
 .pa-shell[data-tab] .pa-why:focus-visible { outline: 2px solid var(--grip); outline-offset: 3px; border-radius: 6px }
 .pa-shell[data-tab] .pa-why:focus:not(:focus-visible) { outline: none }
 .pa-evidence ol { margin: 6px 0; padding-left: 20px; list-style: decimal }

@@ -1,8 +1,7 @@
 import { canAutomate, sampleReport, type Analysis, type Suggestion } from './analysis'
 import { field } from './labels'
 
-// Fictional locations for the sample dashboard only. The extension has no document
-// names, sheet names or cell addresses, and the analysis API never receives them.
+// Only the example dashboard uses fictional locations. Never use them in a real prompt.
 export function sampleActivity(ref: string, vi: boolean) {
   const t = (vn: string, en: string) => vi ? vn : en
   const chat = t('nhóm Zalo “Mua sắm IT”', 'the “IT Procurement” Zalo group')
@@ -170,26 +169,61 @@ export function withSampleContext(analysis: Analysis, vi: boolean): Analysis {
   }) }
 }
 
-// A separate, manual task based on the chat-to-sheet switches in the example.
+// A separate, manual task based on two signals in the example. Switching apps
+// alone cannot establish that anything was copied or what a message contained.
 // Its full message and scope are checked before display. Never rewrite the two
 // original monitoring requests or add sample text to a real Mirror session.
 function oneRunExample(vi: boolean): Suggestion {
   const t = (vn: string, en: string) => vi ? vn : en
+  const switches = sampleReport.switches[0].count
+  const repeats = sampleReport.patterns[0].count
+  const columns = vi ? ['Mặt hàng','Trạng thái','Người phụ trách'] : ['Item','Status','Owner']
+  const values = vi ? ['Máy in','Đang chờ báo giá','Lan'] : ['Printer','Awaiting quote','Lan']
+  const reason = values.join(' — ')
+  const offer = t(
+    `Nhật ký mẫu có ${switches} lần chuyển giữa Zalo và Excel. Thao tác sao chép từ chat, dán vào bảng rồi lưu lặp lại ${repeats} lần.`,
+    `The example log shows ${switches} switches between Zalo and Excel. On ${repeats} occasions, the user copied from chat, pasted into a spreadsheet and saved.`)
   return {
-    evidence: ['S1'], decision: 'create', action: 'extract',
+    evidence: ['S1', 'P1'], decision: 'create', action: 'extract',
     title: t('Bảng mua sắm · Chạy một lượt', 'Procurement table · One run'),
-    reason: t('Máy in — Đang chờ báo giá — Lan', 'Printer — Awaiting quote — Lan'),
-    offer: t('Từ một tin nhắn mẫu, tạo bảng gồm mặt hàng, trạng thái và người phụ trách. Không cần cài tiện ích.',
-      'Turn one sample message into a table with the item, status and owner. No extension is required.'),
-    human: t('Bạn duyệt bảng trong Studio và tự cập nhật bảng tính gốc.',
-      'Review the table in Studio. You update the original spreadsheet yourself.'),
-    prompt: vi ? `Tạo agent chạy thủ công từng lượt. Tôi dán và kiểm tra một tin nhắn mua sắm mẫu. Trích nguyên văn các cột Mặt hàng, Trạng thái và Người phụ trách. Bỏ trống ô thiếu thông tin. Hiện tóm tắt và dẫn chứng trong Studio. Tôi xem và duyệt bảng trước khi nhận kết quả. Tôi tự cập nhật bảng tính gốc.
+    reason, offer, exampleRow:{columns, values},
+    human: t('Dán một tin nhắn để Pip tách mặt hàng, trạng thái và người phụ trách. Bạn duyệt rồi tự cập nhật bảng gốc.',
+      'Paste one message for Pip to extract the item, status and owner. You review the row and update the original spreadsheet yourself.'),
+    prompt: vi ? `Ví dụ — Tạo bảng mua sắm từ một tin nhắn
+
+Mirror ghi nhận gì trong ví dụ này?
+${offer} Nhật ký chỉ ghi thao tác. Tin nhắn dưới đây là dữ liệu mẫu do tôi cung cấp.
+
+Tạo agent chạy thủ công từng lượt
+1. Khi tôi bấm Run, cho tôi dán và kiểm tra một tin nhắn mua sắm.
+2. Tạo một dòng gồm Mặt hàng, Trạng thái và Người phụ trách theo đúng thứ tự đó. Giữ nguyên cách viết trong tin nhắn.
+3. Nếu thiếu thông tin, để trống ô tương ứng và nêu rõ phần còn thiếu. Không tự đoán.
+4. Hiện dòng kết quả, tin nhắn gốc và tóm tắt trong Studio để tôi đối chiếu trước khi duyệt.
+5. Chỉ lưu kết quả đã duyệt trong Studio. Tôi tự cập nhật bảng tính gốc.
 
 Tin nhắn mẫu
-Máy in — Đang chờ báo giá — Lan` : `Create a manual agent for one run at a time. I paste and review a sample procurement message. Extract the exact Item, Status and Owner into a table. Leave missing cells empty. Show a summary and source evidence in Studio. I review the table before approving the result. I update the original spreadsheet myself.
+${reason}
+
+Dòng kết quả mong đợi
+${columns.join(' | ')}
+${values.join(' | ')}` : `Example — Turn a procurement message into a table
+
+What Mirror observed in this example
+${offer} The log records actions only. I supply the sample message below.
+
+Create a manual agent for one run at a time.
+1. When I press Run, let me paste and review one procurement message.
+2. Create one row with Item, Status and Owner in that order. Keep the exact wording from the message.
+3. Leave missing cells blank and flag what is missing. Never guess.
+4. Show the row, the original message and a short summary in Studio. Wait for me to compare them and approve the result.
+5. Keep the approved result in Studio. I update the original spreadsheet myself.
 
 Sample message
-Printer — Awaiting quote — Lan`,
+${reason}
+
+Expected row
+${columns.join(' | ')}
+${values.join(' | ')}`,
   }
 }
 

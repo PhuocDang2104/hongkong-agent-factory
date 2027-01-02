@@ -6,7 +6,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from factory.adapters.models import workflow_assistant
-from factory.application.services.reviewed_examples import PROCUREMENT_BRIEF, PROCUREMENT_DESCRIPTION
+from factory.application.services.reviewed_examples import (
+    PROCUREMENT_BRIEF, PROCUREMENT_DESCRIPTION, _PREVIOUS_BRIEF, _PREVIOUS_DESCRIPTION,
+)
 from factory.domain.requirements import FIELDS
 from factory.entrypoints.recorder import app, assessments, conversation, learning, projects
 
@@ -29,7 +31,7 @@ def test_manual_example_compiles_before_display_and_needs_assessment_before_buil
     result = session.post(BASE + "recommendation", json=OFFER)
     assert result.status_code == 200 and result.json() == {"supported": True}
     suite = next(reversed(projects.recommendations.values()))[1]["_examples"]
-    assert suite["kind"] == "report_rows" and suite["version"] == "reviewed-procurement@1"
+    assert suite["kind"] == "report_rows" and suite["version"] == "reviewed-procurement@2"
     assert all(case["reviews"] == [case["expected"]] for case in suite["suite"]["cases"])
     assert not any(str(key[0]) == session.headers["X-Recorder-Session"] for key in projects.pending)
     audits = []
@@ -74,7 +76,14 @@ def test_recheck_revokes_previous_candidate_on_failed_preflight(session, monkeyp
     assert not any(str(key[0]) == session.headers["X-Recorder-Session"] for key in projects.recommendations)
 
 
+def test_previous_exact_sample_still_compiles_for_open_tabs(session):
+    old = OFFER | dict(brief=_PREVIOUS_BRIEF, description=_PREVIOUS_DESCRIPTION)
+    assert session.post(BASE + "recommendation", json=old).json() == {"supported": True}
+    assert next(reversed(projects.recommendations.values()))[1]["_examples"]["version"] == "reviewed-procurement@1"
+
+
 @pytest.mark.parametrize("change", [
+    {"brief": _PREVIOUS_BRIEF}, {"description": _PREVIOUS_DESCRIPTION},
     {"language": "vi"}, {"input_reports": False}, {"brief": PROCUREMENT_BRIEF + " "},
     {"description": PROCUREMENT_DESCRIPTION + " "}, {"device": {"protocol": 2}},
     {"recipes": [{"name": "Local", "steps": []}]},

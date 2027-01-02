@@ -11,12 +11,12 @@ export function sampleMessage(item: Suggestion, report: Report, vi: boolean): [s
   const path = sampleActivity(ref, vi)
   if (!pattern || !path?.mapping || item.action !== 'extract') return
   return ref === 'P1' ? [
-    t(`Mình thấy bạn đã chép tin nhắn từ ${path.from} sang ${path.to} ${pattern.count} lần rồi.`,
-      `I noticed you’ve copied messages from ${path.from} into ${path.to} ${pattern.count} times.`),
+    t(`Trong ví dụ này, thao tác chép tin nhắn từ ${path.from} sang ${path.to} lặp lại ${pattern.count} lần.`,
+      `In this example, messages were copied from ${path.from} into ${path.to} ${pattern.count} times.`),
     item.offer ?? item.human,
   ] : [
-    t(`Nãy giờ bạn đã chép thông tin hóa đơn ${pattern.count} lần từ ${path.from} sang ${path.to}.`,
-      `You’ve moved invoice details ${pattern.count} times from ${path.from} to ${path.to}.`),
+    t(`Trong ví dụ này, thao tác chuyển thông tin hóa đơn từ ${path.from} sang ${path.to} lặp lại ${pattern.count} lần.`,
+      `In this example, invoice details were copied from ${path.from} to ${path.to} ${pattern.count} times.`),
     item.offer ?? item.human,
   ]
 }

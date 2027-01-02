@@ -22,7 +22,7 @@ import './shared-assistant.css'
 type Talk=ReturnType<typeof useConversation>
 type HomeParts={drafts?:PromptDrafts;greeting?:ReactNode;shortcuts:ReactNode;recent:ReactNode;tools:ReactNode;resume?:{draft:Revision;href:string;saved:boolean}
   createAgent?:(project:PipRequest)=>void
-  pip?:(mode:'suggestions'|'welcome'|'chat')=>ReactNode
+  pip?:(mode:'suggestions'|'welcome'|'chat',draft?:string)=>ReactNode
   suggestions?:(compose:(prompt:string)=>boolean,busy:boolean)=>ReactNode}
 type Props={view:AppView;context:string;adopt:(draft:Draft)=>void;disabled?:boolean;hub?:HomeParts
   lock?:(busy:boolean)=>void;extra?:ReactNode;draft?:Draft|null;intro?:string;close?:()=>void;bank?:Bank}
@@ -223,7 +223,7 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
     t('Sự cố nào mất hơn 15 phút để xác nhận?','Which incidents took over 15 minutes to acknowledge?'),
     t('Lên ý tưởng cho buổi demo 5 phút','Brainstorm a five-minute demo')]
   return <div className={'pip-chat-chat'+(hub?' pa-conversation':'')} data-idle={idle}>
-    {hub?.pip?.(idle?'welcome':'chat')}
+    {hub?.pip?.(idle?'welcome':'chat',idle ? text : undefined)}
     {!hub&&<div className="pip-chat-heading">
       <span className="pip-chat-spark">{recorderWorkspaceEnabled?<Pip motion={pending?'thinking':'idle'}/>:<Sparkles/>}</span>
       <div><b>{title}</b><small>{context}</small></div>

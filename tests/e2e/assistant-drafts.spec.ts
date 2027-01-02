@@ -30,7 +30,7 @@ for(const [width,title] of [[1366,'Procurement progress'],[390,'Invoices to paym
     await page.route('**/api/pa/learn/chat',r=>{sends++;return r.abort()})
     await enter(page)
     await page.locator('.pa-suggest-mode').click()
-    await page.getByRole('article',{name:title,exact:true}).getByRole('button',{name:'Review prompt'}).click()
+    await page.getByRole('article',{name:'Example — '+title,exact:true}).getByRole('button',{name:'Review prompt'}).click()
     const box=field(page)
     await expect(box).not.toHaveValue('')
     const draft=await box.inputValue()+'\nKeep QA-02 in my review.'

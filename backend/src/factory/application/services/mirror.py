@@ -211,9 +211,13 @@ def brief(signal, action, kind, lang):
     routine = []
     if switch:
         today = [t(f"Mirror đếm được {signal.count} lần tôi chuyển qua lại giữa {src} và {dst}. "
-                   "Mirror không thấy nội dung, nên hãy hỏi lại tôi có nhập tay giữa hai nơi này không.",
-                   f"Mirror counted {signal.count} switches between {src} and {dst}. It cannot see content, "
-                   "so ask me whether I retype anything between them.")]
+                   "Mirror không thấy nội dung và chưa biết tôi có chuyển dữ liệu hay không.",
+                   f"Mirror counted {signal.count} switches between {src} and {dst}. "
+                   "It did not capture the content or confirm that I moved any data."),
+                 t("Trước khi tạo agent, hỏi tôi có chuyển dữ liệu không, từ đâu sang đâu và cần giữ những cột nào. "
+                   "Chỉ làm theo các bước đề xuất bên dưới nếu tôi xác nhận.",
+                   "First ask whether I transfer data, in which direction and which fields I need. "
+                   "Use the proposed steps below only after I confirm.")]
     else:
         cases = t(f", trên {signal.cases} hồ sơ khác nhau", f" across {signal.cases} different records") if signal.cases > 1 else ""
         what = t("chuyển file", "move files") if files else t("chép dữ liệu", "copy data")
@@ -231,6 +235,10 @@ def brief(signal, action, kind, lang):
         if named := [key for key in signal.fields if key != "cell"]:
             touched = ", ".join(FIELD_NAMES[key][pick] for key in named)
             today.append(t(f"Loại ô tôi chạm tới: {touched}.", f"Kinds of field I touched: {touched}."))
+        today.append(t("Nhật ký ghi thao tác, không ghi nội dung tôi nhập hay sao chép. "
+                       "Hãy hỏi tôi về phần còn thiếu trước khi tạo agent.",
+                       "The log records actions, not the values I typed or copied. "
+                       "Ask me to confirm any missing details before building the agent."))
 
     if action == "extract":
         work = numbered([
@@ -276,9 +284,9 @@ def brief(signal, action, kind, lang):
         fail = [t("Dòng thiếu thông tin vẫn được lưu, phần thiếu để trống cho tôi bổ sung.",
                   "Save rows with missing details and leave the gaps for me to fill.")]
     sections = [
-        (t("VIỆC TÔI ĐANG LÀM TAY", "WHAT I DO BY HAND"), today),
+        (t("THAO TÁC MIRROR GHI NHẬN", "WHAT MIRROR RECORDED"), today),
         (t("NGUỒN, NƠI NHẬN VÀ QUY TẮC", "SOURCE, DESTINATION AND RULES"), links),
-        (t("CÁC BƯỚC AGENT CẦN LÀM", "WHAT THE AGENT SHOULD DO"), work),
+        (t("CÁC BƯỚC ĐỀ XUẤT CHO AGENT", "PROPOSED STEPS FOR THE AGENT"), work),
         (t("KẾT QUẢ CẦN CÓ", "EXPECTED RESULT"), result),
         (t("KHI CÓ VẤN ĐỀ", "WHEN SOMETHING IS OFF"), fail),
     ]

@@ -8,7 +8,7 @@ import { canAutomate, scopeNote, type Analysis, type Suggestion } from './analys
 import type { Report } from './bridge'
 import { withContext } from './prompt'
 
-function Proposal({ item, report, inline }: { item: Suggestion; report: Report; inline: boolean }) {
+function Proposal({ item, report, inline, sample }: { item: Suggestion; report: Report; inline: boolean; sample: boolean }) {
   const { t, vi } = useLanguage()
   const [draft, setDraft] = useState<string>()
   const [failed, setFailed] = useState(false)
@@ -46,13 +46,13 @@ function Proposal({ item, report, inline }: { item: Suggestion; report: Report; 
       </strong>
       {item.evidence.map(evidence)}
     </div>
-    <h4>{item.title}</h4>
+    <h4>{sample && t('Ví dụ — ', 'Example — ')}{item.title}</h4>
     <p>{item.reason}</p>
     <p><b>{t('Phần bạn làm', 'Your part')}</b> · {item.human}</p>
     {item.ask && <p>{scopeNote(item, t)}</p>}
     {create && inline && paQueryEnabled && <>
       <button ref={start} className="mi-button mi-primary" hidden={draft !== undefined}
-        onClick={() => void withContext(item, report, vi).then(setDraft)}>{item.continuous ? t('Xem yêu cầu', 'Review prompt') : t('Tạo agent', 'Create agent')}<ArrowRight aria-hidden /></button>
+        onClick={() => sample ? setDraft(item.prompt) : void withContext(item, report, vi).then(setDraft)}>{item.continuous ? t('Xem yêu cầu', 'Review prompt') : t('Tạo agent', 'Create agent')}<ArrowRight aria-hidden /></button>
       {draft !== undefined && <div className="mi-edit" onKeyDown={e => {
         if (e.key === 'Escape') { e.preventDefault(); cancel() }
       }}>
@@ -99,7 +99,7 @@ export function Recommendations({ report, ready, sample, busy, analysis, error, 
           <button className="mi-button mi-primary" onClick={openMessages}>
             {t('Xem gợi ý trong Trợ lý', 'View suggestions in Assistant')}<ArrowRight aria-hidden />
           </button>}
-        {analysis?.suggestions.map(item => <Proposal key={item.evidence.join()} item={item} report={report} inline={!openMessages} />)}
+        {analysis?.suggestions.map(item => <Proposal key={item.evidence.join()} item={item} report={report} inline={!openMessages} sample={sample} />)}
         {analysis && !analysis.suggestions.length && <p>{t('Chưa đủ dữ liệu để đề xuất agent.', 'Not enough evidence to suggest an agent yet.')}</p>}
         {error && <p role="alert">{t('Chưa thể phân tích. Kiểm tra kết nối hoặc làm mới dữ liệu rồi thử lại.',
           'Could not analyze this session. Check your connection or refresh the data and retry.')}</p>}

@@ -29,7 +29,7 @@ Dùng theme hiện tại và bộ icon có sẵn. Bên cạnh Run có nút **Quy
   │       [Cần hỏi]                 │                                 │
   │                                 │ Tool tra cứu dùng khóa nội bộ. │
   │                                 │ Kết quả trả về là vị trí dòng. │
-  │                                 │ [Xem đường đi]  [Xem trace]    │
+  │                                 │ [Xem đường đi]                 │
   └─────────────────────────────────┴─────────────────────────────────┘
 ```
 
@@ -37,7 +37,7 @@ Dùng theme hiện tại và bộ icon có sẵn. Bên cạnh Run có nút **Quy
 2. **Dữ liệu** so sánh *Nguồn* / *What AI sees* trên tối đa 5 dòng mẫu, liên kết hai mã bằng cùng ký hiệu trong lượt chạy. Giá trị nguồn riêng tư luôn che trên giao diện công khai. Chế độ dữ liệu mẫu cho phép xem bản gốc giả lập đã gắn cờ demo từ server. Không có nút giải mã tùy ý.
 3. **Quyền** cho biết công cụ, cột, mục đích, quyền đọc hay ghi, đích, thời điểm hết hạn và bước cấp quyền. Model, mã tự sinh, trình duyệt và người xem trace có quyền riêng. Mã thay thế không cấp quyền đọc.
 4. **Xem đường đi** làm nổi các cạnh mang trường được chọn. Gắn nhãn ngắn như *Đã thay mã*, *Tổng hợp*, *Chỉ xử lý nội bộ* và *Bị chặn*. Nhấp cạnh để chuyển node. Dùng nét và icon bên cạnh màu.
-5. **Lịch sử** dùng đúng lần chạy từ Run History. Mở View Trace qua TraceLink hiện có nếu server cung cấp liên kết. Tắt khi thiếu quyền hoặc không có trace. Hiển thị metadata và số lượng, không ghi lại nội dung nguyên bản.
+5. **Lịch sử** dùng đúng lần chạy từ Run History. Hiển thị metadata và số lượng, không ghi lại nội dung nguyên bản hoặc hiển thị liên kết tới công cụ theo dõi nội bộ.
 6. Khi chưa chạy, hiển thị *Dự kiến theo cấu hình*. Sau khi chạy mới hiển thị *Đã quan sát* kèm thời điểm. Nếu người dùng sửa graph, giữ bằng chứng bản cũ ở chế độ chỉ đọc.
 
 | Trạng thái | Nhãn EN | Người dùng có thể làm gì |

@@ -301,6 +301,10 @@ def test_brief_lists_every_step_and_marks_what_is_unknown():
     switch = analyze(MirrorRequest(**dict(REPORT, patterns=[])), None)["suggestions"][0]
     assert "tên file ở Zalo" in switch["prompt"] and "tên file ở Excel" in switch["prompt"]
     assert "Mirror không thấy nội dung" in switch["prompt"]
+    assert "từ đâu sang đâu" in switch["prompt"]
+    assert "THAO TÁC MIRROR GHI NHẬN" in text and "CÁC BƯỚC ĐỀ XUẤT CHO AGENT" in text
+    en = analyze(MirrorRequest(**dict(REPORT, patterns=[], lang="en")), None)["suggestions"][0]["prompt"]
+    assert "8 switches" in en and "in which direction" in en and "only after I confirm" in en
     waiting = analyze(MirrorRequest(**dict(REPORT, patterns=[], switches=[dict(between=["excel", "code"], count=4)],
                                            apps={"excel": 4.0, "code": 3.0})), None)["suggestions"][0]
     assert waiting["decision"] == "wait" and waiting["prompt"] == ""

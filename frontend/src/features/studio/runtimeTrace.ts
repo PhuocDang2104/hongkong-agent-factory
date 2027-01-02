@@ -26,18 +26,6 @@ type Event={
 const recorded=new WeakMap<Receipt,Event>()
 const inFlight=new Map<string,Promise<void>>()
 const urls=new Map<string,string>()
-const listeners=new Map<string,Set<(url:string)=>void>>()
-
-export function watchTrace(key:string,notify:(url:string)=>void){
-  const active=listeners.get(key)??new Set()
-  listeners.set(key,active)
-  active.add(notify)
-  void traceLink(key).then(url=>{if(url&&active.has(notify))notify(url)})
-  return ()=>{
-    active.delete(notify)
-    if(!active.size)listeners.delete(key)
-  }
-}
 const valid=(key:string)=>/^[0-9a-f]{32}$/.test(key)
 let config:Promise<Directory>|undefined
 type Directory={base:string;capture:boolean;links:Record<string,string>}
@@ -52,7 +40,6 @@ function store(base:string,key:string,id:string){
   if(urls.size>=512)urls.delete(urls.keys().next().value!)
   const url=base+'/'+id
   urls.set(key,url)
-  listeners.get(key)?.forEach(notify=>notify(url))
 }
 
 let waiting=new Map<string,Array<(url?:string)=>void>>()

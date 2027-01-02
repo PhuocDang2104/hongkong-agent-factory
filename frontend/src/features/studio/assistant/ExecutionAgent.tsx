@@ -1,4 +1,3 @@
-import { TraceLink } from '../TraceLink'
 import {useCallback,useEffect,useRef,useState} from 'react'
 import {ArrowUpRight,CheckCircle2,ChevronRight,Globe,LoaderCircle,Play,Square,Trash2} from 'lucide-react'
 import {recorderEnabled} from '../deployment'
@@ -129,7 +128,6 @@ function ExecutionAgent({agent,reload,initialKey=''}:{agent:SavedExecution;reloa
       {active&&run.steps!==undefined&&run.steps>0&&<small>{t('Số bước đã xử lý','Steps processed')} · {run.steps}</small>}
       {receipt&&!error&&<small>{new Date(receipt.at*1000).toLocaleString(language==='vi'?'vi-VN':'en-US')}
         {receipt.total?' · '+receipt.done+'/'+receipt.total:''}</small>}
-      <TraceLink run={receipt?.run}/>
       {receipt?.authorization&&<small>{receipt.authorization==='session'?
         t('Đã dùng quyền trong phiên','Used session access'):t('Đã duyệt từng thay đổi','Edits reviewed individually')}</small>}
       {run?.report&&Object.entries(run.report).map(([key,v])=><p key={key}>

@@ -8,6 +8,8 @@ export type Suggestion = {
   evidence: string[]; decision: 'create' | 'wait'; title: string; reason: string; human: string; prompt: string
   action?: 'extract' | 'tracker' | 'wait'
   offer?: string
+  // A built-in example can illustrate the expected row without reading a user's message.
+  exampleRow?: { columns: string[]; values: string[] }
   // Factory found no reason to refuse, but Pip has to settle something with the person before building.
   ask?: boolean
   continuous?: boolean
