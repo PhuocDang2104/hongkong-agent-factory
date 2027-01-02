@@ -12,8 +12,11 @@
   }
   // Only consume a real Run click once. Background messages must never reuse
   // permission, even if they know the public ID and digest of a saved workflow.
-  let click,directClick
+  const recorderView=()=>allowedView()&&new URL(location.href).searchParams.get('view')==='recorder'
+  let click,directClick,recordUntil,observer
   addEventListener('click',event=>{
+    const record=event.target.closest?.('button[data-recorder-dom]')
+    if(event.isTrusted&&record&&!record.disabled&&recorderView())recordUntil=performance.now()+120000
     const start=event.target.closest?.('button[data-direct-mode]')
     if(event.isTrusted&&start&&!start.disabled&&allowedView()){
       directClick={goal:start.closest('.br-direct')?.querySelector('textarea')?.value.trim().replace(/\s+/g,' '),
@@ -24,6 +27,36 @@
     click={id:button.dataset.runAgent,digest:button.dataset.runDigest,until:performance.now()+5000,
       lookup:button.closest('.exec-agent')?.querySelector('input')?.value.trim()||''}
   },true)
+  function closeObserver(notify=true){
+    if(!observer)return
+    const {id,port,timer}=observer
+    observer=undefined
+    clearInterval(timer)
+    port.disconnect()
+    if(notify)window.postMessage({channel:'atoms.live.extension.1',id,type:'closed'},location.origin)
+  }
+  function observeRecording({id,type,handle}){
+    if(!/^[a-f0-9-]{36}$/.test(id))return
+    if(type==='watch'&&!observer&&recorderView()&&recordUntil>=performance.now()){
+      recordUntil=undefined
+      const port=chrome.runtime.connect({name:'atoms.live.controller.values'})
+      const timer=setInterval(()=>{
+        if(!recorderView())return closeObserver()
+        try{port.postMessage({type:'alive'})}catch{closeObserver()}
+      },5000)
+      observer={id,port,timer}
+      port.onDisconnect.addListener(()=>{if(observer?.port===port)closeObserver()})
+      port.onMessage.addListener(message=>{
+        if(observer?.port!==port||!recorderView())return
+        window.postMessage({...message,channel:'atoms.live.extension.1',id},location.origin)
+      })
+    }else if(observer?.id===id&&type==='stop')closeObserver(false)
+    else if(observer?.id===id&&type==='match'&&recorderView()&&
+        (handle===''||typeof handle==='string'&&/^atoms-live-[a-f0-9-]{36}$/.test(handle))){
+      observer.port.postMessage({type,handle})
+    }
+  }
+  addEventListener('pagehide',()=>closeObserver(false))
   async function identity(){
     const role=sessionStorage.getItem('atomix.demo.session')||''
     const key=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(role))
@@ -48,8 +81,12 @@
   })
   addEventListener('message', async event => {
     const msg = event.data
-    if (event.source !== window || event.origin !== location.origin ||
-        msg?.channel !== 'atoms.web.1' || typeof msg.id !== 'string' || msg.id.length > 64) return
+    if (event.source!==window||event.origin!==location.origin||typeof msg?.id!=='string'||msg.id.length>64)return
+    if(msg.channel==='atoms.live.web.1'){
+      try{observeRecording(msg)}catch{closeObserver()}
+      return
+    }
+    if(msg.channel!=='atoms.web.1')return
     const view = new URL(location.href).searchParams.get('view')
     const execution=['inventory','launch','watch','cancelRun'].includes(msg.request?.op)
     if (!allowedView() || (view !== 'recorder' && !execution &&

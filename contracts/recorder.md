@@ -612,3 +612,8 @@ and, for successful conversion, `artifact` with `extension` and base64 `data` fo
 download. Only the extracted text can enter Pip context or a reviewed report. Neither bytes
 nor signed URLs are recorded in history or traces. Invalid input, unavailable routes, busy
 sessions, provider errors and deadlines return 422, 403, 429, 502 and 504 respectively.
+## DOM evidence from a screen recording
+
+**Start recording** can collect DOM evidence when the extension matches the browser tab selected in Chrome's screen sharing dialog. Matching uses the capture handle of the shared document. External HTTPS tabs need a toolbar confirmation. The extension uses its existing scoped permissions. It detaches when sharing stops, the document changes, the recording is discarded or the user stops DOM capture. Pausing suspends observation. A recording can continue as video when the extension is missing or the selected surface cannot be matched.
+
+The local review pairs up to 80 timed actions with the video. The user can uncheck the DOM log before **Analyze recording**. POST `/api/pa/learn/interpret` accepts the optional ordered `dom` list with selected frames. The backend validates sequence, timestamps, allowed values and catalog membership before the observation and planning calls. DOM events document what was entered. Images document which steps were applied. The draft retains its established evidence references.

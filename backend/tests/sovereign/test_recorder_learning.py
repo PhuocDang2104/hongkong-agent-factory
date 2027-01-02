@@ -1,3 +1,4 @@
+from base64 import b64encode
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from uuid import UUID, uuid4
@@ -9,7 +10,7 @@ from pydantic import ValidationError
 from factory.acb import records
 from factory.adapters.models.teaching import GroundedProposal
 from factory.adapters.models.workflow_assistant import WorkflowAdvisor
-from factory.application.ports.teaching import Suggestion
+from factory.application.ports.teaching import Demo, Findings, Suggestion
 from factory.application.services.teaching import training_message
 from factory.domain.sheets import Program, compile_sheet, execute
 from factory.domain.training_graph import BINDINGS, LINKS, TABLES, identifier, project
@@ -95,6 +96,46 @@ def catalog(monkeypatch):
 
 def program(source, *operations):
     return Program(source=source, steps=[{"skill": op, "args": list(args)} for op, *args in operations])
+
+
+def test_recorded_dom_is_checked_before_it_reaches_the_model(catalog, monkeypatch):
+    evidence = []
+
+    def observe(context, frames):
+        evidence.append(context["dom"])
+        return Findings(observations=[{"fact": "Filter response time above 150.", "evidence": ["F1"]}],
+                        unclear=[], candidates=["incidents"]), {}
+
+    def plan(context):
+        evidence.append(context["dom"])
+        return Suggestion(state="ready", title="Filter incidents", reply="Filter the sample incidents.",
+                          choices=[], source="incidents",
+                          steps=[{"skill": "filter", "args": ["acknowledged", ">", "150"]}],
+                          evidence=[["F1"]]), {}
+
+    monkeypatch.setattr(learning.teacher, "observe", observe)
+    monkeypatch.setattr(learning.teacher, "plan", plan)
+    jpeg = b64encode(b"\xff\xd8\xff" + b"x" * 128 + b"\xff\xd9").decode()
+    entered = {"type": "dom", "seq": 1, "ms": 40, "kind": "fill", "control": "value",
+               "detail": {"field": "threshold", "value": "150", "table": "incidents",
+                          "column": "acknowledged", "step": 0}}
+    different_table = entered | {"seq": 2, "ms": 60, "detail": entered["detail"] | {"value": "$publisher"}}
+    data = {"locale": "en", "consent": True, "previous": NEW, "frames": [{"ms": 100, "jpeg": jpeg}],
+            "dom": [entered, different_table]}
+    with pytest.raises(ValidationError, match="DOM_REQUIRES_FRAMES"):
+        Demo.model_validate(data | {"frames": [], "message": "Filter the sample."})
+    with pytest.raises(ValidationError, match="DOM_ORDER"):
+        Demo.model_validate(data | {"dom": [different_table, entered]})
+    private = entered | {"detail": {"field": "threshold", "value": "SYNTHETIC-OTP"}}
+    with pytest.raises(ValidationError, match="INVALID_DOM_DETAIL"):
+        Demo.model_validate(data | {"dom": [private]})
+
+    draft = learning.interpret(uuid4(), Demo.model_validate(data))
+    assert draft["suggestion"]["state"] == "ready"
+    expected = [entered, {k: v for k, v in different_table.items() if k != "detail"}]
+    assert evidence == [expected, expected]
+    assert draft["refs"] == {"F1": {"ms": 100}}
+    assert "dom" not in draft
 
 
 def test_register_identity_is_visible_only_for_unambiguous_records(catalog):

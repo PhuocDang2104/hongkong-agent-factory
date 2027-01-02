@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createCapture, decode, MAX_FRAMES, MAX_MS, shutdown, snapshot, startDisplay } from './media'
 import type { ImageFrame } from './contracts'
 import {PrivacyScanner} from '../../privateMedia'
+import {watchLiveDom,type DomSample,type DomStatus} from './domTimeline'
 
 type Phase='idle'|'choosing'|'recording'|'paused'|'finishing'|'decoding'|'ready'|'error'
 type Source='tab'|'sheet'|'upload'|'sample'
@@ -17,6 +18,10 @@ export function useCapture() {
   const [progress,report]=useState(0)
   const [error,fail]=useState('')
   const [scanning,setScanning]=useState(false)
+  const [dom,setDom]=useState<DomSample[]>([])
+  const [domStatus,setDomStatus]=useState<DomStatus>('off')
+  const domWatch=useRef<ReturnType<typeof watchLiveDom>>(undefined)
+  const recording=useRef(false)
   const scanLock=useRef<AbortSignal|undefined>(undefined)
   const active=useRef<ReturnType<typeof createCapture>|undefined>(undefined)
   const current=useRef(0)
@@ -24,11 +29,18 @@ export function useCapture() {
   const task=useRef<AbortController|undefined>(undefined)
   const started=useRef(0)
   const accumulated=useRef(0)
+  const recordingMs=()=>Math.max(0,accumulated.current+(recording.current?performance.now()-started.current:0))
   const live=phase==='recording'||phase==='paused'
   const included=frames.filter(f=>!omitted.includes(f.ms))
 
+  function stopDom(){
+    recording.current=false
+    domWatch.current?.stop()
+    domWatch.current=undefined
+  }
   function release() {
     current.current++
+    stopDom()
     active.current?.stop(true)
     active.current=undefined
     task.current?.abort()
@@ -40,6 +52,7 @@ export function useCapture() {
     release()
     setPhase('idle');time(0);fail('');setScanning(false);report(0);connect(undefined)
     setUrl('');update([]);exclude([])
+    setDom([]);setDomStatus('off')
     accumulated.current=0
   }
   useEffect(()=>{
@@ -55,6 +68,7 @@ export function useCapture() {
   }
   async function processVideo(file:Blob,token:number) {
     if(token!==current.current)return
+    stopDom()
     if(file.size>50_000_000 || !file.type.startsWith('video/')) {abort('FORMAT');return}
     active.current=undefined
     connect(undefined)
@@ -94,7 +108,8 @@ export function useCapture() {
 
   function stop() {
     if(!live)return
-    if(phase==='recording')time(accumulated.current+performance.now()-started.current)
+    if(phase==='recording')time(recordingMs())
+    stopDom()
     if(active.current) {
       setPhase('finishing')
       active.current.stop()
@@ -104,16 +119,18 @@ export function useCapture() {
     if(!live)return
     const next=phase==='recording'
     if(next) {
-      accumulated.current+=performance.now()-started.current
+      accumulated.current=recordingMs()
       time(accumulated.current)
     } else started.current=performance.now()
+    recording.current=!next
+    domWatch.current?.pause(next)
     active.current?.pause(next)
     setPhase(next?'paused':'recording')
   }
   useEffect(()=>{
     if(phase!=='recording')return
     const timer=window.setInterval(()=>{
-      const duration=accumulated.current+performance.now()-started.current
+      const duration=recordingMs()
       time(duration)
       if(duration>=MAX_MS-300)stop()
     },240)
@@ -124,9 +141,9 @@ export function useCapture() {
     clear()
     setSource(kind)
     const token=current.current
+    let media:MediaStream|undefined
     if(withVideo || kind==='tab') {
       setPhase('choosing')
-      let media:MediaStream|undefined
       try {
         media=await startDisplay(kind==='sheet')
         if(token!==current.current) {shutdown(media);return}
@@ -143,6 +160,14 @@ export function useCapture() {
       }
     }
     started.current=performance.now()
+    recording.current=true
+    if(kind==='tab'&&media){
+      domWatch.current=watchLiveDom(media.getVideoTracks()[0],recordingMs,event=>{
+        if(!recording.current||current.current!==token)return false
+        setDom(list=>[...list,event])
+        return true
+      },setDomStatus,true)
+    }
     setPhase('recording')
   }
   function toggle(ms:number) {
@@ -168,7 +193,7 @@ export function useCapture() {
     }
   }
   const startFailed=phase==='error'&&(error==='PERMISSION'||error==='DISPLAY')
-  return {phase,source,elapsed,stream,url,extension,frames,included,progress,error,live,omitted,startFailed,
+  return {phase,source,elapsed,stream,url,extension,frames,included,progress,error,live,omitted,startFailed,dom,domStatus,
     start,upload,sample,stop,clear,pause,toggle,addFrame,scanning}
 }
 export type Capture=ReturnType<typeof useCapture>

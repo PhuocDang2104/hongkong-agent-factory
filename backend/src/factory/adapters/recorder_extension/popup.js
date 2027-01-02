@@ -142,6 +142,23 @@ function direct(state,tab){
 async function show(){
   const [tab]=await chrome.tabs.query({active:true,lastFocusedWindow:true})
   const state=await api('state',tab.id)
+  if(state.phase==='live'){
+    field('html').lang=vi?'vi':'en'
+    field('#lang').textContent=vi?'EN':'VI'
+    field('h1').textContent=t('Ghi thao tác cùng video?','Record actions with video?')
+    field('#site').textContent=state.current
+    field('#description').textContent=t(
+      'Chọn khi đây là tab đang chia sẻ trong Skill Recorder. ATOMS ghi thao tác và giá trị đã lọc vào bản ghi để bạn xem lại.',
+      'Connect when this is the tab shared in Skill Recorder. ATOMS adds actions and filtered values to the recording for review.')
+    field('#info').textContent=t('Chỉ dùng dữ liệu giả lập.','Synthetic data only.')
+    action.hidden=false
+    action.textContent=t('Kết nối tab này','Connect this tab')
+    action.onclick=async()=>{
+      action.disabled=true
+      try{await api('connectLive',tab.id,state.id);window.close()}catch{problem()}
+    }
+    return
+  }
   const waiting=state.phase==='armed', run=state.phase==='queued'
   const active=['recording','running'].includes(state.phase)
   field('html').lang=vi?'vi':'en'

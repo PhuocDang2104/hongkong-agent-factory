@@ -1,5 +1,14 @@
 # Nghiệm thu ATOMS
 
+## Ghi DOM cùng video trong Skill Recorder · QA 8104 · 02/01/2027
+
+Nhánh `codex/recorder-dom-record` lấy phần thu thao tác DOM từ `skill-recorder-enhanced` và gắn vào **Bắt đầu ghi**. Bản thử trên phuoc-web-vm dùng source gốc `521eb43` và bản vá SHA-256 `5709b2a651c58af442064be233230e2d77d408658fb59631b9baa11e2abd2930`. QA giữ cấu hình Canvas và bộ lọc dữ liệu đang kiểm thử. Biên nhận trước và sau khi chuyển bản xác nhận cùng database QA, graph worker, console nội bộ và dịch vụ production.
+
+- Chrome 159 dùng bộ chia sẻ tab thật và extension 2.5.0 tải từ 8104. Với tab HTTPS mẫu, sau khi chọn **Connect this tab**, bản xem lại có video và ba thao tác DOM theo đúng thứ tự. Payload phân tích gồm các khung hình, hai lần nhập `47` và `31`, rồi một lần bấm. Thao tác ở tab khác, giá trị nhập lúc tạm dừng và OTP mẫu đều vắng trong payload.
+- Tab diễn tập ATOMS tự kết nối khi được chọn để chia sẻ. Bỏ bản ghi dừng bộ thu DOM. Trên hồ sơ Chrome không cài extension, phép thử vẫn quay được video, xem lại và chuẩn bị gửi các khung hình đã chọn. Sáu ca Chrome đạt, gồm ba ca hồi quy Canvas cho Zalo, Teams và Sheets mẫu. Ca Chrome chặn lệnh gọi nhà cung cấp AI tại API để kiểm tra payload. Bài backend dùng model giả lập để kiểm tra dữ liệu đến bộ phân tích.
+- TypeScript, ESLint, kiểm tra cú pháp extension, 64 bài frontend, 175 bài backend và phép thử OCR đều đạt. Đã kiểm tra Tab, Enter, nút bỏ bản ghi và bố cục ở 1440 px và 390 px. Recorder trên 8104 mặc định mở tiếng Anh. Smoke tiếng Việt đặt locale của tài liệu khi tải từ 8104. Hai bài kiểm tra WebRTC cũ vẫn trượt ở kỳ vọng mở thẳng tiếng Việt và cụm “Model API” trong thông báo chia sẻ.
+- Log và ảnh ở `evidence/recorder/5709b2a651c58af442064be233230e2d77d408658fb59631b9baa11e2abd2930/recorder-dom-e2e.t8Ieyo` trên phuoc-web-vm. Xem `run.log` cho sáu ca Chrome và `recorder-keyboard-mobile.log` cho smoke bàn phím hai ngôn ngữ. Phạm vi triển khai lần này là QA 8104.
+
 ## Tiêu đề gợi ý của Pip và Mirror · 02/01/2027
 
 - Bỏ tiền tố Example và Ví dụ khỏi tên công việc, thông báo và tiêu đề bản nháp. Bỏ dòng Advanced · Background monitoring và đường phân cách. Giữ các gợi ý, nút Show example, nội dung nhật ký và cảnh báo về tác vụ cần theo dõi nền.
