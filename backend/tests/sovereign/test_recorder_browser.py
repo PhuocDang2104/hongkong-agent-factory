@@ -32,6 +32,7 @@ def test_extension_download_is_reproducible_and_uses_explicit_tab_access():
         manifest = json.loads(z.read("manifest.json"))
         assert manifest["manifest_version"] == 3
         assert manifest["version"] == "2.5.0"
+        assert {"watch.js", "fields.js"} <= set(z.namelist())
         assert {"consent.js", "settle.js", "accessibility.js", "surfaces.js", "frames.js", "mapping.js"} <= set(z.namelist())
         assert manifest["optional_host_permissions"] == ["https://*/*"]
         assert set(manifest["permissions"]) == {"storage", "activeTab", "scripting", "alarms", "debugger"}

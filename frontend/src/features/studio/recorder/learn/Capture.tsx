@@ -86,7 +86,7 @@ export function Home({studio}:{studio:Teaching}) {
   </div>
 }
 
-function Monitor({stream}:{stream:MediaStream}) {
+function Monitor({stream,withDom}:{stream:MediaStream;withDom:boolean}) {
   const video=useRef<HTMLVideoElement>(null)
   const {t}=useLanguage()
   const surface=stream.getVideoTracks()[0]?.getSettings().displaySurface
@@ -102,7 +102,7 @@ function Monitor({stream}:{stream:MediaStream}) {
       <summary aria-label={t('Xem trước màn hình đang chia sẻ','Preview shared surface')} aria-describedby="lr-source-info">
         <span className="lr-live-icon"><MonitorPlay aria-hidden="true"/></span>
         <span className="lr-surface" id="lr-source-info">
-          <b>{label}</b> · {t('Chỉ quay hình','Video only')}
+          <b>{label}</b> · {withDom?t('Video và thao tác DOM','Video and DOM actions'):t('Chỉ quay hình','Video only')}
           <small>{t('Bạn cũng có thể bấm Dừng chia sẻ trên trình duyệt để kết thúc.',
             'You can also use Stop sharing in your browser to finish.')}</small>
         </span>
@@ -178,7 +178,8 @@ export function Recording({capture,book,catalog,voice,discard,children}:{capture
     {onSheet?<><h1>{t('Thực hiện công việc trên bảng','Demonstrate a sheet task')}</h1>
       <p>{t('Chọn bảng, áp dụng từng thao tác rồi dừng ghi. Chỉ những bước đã áp dụng mới được lưu.',
         'Choose a table, apply steps, then stop. Only applied steps are logged.')}</p>
-      <WorkbookView catalog={catalog} book={book} disabled={paused}/></>:stream&&<Monitor stream={stream}/>}
+      <WorkbookView catalog={catalog} book={book} disabled={paused}/></>:stream&&<Monitor stream={stream}
+        withDom={capture.domStatus==='values'||capture.domStatus==='connected'||capture.dom.length>0}/>}
   </div>
 }
 
