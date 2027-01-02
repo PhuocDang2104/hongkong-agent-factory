@@ -141,13 +141,12 @@ class FlyingPip extends Component<{ mode: PipMode }> {
   }
 }
 
-export function Welcome({ mode, example }: { mode?: PipMode; example?: boolean }) {
+export function Welcome({ mode }: { mode?: PipMode }) {
   const { t } = useLanguage()
   return <div className="pa-greeting" onAnimationStart={chooseFlight} onAnimationIteration={chooseFlight}
     onAnimationEnd={finishPipMotion} onPointerOver={startlePip}>
     {mode ? <FlyingPip mode={mode}/> : <Pip motion="greeting"/>}
-    {(!mode || mode === 'welcome') && <h1>{example ? t('Yêu cầu mẫu', 'Example prompt')
-      : t('Hôm nay bạn muốn làm gì?', 'What would you like to do today?')}</h1>}
+    {(!mode || mode === 'welcome') && <h1>{t('Hôm nay bạn muốn làm gì?', 'What would you like to do today?')}</h1>}
   </div>
 }
 
@@ -197,8 +196,7 @@ export function StudioAssistant({ drafts, dark, suggestions, feed, openPrompt, c
     <div className="pa-desk">
       <SharedAssistant view={{page:'assistant', section:t('Trang trợ lý', 'Assistant home')}}
         context={t('Trợ lý', 'Assistant')} adopt={() => actions.openRecorder('proposal')}
-        hub={{drafts, createAgent, pip:(mode,draft) => <Welcome mode={mode} example={feed.sample && !!draft &&
-            (feed.tasks.some(item=>item.prompt===draft) || feed.review?.analysis.suggestions.some(item=>item.prompt===draft))}/>,
+        hub={{drafts, createAgent, pip:mode => <Welcome mode={mode}/>,
           shortcuts:<Shortcuts {...actions}/>, tools:null, recent:null,
           suggestions: suggestions ? (compose, busy) =>
             <Suggestions {...feed} busy={busy}

@@ -137,7 +137,7 @@ test('Built-in suggestions wait for each server check without probing the browse
     expect(body.brief).toContain(index === 0 ? 'Step 1. Monitor new messages' : 'Step 1. Watch the source for new invoices')
     expect(body.brief).toContain('Step 6. Save')
     release()
-    const card = inbox(page).getByRole('article', { name: 'Example — '+title, exact: true })
+    const card = inbox(page).getByRole('article', { name: title, exact: true })
     await expect(card).toContainText('This request needs background monitoring.')
     await expect(card.getByRole('button', { name: 'Review prompt' })).toBeEnabled()
   }
@@ -568,7 +568,7 @@ test('Mirror sample reaches the authenticated Studio API @integration', async ({
     const example = task.action === 'extract' && task.evidence[0]
     const title = example === 'P1' ? 'Cập nhật tiến độ mua sắm' :
       example === 'P2' ? 'Nhập hóa đơn vào bảng thanh toán' : task.title
-    await expect(inbox(page).getByRole('article', { name: 'Ví dụ — '+title, exact: true }).first()).toBeVisible()
+    await expect(inbox(page).getByRole('article', { name: title, exact: true }).first()).toBeVisible()
   }
   await shot(page, 'mirror-' + source + '-response')
   expect(data.source).toBe(source)

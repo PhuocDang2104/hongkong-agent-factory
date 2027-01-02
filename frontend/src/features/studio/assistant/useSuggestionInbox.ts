@@ -119,9 +119,9 @@ export function useSuggestionInbox({ review, sample }: MirrorState, enabled: boo
 
   const notice: PipNotice | undefined = incoming.length ? {
     at, count: incoming.length, unread: unread && !viewing, markRead,
-    summary: (sample ? t('Ví dụ — ', 'Example — ') : '') + (gate&&!gate.pending || illustrative ? tasks.map(item => item.title).join(' · '):
+    summary: (gate && !gate.pending) || illustrative ? tasks.map(item => item.title).join(' · ') :
       sample ? t('Xem gợi ý từ nhật ký mẫu.', 'Explore suggestions from a sample log.')
-        : t('Xem các việc lặp lại để kiểm tra khả năng tự động hóa.', 'Review repeated tasks with Factory.')),
+        : t('Xem các việc lặp lại để kiểm tra khả năng tự động hóa.', 'Review repeated tasks with Factory.'),
   } : undefined
   return { notice, feed: { review: current, tasks, sample: walking || sample, example: walking || !review, illustrative:tourExample,
     checking: !illustrative && !!(current&&(!gate||gate.pending)),

@@ -25,7 +25,7 @@ _LOG = (
     "The example log shows 12 switches between Zalo and Excel. "
     "On 9 occasions, the user copied from chat, pasted into a spreadsheet and saved."
 )
-PROCUREMENT_BRIEF = f"""Example — Turn a procurement message into a table
+PROCUREMENT_BRIEF = f"""Turn a procurement message into a table
 
 What Mirror observed in this example
 {_LOG} The log records actions only. I supply the sample message below.
@@ -43,6 +43,7 @@ Printer — Awaiting quote — Lan
 Expected row
 Item | Status | Owner
 Printer | Awaiting quote | Lan"""
+_LABELED_BRIEF = "Example — " + PROCUREMENT_BRIEF
 PROCUREMENT_DESCRIPTION = (
     f"Procurement table · One run Printer — Awaiting quote — Lan {_LOG} "
     "Paste one message for Pip to extract the item, status and owner. "
@@ -53,10 +54,12 @@ PROCUREMENT_DESCRIPTION = (
 def reviewed_example(body):
     if (body.language != "en" or body.device.protocol or body.recipes):
         return None
-    # Open tabs may still hold the previous exact pair. Never mix versions or
+    # Open tabs may still hold an earlier exact pair. Never mix versions or
     # copy an edited prompt into a reviewed plan.
     if body.input_reports and (body.brief, body.description) == (PROCUREMENT_BRIEF, PROCUREMENT_DESCRIPTION):
-        brief, version = PROCUREMENT_BRIEF, "reviewed-procurement@2"
+        brief, version = PROCUREMENT_BRIEF, "reviewed-procurement@3"
+    elif body.input_reports and (body.brief, body.description) == (_LABELED_BRIEF, PROCUREMENT_DESCRIPTION):
+        brief, version = _LABELED_BRIEF, "reviewed-procurement@2"
     elif body.input_reports and (body.brief, body.description) == (_PREVIOUS_BRIEF, _PREVIOUS_DESCRIPTION):
         brief, version = _PREVIOUS_BRIEF, "reviewed-procurement@1"
     else:

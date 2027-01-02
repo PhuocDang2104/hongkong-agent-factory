@@ -46,7 +46,7 @@ function Proposal({ item, report, inline, sample }: { item: Suggestion; report: 
       </strong>
       {item.evidence.map(evidence)}
     </div>
-    <h4>{sample && t('Ví dụ — ', 'Example — ')}{item.title}</h4>
+    <h4>{item.title}</h4>
     <p>{item.reason}</p>
     <p><b>{t('Phần bạn làm', 'Your part')}</b> · {item.human}</p>
     {item.ask && <p>{scopeNote(item, t)}</p>}

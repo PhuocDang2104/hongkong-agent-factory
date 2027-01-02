@@ -13,13 +13,13 @@ import { messageLimit } from '../src/features/studio/conversation'
 describe('Proactive Assistant messages', () => {
   const extract = { decision: 'create', action: 'extract', title: 'Table', reason: 'Repeated transfer',
     human: 'Check the rows.', prompt: 'Build a table.' } as const
-  it('labels analyzed samples but never labels a real session or inserts the example files',()=>{
+  it('shows plain task titles and keeps example files out of a real session',()=>{
     const item={...extract,evidence:['P1']}
     const show=(sample:boolean)=>renderToStaticMarkup(createElement(Suggestions,{
       sample,example:false,busy:false,tasks:[item],automate:()=>{},
       review:{report:{...sampleReport,started:sample?0:12345},analysis:{source:'rules',model:null,suggestions:[item]}},
     }))
-    expect(show(true)).toContain('Example — Table')
+    expect(show(true)).toContain('>Table</h2>')
     const session=show(false)
     expect(session).toContain('Steps repeated 9 times')
     expect(session).not.toMatch(/Example — |Show example|Tien_do_mua_sam|IT Procurement/)
@@ -37,7 +37,7 @@ describe('Proactive Assistant messages', () => {
       const [manual, ...originals] = analysis.suggestions
       expect(originals).toEqual(sampleReview(vi).analysis.suggestions)
       expect(manual.evidence).toEqual(['S1','P1'])
-      expect(manual.prompt.startsWith(vi?'Ví dụ — ':'Example — ')).toBe(true)
+      expect(manual.prompt.split('\n')[0]).toBe(vi?'Tạo bảng mua sắm từ một tin nhắn':'Turn a procurement message into a table')
       expect(manual.prompt).toContain(vi?'12 lần chuyển giữa Zalo và Excel':'12 switches between Zalo and Excel')
       expect(manual.prompt).toContain(vi?'lặp lại 9 lần':'On 9 occasions')
       expect(manual.prompt.match(/^\d\. /gm)).toHaveLength(5)
@@ -61,6 +61,7 @@ describe('Proactive Assistant messages', () => {
       for (const item of analysis.suggestions) {
         expect(canAutomate(item)).toBe(true)
         const message = sampleMessage(item, report, vi)!
+        expect(message[0]).not.toMatch(/^(?:In this example|Trong ví dụ này),/)
         expect(item.prompt.length).toBeLessThan(messageLimit)
         expect(item.prompt.match(/^(Bước|Step) \d\. /gm)).toHaveLength(6)
         expect(item.prompt.match(/https:\/\/\w+\.example\//g)).toHaveLength(2)

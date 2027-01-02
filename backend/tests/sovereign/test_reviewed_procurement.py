@@ -31,7 +31,7 @@ def test_manual_example_compiles_before_display_and_needs_assessment_before_buil
     result = session.post(BASE + "recommendation", json=OFFER)
     assert result.status_code == 200 and result.json() == {"supported": True}
     suite = next(reversed(projects.recommendations.values()))[1]["_examples"]
-    assert suite["kind"] == "report_rows" and suite["version"] == "reviewed-procurement@2"
+    assert suite["kind"] == "report_rows" and suite["version"] == "reviewed-procurement@3"
     assert all(case["reviews"] == [case["expected"]] for case in suite["suite"]["cases"])
     assert not any(str(key[0]) == session.headers["X-Recorder-Session"] for key in projects.pending)
     audits = []
@@ -76,10 +76,14 @@ def test_recheck_revokes_previous_candidate_on_failed_preflight(session, monkeyp
     assert not any(str(key[0]) == session.headers["X-Recorder-Session"] for key in projects.recommendations)
 
 
-def test_previous_exact_sample_still_compiles_for_open_tabs(session):
-    old = OFFER | dict(brief=_PREVIOUS_BRIEF, description=_PREVIOUS_DESCRIPTION)
+@pytest.mark.parametrize("brief,description,version", [
+    (_PREVIOUS_BRIEF, _PREVIOUS_DESCRIPTION, "reviewed-procurement@1"),
+    ("Example — " + PROCUREMENT_BRIEF, PROCUREMENT_DESCRIPTION, "reviewed-procurement@2"),
+])
+def test_previous_exact_sample_still_compiles_for_open_tabs(session, brief, description, version):
+    old = OFFER | dict(brief=brief, description=description)
     assert session.post(BASE + "recommendation", json=old).json() == {"supported": True}
-    assert next(reversed(projects.recommendations.values()))[1]["_examples"]["version"] == "reviewed-procurement@1"
+    assert next(reversed(projects.recommendations.values()))[1]["_examples"]["version"] == version
 
 
 @pytest.mark.parametrize("change", [

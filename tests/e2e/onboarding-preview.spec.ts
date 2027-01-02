@@ -25,7 +25,7 @@ async function checkStop(page:Page,id:string) {
 test.describe('Standalone preview routes',()=>{
 test.skip(!preview, 'Local fixture links only')
 for(const [lang,width] of [['en',1280],['vi',390]] as const) {
-  test('Mirror labels example messages and prompts in '+lang,async({page})=>{
+  test('Mirror keeps plain task titles and the standard greeting in '+lang,async({page})=>{
     const vi=lang==='vi'
     const sent:string[]=[]
     page.on('request',r=>{if(r.url().includes('/learn/chat'))sent.push(r.url())})
@@ -33,16 +33,20 @@ for(const [lang,width] of [['en',1280],['vi',390]] as const) {
     await page.goto('/?view=pa&mode=suggestions&lang='+lang)
     const cards=page.locator('.pa-suggestions article')
     await expect(cards).toHaveCount(3)
-    for(const card of await cards.all())await expect(card).toHaveAccessibleName(vi?/^Ví dụ — /:/^Example — /)
+    await expect(cards.locator('h2')).toHaveText(vi
+      ? ['Bảng mua sắm · Chạy một lượt','Cập nhật tiến độ mua sắm','Nhập hóa đơn vào bảng thanh toán']
+      : ['Procurement table · One run','Procurement progress','Invoices to payment sheet'])
+    await expect(page.locator('.pa-suggestions [role="log"] > :not(article)')).toHaveCount(0)
     await cards.first().getByRole('button',{name:vi?'Xem ví dụ':'Show example'}).click()
     await expect(cards.first().locator('td')).toHaveText(vi?['Máy in','Đang chờ báo giá','Lan']:['Printer','Awaiting quote','Lan'])
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
     await cards.first().getByRole('button',{name:vi?'Xem yêu cầu':'Review prompt'}).click()
-    await expect(page.locator('.pa-greeting h1')).toHaveText(vi?'Yêu cầu mẫu':'Example prompt')
+    const greeting=vi?'Hôm nay bạn muốn làm gì?':'What would you like to do today?'
+    await expect(page.locator('.pa-greeting h1')).toHaveText(greeting)
     const prompt=page.locator('#lr-message')
     await expect(prompt).toHaveValue(vi?/12 lần chuyển[\s\S]*9 lần[\s\S]*Mặt hàng \| Trạng thái/:/12 switches[\s\S]*9 occasions[\s\S]*Item \| Status/)
     await prompt.fill('My own task')
-    await expect(page.locator('.pa-greeting h1')).not.toHaveText(vi?'Yêu cầu mẫu':'Example prompt')
+    await expect(page.locator('.pa-greeting h1')).toHaveText(greeting)
     expect(sent).toEqual([])
   })
 }

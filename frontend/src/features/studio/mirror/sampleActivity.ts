@@ -189,7 +189,7 @@ function oneRunExample(vi: boolean): Suggestion {
     reason, offer, exampleRow:{columns, values},
     human: t('Dán một tin nhắn để Pip tách mặt hàng, trạng thái và người phụ trách. Bạn duyệt rồi tự cập nhật bảng gốc.',
       'Paste one message for Pip to extract the item, status and owner. You review the row and update the original spreadsheet yourself.'),
-    prompt: vi ? `Ví dụ — Tạo bảng mua sắm từ một tin nhắn
+    prompt: vi ? `Tạo bảng mua sắm từ một tin nhắn
 
 Mirror ghi nhận gì trong ví dụ này?
 ${offer} Nhật ký chỉ ghi thao tác. Tin nhắn dưới đây là dữ liệu mẫu do tôi cung cấp.
@@ -206,7 +206,7 @@ ${reason}
 
 Dòng kết quả mong đợi
 ${columns.join(' | ')}
-${values.join(' | ')}` : `Example — Turn a procurement message into a table
+${values.join(' | ')}` : `Turn a procurement message into a table
 
 What Mirror observed in this example
 ${offer} The log records actions only. I supply the sample message below.

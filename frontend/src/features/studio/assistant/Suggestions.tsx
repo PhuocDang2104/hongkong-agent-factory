@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { ArrowRight, ChevronDown } from 'lucide-react'
 import { useLanguage } from '../language'
 import { Pip } from '../recorder/workspace/Pip'
@@ -56,7 +56,7 @@ function Message({ item, review, sample, example, illustrative, busy, automate }
   return <article className="pa-incoming" aria-labelledby={id + '-title'}>
     <Pip motion="idle" />
     <div className="pa-bubble">
-      <h2 id={id + '-title'}>{sample && t('Ví dụ — ', 'Example — ')}{item.title}</h2>
+      <h2 id={id + '-title'}>{item.title}</h2>
       <p>{activity.split(/(\d+ (?:lần|lượt|times|switches|occasions)|[\w-]+\.(?:xlsx|pdf))/g).map((part, i) =>
         i % 2 ? <strong key={i}>{part}</strong> : part)}</p>
       <p>{offer}</p>
@@ -77,9 +77,9 @@ function Message({ item, review, sample, example, illustrative, busy, automate }
         'Review the recorded steps and any available files, sheets and columns before sending the draft.')}</small>}
       <div className="pa-evidence" id={id} hidden={!expanded}>
         {tourExample ? <p>{item.offer}</p> : sample && example && item.exampleRow ? <>
-          <p>{t('Tin nhắn mẫu để bạn dán vào Studio', 'Example message to paste into Studio')}</p>
+          <p>{t('Tin nhắn để dán vào Studio', 'Message to paste into Studio')}</p>
           <p>“{item.reason}”</p>
-          <table aria-label={t('Kết quả mẫu', 'Example result')}>
+          <table aria-label={t('Kết quả dự kiến', 'Expected result')}>
             <thead><tr>{item.exampleRow.columns.map(label=><th scope="col" key={label}>{label}</th>)}</tr></thead>
             <tbody><tr>{item.exampleRow.values.map((cell,i)=><td key={i}>{cell}</td>)}</tr></tbody>
           </table>
@@ -97,13 +97,9 @@ export function Suggestions({ review, tasks, sample, example, illustrative, busy
   const label = t('Gợi ý chủ động', 'Proactive Suggestions')
   return <section className="pa-suggestions" aria-label={label}>
     <div role="log" aria-label={t('Tin nhắn từ Pip', 'Messages from Pip')}>
-      {review && tasks.map((item, index) =>
-        <Fragment key={item.evidence.join()}>
-          {example && item.continuous && !tasks[index - 1]?.continuous &&
-            <p className="pa-advanced">{t('Nâng cao · Theo dõi nền', 'Advanced · Background monitoring')}</p>}
-          <Message item={item} review={review} sample={sample} example={example} illustrative={illustrative}
-            busy={busy} automate={automate} />
-        </Fragment>)}
+      {review && tasks.map(item =>
+        <Message key={item.evidence.join()} item={item} review={review} sample={sample} example={example}
+          illustrative={illustrative} busy={busy} automate={automate} />)}
       {checking && <p>{t('Đang kiểm tra các cách thực hiện…', 'Checking available workflows…')}</p>}
       {retry && <button onClick={retry}>{t('Chưa kiểm tra được gợi ý. Thử lại', 'Couldn’t check suggestions. Retry')}</button>}
       {!checking && !retry && !tasks.length &&
