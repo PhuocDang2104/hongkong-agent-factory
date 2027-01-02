@@ -1,5 +1,6 @@
 // The page can request a review. Only a click in the trusted toolbar popup grants execution.
 importScripts('surfaces.js','direct-worker.js','execution.js','consent.js','accessibility.js','mapping.js','frames.js')
+importScripts('watch.js')
 const session=chrome.storage.session
 const local=chrome.storage.local
 const version=chrome.runtime.getManifest().version
@@ -174,6 +175,13 @@ async function fromPopup(s,msg){
     await dropGrants(g=>usesTab(g,tab.id)||g.controller===tab.id)
     if(program(s)?.permission&&[s.from?.tab,s.to?.tab,s.controller].includes(tab.id))await stop(s)
     return
+  }
+  if(!active(s)&&s.phase!=='review'&&canOfferLive(tab)){
+    if(msg.op==='state')return {phase:'live',id:liveWatch.id,current:target.origin}
+    if(msg.op==='connectLive'){
+      requireOk(tab.active&&msg.id===liveWatch.id,'restricted')
+      return offerLive(liveWatch,tab)
+    }
   }
   if(s.flow)return executionPopup(s,tab,target,msg)
   if(s.direct&&msg.op==='state')return directPopup(s,tab,target)

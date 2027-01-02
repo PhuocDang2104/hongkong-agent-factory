@@ -9,8 +9,8 @@
   const publicText=s=>s.length<=160&&!atomsSurfaces.privateValue(s)&&!/[\x00-\x1f]|@|https?:|bearer\s|sk-|[a-z0-9+/=_-]{32,}/i.test(s)
   // Guard in-memory navigation without retaining query parameters in the saved target.
   const route=()=>location.href
-  let job
-  function inspect(el){
+  let job,closeObserver
+  function inspectControl(el){
     if(!el||!atomsSurfaces.visible(el)||el.isContentEditable||el.closest('a,[contenteditable=true]')||
        el.closest('form')?.querySelector('input[type=password]')||el.hidden||el.closest('[inert]'))return
     const tag=el.localName
@@ -31,10 +31,14 @@
     if(!label||label.length>100||!publicText(label))return
     const meta=[label,el.id,el.name,el.autocomplete,el.placeholder,el.title,el.dataset.testid,el.dataset.tool].join(' ')
     if(sensitive.test(meta)||atomsSurfaces.privateField(meta)||atomsSurfaces.privateCell(el)||button&&blocked.test(meta))return
-    const kind=button?'click':check?'check':tag==='select'?'select':'fill'
+    return {tag,type,label,kind:button?'click':check?'check':tag==='select'?'select':'fill'}
+  }
+  function inspect(el){
+    const control=inspectControl(el)
+    if(!control)return
     const scope=job?.scopes.find(s=>s.root===el.getRootNode())
     if(!scope)return
-    const identity={tag,type,label,kind,scope:scope.key}
+    const identity={...control,scope:scope.key}
     for(const name of ['data-testid','data-tool','id','name']){
       const value=el.getAttribute(name)
       if(value&&value.length<=90&&publicText(value)){
@@ -44,6 +48,105 @@
     }
     return identity
   }
+  function category(el,{kind,label}){
+    const tool=el.dataset.tool
+    if(kind==='click'&&['filter','compute','group','sort','take','unique','join','select'].includes(tool))return tool
+    if(kind==='click'&&/^(apply|áp dụng)$/i.test(label))return 'apply'
+    if(kind==='click'&&/^(undo|hoàn tác)$/i.test(label))return 'undo'
+    if(kind==='select'){
+      if(/^(choose table|chọn bảng)$/i.test(label))return 'table'
+      if(/^(column|cột|group by|nhóm theo|lookup key|khóa tra cứu|giá trị|value column|giữ dòng đầu theo|keep first by)$/i.test(label))return 'column'
+      if(/^(comparison|điều kiện|operator|phép tính)$/i.test(label))return 'operator'
+      if(/^(order|thứ tự)$/i.test(label))return 'order'
+    }
+    if(kind==='fill'&&el.dataset.literal==='true')return 'value'
+    return {fill:'field',click:'button',check:'checkbox',select:'option'}[kind]
+  }
+
+  // This observer emits typed evidence only. Replay steps stay in the separate job below.
+  chrome.runtime.onConnect.addListener(port=>{
+    if(port.name!=='atoms.live.target')return
+    if(port.sender?.id!==chrome.runtime.id||job||closeObserver||window!==top||
+        !navigator.mediaDevices?.setCaptureHandleConfig){port.disconnect();return}
+    const current=route()
+    const lifecycle=new AbortController()
+    let timer,offer,listeners,banner,count=0
+    function detach(){
+      listeners?.abort()
+      listeners=undefined
+      banner?.remove()
+    }
+    function end(){
+      if(lifecycle.signal.aborted)return
+      lifecycle.abort()
+      detach()
+      clearTimeout(timer)
+      if(offer){
+        try{navigator.mediaDevices.setCaptureHandleConfig({})}catch{ /* Document is closing. */ }
+      }
+      closeObserver=undefined
+      port.disconnect()
+    }
+    function observe(event){
+      if(!event.isTrusted||!listeners||document.hidden||banner.contains(event.target))return
+      if(job||current!==route()||Date.now()>=offer.until||!banner.isConnected)return end()
+      const origin=event.composedPath()[0]
+      if(origin?.getRootNode?.()!==event.currentTarget)return
+      const el=origin.closest?.(selector)
+      const target=inspectControl(el)
+      if(!target||(event.type==='click')!==(target.kind==='click')||el.matches('[aria-disabled=true]'))return
+      const fields=globalThis.atomsLiveFields
+      if(count>=80||!fields||fields.blocked(el,target.label))return
+      const control=category(el,target)
+      const detail=offer.values?fields.detail(el,target,control):undefined
+      const approved=detail&&!atomsSurfaces.privateValue(detail.value,false)?detail:undefined
+      count++
+      port.postMessage({type:'action',kind:target.kind,control,...(approved?{detail:approved}:{}),
+        at:performance.timeOrigin+event.timeStamp})
+    }
+    function attach(){
+      if(listeners)return
+      const scopes=atomsSurfaces.roots()
+      listeners=new AbortController()
+      const options={capture:true,signal:listeners.signal}
+      banner=document.createElement('div')
+      banner.dataset.recorderDomIndicator=''
+      banner.style.cssText='position:fixed;z-index:2147483647;right:12px;bottom:12px'
+      const button=document.createElement('button')
+      button.type='button'
+      button.style.cssText='background:#202124;color:white;font:600 13px sans-serif;border:1px solid #fff6;border-radius:16px;padding:8px 12px;cursor:pointer'
+      button.textContent=offer.vi?'ATOMS · Dừng ghi DOM':'ATOMS · Stop recording DOM'
+      button.onclick=e=>{if(e.isTrusted)end()}
+      banner.attachShadow({mode:'closed'}).append(button)
+      document.documentElement.append(banner)
+      for(const {root} of scopes){
+        root.addEventListener('click',observe,options)
+        root.addEventListener('change',observe,options)
+      }
+      port.postMessage({type:'linked'})
+    }
+    closeObserver=end
+    port.onDisconnect.addListener(end)
+    const options={signal:lifecycle.signal}
+    addEventListener('pagehide',end,options)
+    window.navigation?.addEventListener('navigate',end,options)
+    addEventListener('popstate',end,options)
+    addEventListener('hashchange',end,options)
+    port.onMessage.addListener(msg=>{
+      if(job||current!==route())return end()
+      if(msg.type==='offer'&&!offer){
+        if(msg.current!==current||Date.now()>=msg.until)return end()
+        try {
+          navigator.mediaDevices.setCaptureHandleConfig({handle:msg.handle,permittedOrigins:[msg.origin]})
+          offer=msg
+          timer=setTimeout(end,Math.max(0,msg.until-Date.now()))
+        }catch{end()}
+      }else if(msg.type==='detach')detach()
+      else if(msg.type==='attach'&&offer&&Date.now()<offer.until){
+        try{attach()}catch{end()}
+      }
+    })
+  })
   function find(target){
     // Chrome storage can reorder object keys. Compare the observed fields, including the optional identifier.
     const scope=job.scopes.find(s=>s.key===(target.scope||''))
@@ -81,6 +184,7 @@
       scope.key=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')
     }
     if(job||route()!==data.current||!atomsSurfaces.same(scopes,atomsSurfaces.roots()))throw Error('navigation')
+    closeObserver?.()
     const banner=document.createElement('div')
     banner.style.cssText='position:fixed;z-index:2147483647;right:18px;bottom:16px;max-width:95vw'
     const shadow=banner.attachShadow({mode:'closed'})

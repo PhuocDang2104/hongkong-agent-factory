@@ -4,6 +4,7 @@ from typing import Annotated, Literal, Protocol
 
 from pydantic import Field, model_validator
 
+from factory.domain.live_values import DomAction
 from factory.domain.sheets import Operation, Program, Strict, ensure
 
 Language = Literal["vi", "en"]
@@ -36,6 +37,7 @@ class Demo(Strict):
     frames: list[Frame] = Field(default_factory=list, max_length=12)
     actions: Program | None = None
     live_draft: Program | None = None
+    dom: list[DomAction] = Field(default_factory=list, max_length=80)
 
     @model_validator(mode="after")
     def check_trace(self):
@@ -44,6 +46,9 @@ class Demo(Strict):
                "DRAFT_REQUIRES_FRAMES")
         ensure(not self.revise or (self.previous.id and not self.frames and not self.actions), "NEW_MEDIA")
         ensure(all(a.ms < b.ms for a, b in zip(self.frames, self.frames[1:])), "FRAME_ORDER")
+        ensure(not self.dom or (self.frames and not self.actions), "DOM_REQUIRES_FRAMES")
+        ensure(all(event.seq == index for index, event in enumerate(self.dom, 1))
+               and all(a.ms <= b.ms for a, b in zip(self.dom, self.dom[1:])), "DOM_ORDER")
         return self
 
 

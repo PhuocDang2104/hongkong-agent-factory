@@ -164,7 +164,7 @@ function Workbook({s,room}:Desk){
     <div className="wk-formula">
       <button onClick={()=>focus.current?.querySelector<HTMLInputElement>('[data-cell="'+selected+'"]')?.focus()}>
         {selected}<ChevronDown/></button><i>ƒx</i>
-      <input aria-label={t('Công thức','Formula')} data-entry="rule" autoComplete="off" spellCheck={false}
+      <input aria-label={t('Công thức','Formula')} data-entry="rule" data-formula-cell={selected} autoComplete="off" spellCheck={false}
         maxLength={maxText} value={draft?.raw??raw[selected]??''}
         placeholder={target?'=C'+n+'-D'+n:t('Nhập giá trị hoặc công thức, ví dụ =SUM(A1:A5)','Value or formula, e.g. =SUM(A1:A5)')}
         onFocus={e=>{select(selected);e.target.select()}} onBlur={commit}

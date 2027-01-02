@@ -183,11 +183,19 @@ class Learning:
         turns = old["turns"] if old else []
         ensure(len(turns) < 18, "TOO_MANY_TURNS")
         usage = []
+        dom = []
+        for action in demo.dom:
+            event = action.model_dump(exclude_none=True)
+            if action.detail and not action.detail.in_catalog(catalog):
+                event.pop("detail")
+            dom.append(event)
         if old:
             findings = old["findings"]
         elif demo.frames:
             observer = {"locale": demo.locale, "actions": {k: v for k, v in refs.items() if k.startswith("A")},
                         "schemas": {k: list(v["fields"]) for k, v in catalog["tables"].items()}}
+            if dom:
+                observer["dom"] = dom
             report, meta = self.provider(self.teacher.observe, observer, demo.frames)
             usage.append(meta | {"stage": "observe"})
             # An invented frame number is never presented as evidence.
@@ -209,6 +217,8 @@ class Learning:
         context = {"locale": demo.locale, "catalog": planner_context(catalog, demo.locale, hint),
                    "report": findings, "evidence": refs, "conversation": turns, "previous": prior,
                    "latest_user_message": message}
+        if dom:
+            context["dom"] = dom
         if demo.live_draft:
             # A reviewed hint is never an action log or an evidence reference.
             context["live_draft"] = demo.live_draft.model_dump()

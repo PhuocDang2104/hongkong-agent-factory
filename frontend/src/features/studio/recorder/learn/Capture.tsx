@@ -57,7 +57,7 @@ export function Home({studio}:{studio:Teaching}) {
           <div className="lr-rec-badge"><span/>REC</div>
         </div>
         <div className="lr-actions">
-          {!upload&&<button ref={start} disabled={disabled||!supported} className="lr-primary lr-start"
+          {!upload&&<button ref={start} disabled={disabled||!supported} className="lr-primary lr-start" data-recorder-dom=""
             aria-describedby="lr-share-notice" onClick={()=>startRecording('tab')}><Video/>{t('Bắt đầu ghi','Start recording')}</button>}
           <button className={upload?'lr-primary':undefined} disabled={disabled} onClick={()=>input.current?.click()}><CloudUpload/>{t('Tải video lên','Upload video')}</button>
         </div>
@@ -164,6 +164,14 @@ export function Recording({capture,book,catalog,voice,discard,children}:{capture
     <button onClick={discard}><X/>{t('Hủy','Cancel')}</button></div>
   return <div className="lr-live">
     <RecordingBar capture={capture} stopDisabled={book.busy||(!stream&&!book.program.steps.length)} discard={discard}/>
+    {capture.domStatus!=='off'&&<p role="status" className="lr-small lr-dom-status" data-status={capture.domStatus}>
+      {capture.domStatus==='available'
+        ?t('Với trang ngoài ATOMS, mở tiện ích trên tab đang chia sẻ rồi bấm Kết nối tab này.',
+          'For sites outside ATOMS, open the extension on the shared tab and choose Connect this tab.')
+        :capture.domStatus==='lost'?t('Đã ngắt ghi DOM. Video vẫn tiếp tục ghi.','DOM capture disconnected. Video continues recording.')
+        :capture.domStatus==='limit'?t('Đã ghi tối đa 80 thao tác DOM.','The DOM capture reached its 80-action limit.')
+        :t('Thao tác DOM đã ghi: ','DOM actions recorded: ')+capture.dom.length}
+    </p>}
     <VoiceControl voice={voice} paused={paused} onSheet={onSheet}/>
     <VoiceIssue voice={voice}/>
     {children}
@@ -179,6 +187,7 @@ export function Evidence({capture,actions,note,send,discard,busy,voice,children}
   const {url,frames,omitted,included}=capture
   const [log,include]=useState(!!actions?.steps.length)
   const [consent,allow]=useState(false)
+  const [includeDom,setIncludeDom]=useState(true)
   const [attach,setAttach]=useState(false)
   const {proposal,sent,visionError}=voice.screen
   const checked=proposal?.complete&&proposal.seq===sent&&!visionError&&included.length>0&&!actions
@@ -192,6 +201,8 @@ export function Evidence({capture,actions,note,send,discard,busy,voice,children}
   const index=frames.findIndex(frame=>frame.ms===focus)
   const selected=frames[index]
   const hasLog=log&&!!actions?.steps.length
+  const dom=includeDom&&included.length?capture.dom:[]
+  const domLabels={click:t('Bấm','Click'),fill:t('Điền','Fill'),check:t('Đánh dấu','Check'),select:t('Chọn','Select')}
   const differences=compareNoteNumbers(note,hasLog?actions:liveDraft)
   const ready=consent && !busy && !capture.scanning && (!!included.length||hasLog)
   function view(ms:number) {
@@ -265,6 +276,16 @@ export function Evidence({capture,actions,note,send,discard,busy,voice,children}
         {t('Gửi kèm thao tác','Include action log')} · {nameOf(t,actions.source)}</label>
       <ol>{actions.steps.map((step,i)=><li key={i}>{nameOf(t,step.skill)} · {describe(step,t)}</li>)}</ol>
     </div>}
+    {capture.dom.length>0&&<div className="lr-trace">
+      <label><input type="checkbox" checked={includeDom} disabled={busy||!included.length}
+        onChange={e=>{setIncludeDom(e.target.checked);allow(false)}}/>
+        {t('Gửi kèm thao tác DOM','Include DOM actions')}</label>
+      <details>
+        <summary>{capture.dom.length} {t('thao tác đã ghi từ tab chia sẻ','actions recorded from the shared tab')}</summary>
+        <ol>{capture.dom.map(event=><li key={event.seq}><time>{stamp(event.ms)}</time> · {domLabels[event.kind]}
+          {event.detail? ' · '+event.detail.value:''}</li>)}</ol>
+      </details>
+    </div>}
     {proposal?.draft&&<div className="lr-trace">
       <ProgressSteps voice={voice}/>
       {checked&&<label><input type="checkbox" checked={attach} disabled={busy}
@@ -287,9 +308,11 @@ export function Evidence({capture,actions,note,send,discard,busy,voice,children}
         <small>{[url?included.length+t(' khung hình',' frames'):'',
           liveDraft?t('Kèm nháp','Includes draft'):'',
           hasLog?actions!.steps.length+t(' thao tác',' steps'):'',
+          dom.length?dom.length+t(' thao tác DOM',' DOM actions'):'',
           note.trim()?t('Kèm ghi chú','Includes note'):''].filter(Boolean).join(' · ')}</small></span></label>
       <button className="lr-primary" disabled={!ready}
-        onClick={()=>send({...(included.length?{frames:included}:{}),...(hasLog?{actions}:{}),...(liveDraft?{live_draft:liveDraft}:{})})}>
+        onClick={()=>send({...(included.length?{frames:included}:{}),...(hasLog?{actions}:{}),
+          ...(dom.length?{dom}:{}),...(liveDraft?{live_draft:liveDraft}:{})})}>
         {busy&&<LoaderCircle className="lr-spin"/>}
         {busy?t('PA đang phân tích…','Analyzing…'):t('Phân tích bản ghi','Analyze recording')}<ArrowRight/></button>
     </div>

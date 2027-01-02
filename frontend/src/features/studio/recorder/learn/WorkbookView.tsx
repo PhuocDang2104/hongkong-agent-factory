@@ -79,7 +79,9 @@ export function WorkbookView({book,catalog,disabled=false}:{book:Workbook;catalo
           onClick={()=>book.choose(action.skill===k?'':k)}><Icon/>{nameOf(t,k)}</button>
       })}
     </div>
-    {action.skill && <form className="lr-config" onSubmit={e=>{e.preventDefault(); if(book.valid)void book.apply()}}>
+    {action.skill && <form className="lr-config" data-table={program.source} data-skill={action.skill}
+      data-column={action.args[0]} data-step={program.steps.length}
+      onSubmit={e=>{e.preventDefault(); if(book.valid)void book.apply()}}>
       <ToolInputs book={book}/>
       <button className="lr-primary" disabled={!book.valid}>{t('Áp dụng','Apply')}</button>
       <button type="button" className="lr-icon" aria-label={t('Đóng công cụ','Close tool')} onClick={()=>book.choose('')}><X/></button>

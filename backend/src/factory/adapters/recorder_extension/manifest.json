@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ATOMS Skill Recorder",
-  "version": "2.3.0",
+  "version": "2.5.0",
   "minimum_chrome_version": "116",
   "description": "Let Factory work in selected tabs, grant session access for one saved agent. Synthetic data only.",
   "permissions": ["activeTab", "scripting", "storage", "alarms", "debugger"],

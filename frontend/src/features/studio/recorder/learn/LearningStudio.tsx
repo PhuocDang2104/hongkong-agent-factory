@@ -117,6 +117,7 @@ function Studio({context,onBack}:EntryProps & {context:Context}) {
     const current=recording?'home':mode
     const record=modeId==='home'&&atHome
     return <button aria-current={current===modeId?'page':undefined} disabled={recording||s.busy||(record&&!canShare())}
+      data-recorder-dom={record?'':undefined}
       aria-describedby={record?'lr-share-notice':undefined}
       onClick={()=>record?s.startRecording('tab'):s.go(modeId)}>{icon}{label}</button>
   }
