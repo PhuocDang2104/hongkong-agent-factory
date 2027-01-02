@@ -4,7 +4,6 @@ import { guidePreview, privateWorkspace, recorderEnabled, recorderWorkspaceEnabl
 import { dismissFactoryLoader, showFactoryLoader } from './features/studio/factoryLoader'
 import { employeeSession, restoreSession } from './features/studio/employee'
 import { previewEntry } from './features/studio/mirror/visit'
-import { chatId } from './features/studio/tour/requests'
 import { preloadEnvironment } from './plugins/office3d/atomix/AgentSource'
 import '@fontsource-variable/inter'
 import '@fontsource/dm-mono/400.css'
@@ -25,7 +24,7 @@ if (guidePreview && ['welcome','mirror-setup','recorder'].includes(params.get('v
   if(part==='mirror' || part==='mirror-setup' || part==='recorder'){
     url.search=params.get('from')==='pa' ? '?view=pa' : '?view=settings'
     params.set('extension',part==='recorder'?'recorder':'mirror')
-  } else if(part==='canvas') url.search='?view=canvas&project='+chatId
+  } else if(part==='canvas') url.search='?view=canvas&example=supplier'
   else url.search=part==='result'?'?view=agents&mode=2d&example=result':'?view=agents&mode=2d&walk=1'
   history.replaceState(part==='canvas'?{studioWalkthrough:'canvas'}:null,'',url)
 }

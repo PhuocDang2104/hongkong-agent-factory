@@ -240,6 +240,7 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
   const [arrival, setArrival] = useState(entry === 'agents' && params.get('intro') === '1' && params.get('mode') !== '2d' ? 1 : 0)
   const [tour, setTour] = useState(() => !productTourEnabled && tourEnabled && tourPending(location.search, history.state?.factoryTour))
   const [walking, walk] = useState(() => productTourEnabled && !guide && (params.get('walk')==='1' || !!history.state?.studioWalkthrough))
+  const tourCanvas = walking && params.get('example')==='supplier'
   const [previewSheet,previewResult]=useState(()=>{
     if(!guidePreview || params.get('example')!=='result') return
     const messages=chatInput.split('\n')
@@ -441,6 +442,7 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
     url.searchParams.set('view', next)
     url.searchParams.delete('guide')
     url.searchParams.delete('walk')
+    if (url.searchParams.get('example')==='supplier') url.searchParams.delete('example')
     url.searchParams.delete('project')
     url.searchParams.delete('sample')
     url.searchParams.delete('intro')
@@ -632,7 +634,6 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
     setTour(false)
     if (startTask) void visitPip(false).then(() => requestAnimationFrame(() => document.getElementById('lr-message')?.focus()))
   }
-  const demoDesk = productTourEnabled && !data.bank && ops.desks.find(d=>d.id===chatId && d.version===1 && !ops.records[d.id]?.pendingReview)
   function showSection(section:WalkPage) {
     if(section==='assistant' || section==='suggestions') {
       void visitPip(section==='assistant', section==='suggestions')
@@ -640,13 +641,16 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
       filterAgents('')
       setList('Canvas')
       directory()
-    } else if(section==='canvas' && demoDesk) {
-      launch.current=''
-      workflow('desk:'+demoDesk.id)
+    } else if(section==='canvas') {
+      // The walkthrough owns an isolated sample, never a user's editable desk.
+      openCanvas(false)
+      const url = new URL(location.href)
+      url.searchParams.set('example','supplier')
+      history.replaceState(history.state,'',url)
     } else if(section==='settings') visit('Settings')
-    else archive('Activity')
   }
   function endWalk(action:'skip'|'own'|'downloads') {
+    if (tourCanvas && action==='skip') directory()
     walk(false)
     rememberGuide('pa')
     if (action==='downloads') {
@@ -1001,7 +1005,7 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
               )}
             </section>
           </div>
-          {page === 'Office' && flat && (
+          {page === 'Office' && flat && !tourCanvas && (
             <Suspense fallback={<p className="recorder-loading" role="status">Canvas…</p>}>
               {server.active ? (
                 <EnterpriseCanvas key={server.job?.id} query={() => show('Query')} activity={() => show('Activity')} panel={!!side}/>
@@ -1097,7 +1101,7 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
             summary={run.revision?[run.revision.spec.title,'v'+run.version,run.revision.spec.layout,
               run.revision.spec.fields.map(f=>f.name).join(', '),run.revision.spec.formula].join(' · '):''}/>
         : <PersonalAssistant bank={data.bank} agentView={agentView} close={()=>openAssistant(false)} />)}
-      {walking && <StudioWalkthrough navigate={showSection} close={endWalk} hasAgent={!!demoDesk}/>}
+      {walking && <StudioWalkthrough navigate={showSection} close={endWalk}/>}
       {previewSheet && <RequestSheet sheet={previewSheet} close={()=>{
         previewResult(undefined)
         const url=new URL(location.href)

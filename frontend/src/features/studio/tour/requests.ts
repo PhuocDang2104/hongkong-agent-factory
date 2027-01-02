@@ -9,7 +9,7 @@ export const requests = [
 ] as const
 export const chatId = 'chat-to-excel'
 export const chatName = 'Log requests in Excel'
-export const chatPrompt = 'Log each Teams request in Excel with the item and quantity.'
+export const chatPrompt = 'Create an agent that logs each Teams request in Excel with the item and quantity.'
 export const chatInput = requests.map(row=>row.message).join('\n')
 export const chatOutput = '@tour-request-sheet'
 export const chatFields = '@tour-fields'

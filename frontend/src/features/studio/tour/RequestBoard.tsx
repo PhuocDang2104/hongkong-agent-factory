@@ -10,11 +10,12 @@ type Props = {
   select?:(index:number)=>void
   filled?:number
   selecting?:boolean
+  entry?:{item:string;quantity:string;column:'item'|'quantity'}
 }
 
 // One workspace for the two demonstrations and the completed run. Only the
 // completed run exposes controls for matching a message to its row.
-export function RequestBoard({rows,active,motion,select,filled=rows.length,selecting=true}:Props) {
+export function RequestBoard({rows,active,motion,select,entry,filled=rows.length,selecting=true}:Props) {
   const lesson=!select
   return <div className="request-sheet" data-motion={motion} data-lesson={lesson}>
     <section className="rq-teams" aria-label="Teams chat">
@@ -46,9 +47,9 @@ export function RequestBoard({rows,active,motion,select,filled=rows.length,selec
           onPointerEnter={select ? e=>{if(e.pointerType==='mouse')select(i)} : undefined}
           onClick={select ? ()=>select(i) : undefined}>
           <th scope="row" aria-label={'Row '+(i+2)} data-number={i+2}/>
-          <td>{select ? <button onFocus={()=>select(i)} type="button" aria-pressed={active===i}
-            aria-label={'Show message for '+item+', quantity '+quantity}>{item}</button> : i<filled && item}</td>
-          <td>{i<filled && quantity}</td>
+          <td data-typing={active===i && entry?.column==='item'}>{select ? <button onFocus={()=>select(i)} type="button" aria-pressed={active===i}
+            aria-label={'Show message for '+item+', quantity '+quantity}>{item}</button> : i<filled ? item : active===i && entry?.item}</td>
+          <td data-typing={active===i && entry?.column==='quantity'}>{i<filled ? quantity : active===i && entry?.quantity}</td>
         </tr>)}</tbody>
         <tfoot aria-hidden="true"><tr><th data-number={rows.length+2}/><td/><td/></tr></tfoot>
       </table>

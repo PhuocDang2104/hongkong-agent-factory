@@ -1,0 +1,231 @@
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Dispatch, type SetStateAction } from 'react'
+import { Activity, ArrowRight, Check, ChevronDown, CirclePlay, Layers, LoaderCircle, MousePointer2, RotateCcw, Table2 } from 'lucide-react'
+import { useLanguage } from '../language'
+import { Pip } from '../recorder/workspace/Pip'
+import { SupplierCanvas } from '../supplier/SupplierCanvas'
+import { defaults, type Config, type NodeId, type Tracker } from '../supplier/types'
+import { supplierBlocks } from '../supplier/flow'
+import { contracts, previewRows, tasks } from './exampleAgent'
+import type { CanvasStep } from './StudioWalkthrough'
+import { DemoControl } from './DemoControl'
+import { useDemoClock } from './useDemoClock'
+import './tour-canvas.css'
+
+const order:NodeId[] = ['ariba','risk','suppliers','mail','extract','summary','join','filter','sheet','gmail','send']
+const empty = () => {}
+const name = tasks.contracts.name
+const example = previewRows('contracts',contracts.map(row=>row.cleared),[]).map((row,i)=>({...row,days:contracts[i].days}))
+const initial:Tracker = {
+  revision:0, runId:'', phase:'idle', config:defaults, scheduled:false, rows:[], drafts:[], at:0, provider:'',
+}
+type Props = {
+  step:CanvasStep; count:ReactNode; back:ReactNode; dismiss:ReactNode; forward:()=>void
+  runs:SampleRun[]; record:Dispatch<SetStateAction<SampleRun[]>>
+}
+type Edit = 'waiting'|'oldest'
+export type SampleRun = { at:number; edit?:Edit }
+
+function Sheet({edit}:{edit?:Edit}) {
+  const {t} = useLanguage()
+  const rows = edit==='waiting' ? example.filter(row=>row.needsReview) :
+    [...example].sort((a,b)=>edit==='oldest' ? b.days-a.days : a.days-b.days)
+  return <div className="sg-sheet">
+    <b><Table2/>{t('Bảng trạng thái','Status sheet')} · {rows.length}</b>
+    {rows.map(row=><div key={row.id}>
+      <b>{row.id}</b><span>{t(row.detail.replace('days','ngày'),row.detail)}</span>
+      <small data-waiting={row.needsReview}>{t(row.needsReview?'Chờ duyệt':'Sẵn sàng ký',row.status)}</small>
+      <span>{t(row.needsReview?'Rủi ro':'Mua sắm',row.owner)}</span>
+    </div>)}
+  </div>
+}
+
+function PipEditor({applied,apply}:{applied?:Edit; apply:(value:Edit)=>void}) {
+  const {t} = useLanguage()
+  const [query,ask] = useState<'why'|Edit>('waiting')
+  const prompts = {
+    waiting:t('Chỉ hiện hồ sơ cần theo dõi.','Show only cases that need follow-up.'),
+    oldest:t('Ưu tiên hồ sơ chờ lâu nhất.','Sort by longest wait first.'),
+    why:t('Vì sao cần duyệt bảng?','Why review the sheet?'),
+  }
+  const appliedHere = query===applied
+  const options={why:t('Giải thích','Explain'),oldest:t('Sắp xếp','Sort'),waiting:t('Lọc','Filter')}
+  return <div className="sg-thread">
+    <b><Pip motion="idle"/>Pip · {t('Chỉnh trên Canvas','Canvas assistant')}</b>
+    <p>{t('Chọn câu hỏi hoặc yêu cầu thay đổi.','Try a question or a workflow change.')}</p>
+    <div className="sg-questions">{(['why','oldest','waiting'] as const).map(id=><button key={id} aria-pressed={query===id}
+      aria-label={prompts[id]} onClick={()=>ask(id)}><span>{prompts[id]}</span><small>{options[id]}</small><ArrowRight/></button>)}</div>
+    <div className="sg-asked">{prompts[query]}</div>
+    <div className="sg-reply" role="status" key={query}>
+      <Pip motion="idle"/>
+      {query==='why'?t('Bạn kiểm tra kết quả trước khi agent soạn thư. Mỗi thư vẫn cần duyệt riêng.',
+        'You check the matches before the agent drafts reminders. Each message still needs your approval.')
+        : <>
+          <span>{query==='waiting' ? t('Thêm bước lọc hồ sơ chờ trước bảng trạng thái.','Add a Follow up step before the sheet to keep only pending cases.')
+            : t('Thêm bước sắp xếp theo thời gian chờ trước bảng trạng thái.','Add Oldest first before the status sheet to sort by days waiting.')}</span>
+          <button disabled={appliedHere} onClick={()=>apply(query)}><Check/>{appliedHere?t('Đã áp dụng','Applied to sample'):t('Áp dụng','Apply change')}</button>
+        </>}
+    </div>
+  </div>
+}
+
+function ActivityLog({runs}:{runs:SampleRun[]}) {
+  const {t} = useLanguage()
+  return <div className="sg-log">
+    <b><Activity/>{t('Lịch sử chạy','Run history')}</b>
+    <p>{t('Phiên hướng dẫn này','This tour session')}</p>
+    {!runs.length && <p>{t('Hãy quay lại và chạy thử để xem kết quả.','Go back and run the sample to see a result here.')}</p>}
+    {runs.map(({at,edit},i)=><details key={at} open={i===0}>
+      <summary><ChevronDown/>{name}<small>{new Date(at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})} · {t('Chờ duyệt','Review required')}</small></summary>
+      <Sheet edit={edit}/>
+      <p>{t('Chưa gửi thư nào.','No reminders sent.')}</p>
+    </details>)}
+  </div>
+}
+
+// This clock only publishes a new module when the cursor reaches it.
+// The live graph does not need to re-render on animation frames.
+function Assembly({reveal,finish}:{reveal:(count:number)=>void;finish:()=>void}) {
+  const clock = useDemoClock(order.length*515+850)
+  const visible = Math.min(order.length,Math.floor(clock.time/515))
+  useEffect(()=>{reveal(visible)},[visible,reveal])
+  useEffect(()=>{
+    if(clock.done && !clock.still) finish()
+  },[clock.done,clock.still,finish])
+  return <div className="sg-progress">
+    <progress value={visible} max={order.length}/><span>{visible}/{order.length}</span>
+    {!clock.still && <DemoControl {...clock}/>}
+  </div>
+}
+
+function Placer({node}:{node:NodeId}) {
+  const cursor=useRef<HTMLDivElement>(null)
+  useLayoutEffect(()=>{
+    const el=cursor.current!
+    const board=el.parentElement!
+    let frame=0, last=''
+    const point=()=>{
+      frame=requestAnimationFrame(point)
+      const target=board.querySelector('[data-pending="'+node+'"],[data-node="'+node+'"]')
+      if(!target)return
+      const box=target.getBoundingClientRect(), area=board.getBoundingClientRect()
+      const at='translate('+(box.left-area.left+box.width*.8)+'px,'+(box.top-area.top+box.height*.7)+'px)'
+      if(last!==at)el.style.transform=last=at
+    }
+    point()
+    return ()=>cancelAnimationFrame(frame)
+  },[node])
+  return <div className="sg-placer" aria-hidden ref={cursor}><MousePointer2/><Pip motion="working"/></div>
+}
+
+export default function TourCanvas({step,count,back,dismiss,forward,runs,record}:Props) {
+  const {t} = useLanguage()
+  const root=useRef<HTMLDivElement>(null)
+  const [visible,reveal]=useState(0)
+  const [running,run]=useState(false)
+  const [editing,edit]=useState(false)
+  const [tool,apply]=useState<Edit|undefined>(runs[0]?.edit)
+  const building=step==='build'
+  const testing=step==='canvas'
+  const history=step==='history'
+  const chat=step==='pip' && editing
+  const latest=runs[0]
+  const result=testing && latest && !running && latest.edit===tool
+  const sidebar=chat || history || result
+  const config:Config=tool ? {...defaults,tools:[tool]} : defaults
+  const state:Tracker=result?{...initial,phase:'review',config}:initial
+  const labels=supplierBlocks(config,t)
+  const part=order[visible]
+  const heading = building ? t('Factory đang lắp ghép các bước','Watch the Factory assemble your agent')
+    : history ? t('Xem lại từng lần chạy','Revisit any run in Activity')
+    : chat ? t('Chỉnh quy trình cùng Pip','Edit the workflow with Pip')
+    : !testing ? t('Hỏi Pip ngay trên Canvas','Ask Pip about this workflow')
+    : running ? t('Đang ghép hồ sơ…','Matching supplier records…')
+    : result ? t('Bảng đã sẵn sàng để kiểm tra','Your sheet is ready for review')
+    : t('Chạy thử agent','Try your new agent')
+  const tip = building ? part ? labels[part].title+' · '+labels[part].subtitle : t('Đã kết nối các bước.','All modules connected.')
+    : history ? t('Mở bản ghi để xem kết quả. Trong Studio, vào Kho lưu trữ › Hoạt động.','Expand a run to inspect its output. In Studio, go to Archive › Activity.')
+    : chat ? tool ? t('Bản mẫu đã thay đổi. Quay lại để chạy thử.','The sample graph changed. Go back to run it again.')
+      : t('Thử thêm một bước rồi xem thay đổi trên sơ đồ.','Try adding a step and watch the graph change.')
+    : !testing ? t('Mở Pip để hỏi về một bước hoặc thay đổi cách lọc.','Open Pip to explain a step, add a filter or change the sort order.')
+    : running ? t('Đang tạo bảng từ hai hợp đồng mẫu.','Preparing a sheet from two sample contracts.')
+    : result ? t('Agent dừng để bạn kiểm tra trước khi soạn thư.','The agent pauses for your review before drafting reminders.')
+    : t('Nhấn Chạy để kiểm tra hai hợp đồng mẫu. Không gửi email.','Click Run to check two sample contracts. No email will be sent.')
+  const cta = building ? t('Xem Canvas','Show canvas') : history ? t('Xem agent','View agents') : chat ? t('Hoạt động','Activity')
+    : !testing ? t('Mở Pip','Open Pip') : running ? t('Đang chạy…','Running…') : result ? t('Tiếp theo','Next') : t('Chạy','Run')
+
+  // Use the same Studio workspace bounds and React Flow renderer as the editor.
+  // This instance has no session, persistence, run stream, or command transport.
+  useLayoutEffect(()=>{
+    const el=root.current!
+    const workspace=document.querySelector('.studio .work-window')!
+    const fit=()=>{
+      const box=workspace.getBoundingClientRect()
+      el.style.inset=innerWidth<760 || innerHeight<560 ? '0' :
+        box.top+'px '+(innerWidth-box.right)+'px '+(innerHeight-box.bottom)+'px '+box.left+'px'
+    }
+    const observer=new ResizeObserver(fit)
+    observer.observe(workspace)
+    fit()
+    window.addEventListener('resize',fit)
+    return ()=>{observer.disconnect();window.removeEventListener('resize',fit)}
+  },[])
+  useLayoutEffect(()=>{
+    if(step!=='pip')edit(false)
+    if(!testing)run(false)
+    if(building){apply(undefined);record([])}
+  },[step,building,testing,record])
+  useLayoutEffect(()=>{
+    if(!running)root.current?.querySelector<HTMLButtonElement>('.sg-next')?.focus({preventScroll:true})
+  },[step,chat,running])
+  useEffect(()=>{
+    if(!running || !testing)return
+    const timer=window.setTimeout(()=>{
+      record(previous=>[{at:Date.now(),edit:tool},...previous])
+      run(false)
+    },matchMedia('(prefers-reduced-motion: reduce)').matches || root.current?.closest('.still') ? 0 : 1900)
+    return ()=>clearTimeout(timer)
+  },[running,testing,tool,record])
+  function advance() {
+    if(testing && !result)run(true)
+    else if(step==='pip' && !editing)edit(true)
+    else forward()
+  }
+
+  return <div className="sg-stage" data-building={building} data-side={!!sidebar} ref={root}>
+    <div className="sg-bar">
+      <Layers/><b>{name}</b><small>{t('Bản mẫu','Sample')}</small>
+      {step==='pip' && <button className="sg-tool" aria-expanded={chat} onClick={()=>edit(!editing)}><Pip motion="idle"/>Pip</button>}
+      {history && <span className="sg-tool"><Activity/>{t('Hoạt động','Activity')}</span>}
+      {dismiss}
+    </div>
+    <div className="sg-workflow">
+      <div className="sg-graph" inert>
+        <SupplierCanvas fixed config={config} positions={{}} history={{}} state={state} locked busy={running} reading={running}
+          staging={building ? {pending:order.slice(visible)} : undefined} skills={false} primary={false}
+          onConfig={empty} onPositions={empty} onSheet={empty} onGmail={empty} onActivity={empty} onSettings={empty}
+          onCommand={empty} addSkill={empty} closeSkills={empty} onTask={empty}/>
+        {building && part && <Placer node={part}/>}
+      </div>
+      {sidebar && <div className="sg-detail" key={step}>
+        {history ? <ActivityLog runs={runs}/> : chat ? <PipEditor applied={tool} apply={apply}/> : <Sheet edit={latest.edit}/>}
+      </div>}
+    </div>
+    <section className="sg-panel sg-dock">
+      {count}
+      <div className="sg-coach" aria-live="polite">
+        <h2 id="studio-guide-title">{heading}</h2>
+        <p>{tip}</p>
+        {building && <Assembly reveal={reveal} finish={forward}/>}
+      </div>
+      <div className="sg-buttons">
+        {back}
+        {result && <button onClick={()=>run(true)} aria-label={t('Chạy lại','Run again')}><RotateCcw/></button>}
+        <button className="sg-next" disabled={running} onClick={advance}>
+          {testing && !result ? running ? <LoaderCircle className="supplier-spinner"/> : <CirclePlay/> :
+            step==='pip'&&!chat ? <Pip motion="idle"/> : chat ? <Activity/> : null}
+          {cta}{(building||history||result)&&<ArrowRight/>}
+        </button>
+      </div>
+    </section>
+  </div>
+}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { employeeSession, scoped } from '../employee'
 import { useLanguage } from '../language'
 import { guidePreview } from '../deployment'
-import { chatName, chatPrompt, requests } from '../tour/requests'
+import { tasks as examples } from '../tour/exampleAgent'
 import { canAutomate } from '../mirror/analysis'
 import { sampleReview, withSampleContext } from '../mirror/sampleActivity'
 import type { MirrorState } from '../mirror/useMirror'
@@ -24,12 +24,13 @@ export function useSuggestionInbox({ review, sample }: MirrorState, enabled: boo
   const account = employeeSession()
   const current = useMemo(() => {
     if (!enabled) return
+    if (walking) return sampleReview(vi,false)
     if (!sample) return review
     return review ? { ...review, analysis: withSampleContext(review.analysis, vi) } : sampleReview(vi, !!account || guidePreview)
-  }, [enabled, review, sample, vi, account])
+  }, [enabled, review, sample, vi, account, walking])
   const [verified,show]=useState<{source:Analysis;account:typeof account;checked:Analysis;pending?:boolean;failed?:boolean}>()
   // Keep the synthetic example out of live Mirror sessions and normal proposal checks.
-  const illustrative = (guidePreview || walking) && sample && !review && !!current
+  const illustrative = (walking || (guidePreview && sample && !review)) && !!current
   useEffect(()=>{
     if(!enabled||!viewing||!current||illustrative)return
     const abort=new AbortController()
@@ -73,13 +74,11 @@ export function useSuggestionInbox({ review, sample }: MirrorState, enabled: boo
   const gate=verified?.account===account && verified?.source===current?.analysis?verified:undefined
   const tourExample = illustrative && walking
   const tasks: Suggestion[] = tourExample ? [{
-    evidence:['P1'],decision:'create',action:'extract',title:chatName,
-    reason:t('Trong ví dụ này, ba yêu cầu được chép từ Teams sang Excel.', 'In this example, three requests were copied from Teams into Excel.'),
-    human:t('Pip có thể tách mặt hàng và số lượng thành từng dòng.', 'Pip can put each item and quantity in a new row.'),
-    offer:requests.slice(0,3).map(r=>r.message).join(' · '),
-    prompt:t('Ví dụ — Nhập yêu cầu từ Teams vào Excel.\nTách mỗi tin nhắn thành một dòng gồm mặt hàng và số lượng. Để trống ô thiếu dữ liệu và cho tôi duyệt bảng.',
-      'Example — '+chatPrompt+'\nUse one row per message. Leave missing values blank and show me the rows for review.')+
-      '\n\n'+requests.map(r=>r.message).join('\n'),
+    evidence:['P1'],decision:'create',action:'tracker',title:examples.contracts.name,
+    reason:t('Bạn kiểm tra hợp đồng rồi cập nhật bảng trạng thái.','You keep checking contracts and updating a status sheet.'),
+    human:t('Tôi có thể ghép hồ sơ và soạn thư nhắc để bạn duyệt.','I can match the records and draft reminders for your review.'),
+    offer:'AR-26001 · AR-26009',
+    prompt:t('Tạo bảng theo dõi nhà cung cấp và soạn thư nhắc để tôi duyệt.','Create a supplier status tracker with reminders for review.'),
     ask:false,continuous:false,
   }] : guidePreview && illustrative
     // Standalone preview has no Factory server. Show the sample cards outside the guided tour.
@@ -124,7 +123,7 @@ export function useSuggestionInbox({ review, sample }: MirrorState, enabled: boo
       sample ? t('Xem gợi ý từ nhật ký mẫu.', 'Explore suggestions from a sample log.')
         : t('Xem các việc lặp lại để kiểm tra khả năng tự động hóa.', 'Review repeated tasks with Factory.')),
   } : undefined
-  return { notice, feed: { review: current, tasks, sample, example: !review, illustrative:tourExample,
+  return { notice, feed: { review: current, tasks, sample: walking || sample, example: walking || !review, illustrative:tourExample,
     checking: !illustrative && !!(current&&(!gate||gate.pending)),
     retry: gate?.failed ? () => { show(undefined);retry(n=>n+1) } : undefined,
   } }

@@ -1,5 +1,12 @@
 # Nghiệm thu ATOMS
 
+## Product tour từ yêu cầu đến lần chạy đầu tiên · 02/01/2027
+
+- Hướng dẫn 8 bước trong Studio. Ô soạn hiển thị yêu cầu mẫu lặp lại. Người dùng nhập dòng đầu từ Teams sang Excel, Pip làm theo ba dòng kế tiếp. Mirror minh họa thao tác trên hai tab và đề xuất ba bước của Supplier Status Tracker.
+- **Approve build** lắp 11 khối nghiệp vụ và 2 bước duyệt trên Canvas. **Run** tạo bảng hai hợp đồng mẫu và dừng để xem lại. Mở Pip, thêm bước lọc và chạy lại thì bảng còn một hồ sơ. **Activity** mở được kết quả của cả hai lần chạy, kể cả sau khi tải lại trang. Kết thúc ở kho agent 2D và cửa sổ cài tiện ích Chrome.
+- Bản mẫu dùng dữ liệu tổng hợp và câu hỏi có sẵn. Trạng thái lần chạy chỉ thuộc mục lịch sử của tour trong tab. Kiểm thử đối chiếu bản nháp cũ, không thấy yêu cầu ghi API trong luồng thử và không gửi thư.
+- Trên máy triển khai, bản xem trước cô lập đạt TypeScript, ESLint ở các tệp liên quan, 557/557 kiểm thử Vitest và 10/10 ca Playwright trong `onboarding-preview.spec.ts`. Đã kiểm tra hoạt ảnh nhập liệu, tạm dừng, phát lại, giảm chuyển động, bàn phím và đường dẫn cài đặt. Đối chiếu giao diện ở 320 × 640, 390 × 844 (tiếng Việt), 1280 × 800 và 1366 × 720.
+
 ## Gỡ liên kết View Trace khỏi Studio · 02/01/2027
 
 Đã gỡ liên kết ở cả 10 vị trí trên Canvas, trong lịch sử, bảng kết quả, Trợ lý và Recorder. Giữ cơ chế ghi nhận lần chạy. Kiểm tra local đạt TypeScript, ESLint, 93 kiểm thử Vitest và 4 ca Chrome. Sau khi chạy mẫu trên Canvas, thanh công cụ tiếng Anh ở 1280 px và tiếng Việt ở 390 px đều hiện đủ nút chạy và không còn liên kết mở trace.
