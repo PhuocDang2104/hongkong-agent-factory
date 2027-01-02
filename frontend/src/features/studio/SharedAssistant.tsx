@@ -6,7 +6,7 @@ import {Pip} from './recorder/workspace/Pip'
 import {draftCanvas,home} from './assistant/agents'
 import {ProjectBrief} from './assistant/ProjectBrief'
 import {ExecutionLibrary} from './assistant/ExecutionAgent'
-import {Attach, Decisions, ReferenceBar} from './assistant/Intake'
+import {Attach, Decisions, ReferenceBar, TurnFiles} from './assistant/Intake'
 import {projectUrl,takeStarter,type PipRequest} from './assistant/queryProject'
 import type {PromptDrafts} from './assistant/promptDrafts'
 import {ChatReply} from './ChatReply'
@@ -251,6 +251,7 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
         {!turns.length&&<ReadAloud disabled={busy} text={draftHint.reply}/>}
       </div>}
       {turns.map((item,i)=><div className="pip-chat-turn" key={item.id}>
+        <TurnFiles files={files} labels={item.attachments} disabled={busy}/>
         <p className="pip-chat-user">{item.user}</p>
         <ToolUse turn={item}/>
         {item.skillRejected&&<small>{t('Đã từ chối kỹ năng. Chưa tạo agent.','Skill rejected. No agent created.')}</small>}
@@ -271,7 +272,10 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
           {!clarifying&&audio}
         </>}
       </div>)}
-      {hub&&composing&&<div className="pip-chat-turn"><p className="pip-chat-user">{text.trim()}</p></div>}
+      {hub&&composing&&<div className="pip-chat-turn">
+        <TurnFiles files={files} labels={files.pending} disabled/>
+        <p className="pip-chat-user">{chat.outgoing}</p>
+      </div>}
       {pending&&<div role="status" className="pip-chat-wait">{hub&&!hub.pip?<Pip motion="thinking"/>:<span/>}{planning?t('Factory đang thiết kế và kiểm thử quy trình…','Factory is designing and testing the workflow…'):pending==='adopt'?t('Đang cập nhật bản nháp…','Updating draft…'):hub?t('Pip đang đọc ngữ cảnh…','Pip is reviewing the context…'):t('Đang trả lời…','Thinking…')}</div>}
       {problem&&<p role="alert">{problem}</p>}
       {chat.stale&&<button onClick={()=>location.reload()}>{t('Tải lại','Reload')}</button>}
@@ -291,7 +295,7 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
           e.preventDefault()
           if(!busy)void files.attach(Array.from(e.clipboardData.files))
         }}>
-        {hub&&<ReferenceBar files={files} disabled={busy}/>}
+        {hub&&!composing&&<ReferenceBar files={files} disabled={busy}/>}
         <textarea ref={chat.input} id={canvas?'pa-message':'lr-message'} className={canvas?'pa-input':''} rows={2}
           value={hub&&composing?'':text} maxLength={messageLimit} readOnly={busy} autoComplete="off"
           aria-label={canvas?t('Nhắn trợ lý cá nhân','Message personal assistant'):t('Nhắn trợ lý','Message assistant')}
@@ -301,8 +305,10 @@ export function SharedAssistant({view,context,disabled,lock,adopt,extra,draft,in
           {hub?.tools}
           {hub&&<Attach files={files} disabled={busy}/>}
           {!canvas&&<Dictation key={thread.id} disabled={busy} input={chat.input} write={write}/>}
-          {composing||planning?<button type="button" className="pip-chat-send" onClick={chat.cancel} aria-label={t('Dừng trả lời','Stop response')}><Square/></button>:
-            <button type="submit" className="pip-chat-send" disabled={busy||(!text.trim()&&!files.items.length)}
+          {/* Aborting can synchronously return to idle. Never reuse the clicked stop button as a submitter. */}
+          {composing||planning?<button key="stop" type="button" className="pip-chat-send"
+            onClick={event=>{event.preventDefault();chat.cancel()}} aria-label={t('Dừng trả lời','Stop response')}><Square/></button>:
+            <button key="send" type="submit" className="pip-chat-send" disabled={busy||(!text.trim()&&!files.pending.length)}
               aria-label={canvas?t('Gửi tin nhắn','Send message'):t('Gửi','Send')}><ArrowUp/></button>}
         </div>
       </form>

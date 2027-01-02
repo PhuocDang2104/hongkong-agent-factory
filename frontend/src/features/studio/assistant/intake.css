@@ -5,6 +5,9 @@
 .pa-conversation .pip-attach:hover:not(:disabled), .pip-file button:hover {background:var(--surface2)}
 .pa-conversation .pip-chat-compose form[data-dropping=true] {outline:2px dashed var(--sub); outline-offset:3px}
 .pip-files {display:flex; gap:6px; flex-wrap:wrap; margin:0 2px; max-height:98px; overflow:auto}
+.pip-files.pip-turn-files {max-height:none; justify-content:flex-end; margin:0 0 7px auto; max-width:90%; overflow:visible}
+.pip-turn-files .pip-file-archived {gap:6px; padding:7px 10px; font-size:13px; color:var(--sub)}
+.pip-file-archived small {flex:none; font-size:11px}
 .pip-file {display:flex; align-items:center; border:1px solid var(--edge); border-radius:12px; min-width:0; max-width:100%; background:var(--surface)}
 .pa-conversation .pip-file button,.pa-conversation .pip-file-state button {
   display:flex; gap:6px; align-items:center; justify-content:center; background:transparent; padding:7px;

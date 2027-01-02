@@ -10,6 +10,29 @@ it('redacts identity numbers locally without removing reference codes',()=>{
   expect(maskLocal('QZ-654321（0） HKID No. aa123456a')).toBe('[masked] HKID No. [masked]')
 })
 
+it('masks compact identity fields across scripts and preserves adjacent business codes',()=>{
+  const source=[
+    'HKID (without separators): S2345678',
+    'HK ID as printed on card: LX 987654 A',
+    '香港身份證（不含括號）：T6543210',
+    '   G123456A  ',
+    'HKID: H9876543, contract AB123456A',
+    'HKID unavailable',
+    'Invoice: AC1234567 / AR-26001 / INV-26001',
+  ].join('\n')
+  const expected=[
+    'HKID (without separators): [masked]',
+    'HK ID as printed on card: [masked]',
+    '香港身份證（不含括號）：[masked]',
+    '   [masked]  ',
+    'HKID: [masked], contract AB123456A',
+    'HKID unavailable',
+    'Invoice: AC1234567 / AR-26001 / INV-26001',
+  ].join('\n')
+  expect(maskLocal(source)).toBe(expected)
+  expect(maskLocal(expected)).toBe(expected)
+})
+
 it('keeps record boundaries and Latin names while joining OCR segmentation in traditional Chinese',()=>{
   const text='供應 商 XY-518 : 香 港 科 技 有 限 公司\n到 期 日 : 2028 年 11 月 3 日 , River Works'
   expect(reviewedScan({text,confidence:92,blocks:null}))

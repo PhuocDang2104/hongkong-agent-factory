@@ -131,7 +131,10 @@ def evaluate(report: Evaluation, evidence: dict, proposed: dict, vi: bool):
                 and sum(s.count(quote) for s in sources["file"]) == 1):
             status = "file"
         if status in ("user", "app", "file"):
-            if (not decision.detail or not quote or not any(quote in s for s in sources[status])
+            excerpts = sources[status]
+            if status == "user" and field in ("goal", "approval"):
+                excerpts = sources.get("authority", excerpts)
+            if (not decision.detail or not quote or not any(quote in s for s in excerpts)
                     or (field in ("goal", "approval") and status != "user")):
                 status = "assumed"
         if status == "irrelevant" and field in CORE:

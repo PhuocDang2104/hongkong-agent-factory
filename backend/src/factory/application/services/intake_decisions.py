@@ -28,10 +28,12 @@ class Intake:
     claims: tuple[Claim, ...]
     answers: tuple[Resolution, ...]
     decisions: DecisionSet
+    # Only a previously verified user citation, never an attachment or an approval.
+    goal_quote: str = ""
 
     @property
     def proof(self):
-        return digest([self.history, self.decisions.evidence_digest, self.decisions.decision_digest])
+        return digest([self.history, self.decisions.evidence_digest, self.decisions.decision_digest, self.goal_quote])
 
 
 def display(value):
@@ -184,8 +186,17 @@ class DecisionCheck:
             if self.answer:
                 agreed = self.resolve()
                 data["confirmed_parameters"] = [summary(c, self.vi) for c in agreed.decisions.resolved]
+                if self.resume.goal_quote:
+                    data["confirmed_goal_quote"] = self.resume.goal_quote
         elif self.resume and self.resume.answers:
             data["confirmed_parameters"] = [summary(c, self.vi) for c in self.resume.decisions.resolved]
+
+    def authority_sources(self):
+        """A parameter response is evidence for that parameter, even on later turns."""
+        choices = {r.evidence.source_id for r in self.resume.answers} if self.resume else set()
+        if self.answer:
+            choices.add(self.latest.key)
+        return [s.text for s in self.inputs if s.kind == "user" and s.key not in choices]
 
     def resolve(self, proposals=()):
         if self.answer:

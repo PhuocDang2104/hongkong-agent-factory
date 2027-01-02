@@ -9,7 +9,7 @@ from factory.domain.projects import PIP_OUTPUT_TOKENS
 from .model_api import pip_model
 
 from .conversation import encode, function, respond
-from .intake import DECISIONS, FEASIBILITY, SOURCES, STRING, options, with_claims
+from .intake import DECISIONS, FEASIBILITY, RESULTS, SOURCES, STRING, options, with_claims
 
 CHECK = """You review a proposed ATOMS agent request independently of the assistant. Check the actual
 user's intent, not confidence or length. Read latest_user_message, earlier turns, app context,
@@ -36,6 +36,12 @@ unsupported detail. conflict = mutually inconsistent material requirements, incl
 between a file and a message unless the user explicitly resolved it. A newer explicit correction or
 answer settles the conflict. A mere order of documents or an assistant suggestion does not.
 irrelevant = conditional field that does not affect results here. Leave detail empty if irrelevant.
+For check_decision_gaps revisit only the listed uncertain fields using the original sources.
+Return the literal support for each field, or keep the uncertainty if the sources do not establish it.
+Never treat a suggested implementation or the candidate brief itself as user evidence. A condition on records
+is independent of when the workflow runs. Only mark the trigger irrelevant if there is no requested
+schedule, event or background operation and the default manual Run satisfies the whole request.
+Otherwise keep the actual timing requirement or ask for the consequential missing decision.
 Goal, input (source), logic and output are always required. Manual capture with named fields suffices
 as logic and output for a tracker. When the sample field names, units or meaning are clear from
 context, don't ask. Explicit reuse of a previously approved named skill resolves its existing rules.
@@ -215,7 +221,9 @@ class StudioAssessor:
         return tool_call(AUDIT["name"], calls[0], structured=True)
 
     def assess(self, context, candidate):
-        rules = CHECK + ("\n" + SOURCES if "decision_sources" in context or "confirmed_parameters" in context else "")
+        rules = CHECK + "\n" + RESULTS
+        if "decision_sources" in context or "confirmed_parameters" in context:
+            rules += "\n" + SOURCES
         report = with_claims(REPORT, context)
         data, _ = respond(monotonic() + 65, model=pip_model(), _pip_chat=True, store=False,
                           instructions=rules, input=encode(context | {"candidate": candidate}),

@@ -275,6 +275,17 @@ def encode(data):
     return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
 
+def _invoke(invoke, name, args):
+    if not isinstance(args, dict):
+        return {"error": "INVALID_ARGUMENTS"}
+    # A clarification can never propose a brief. Providers that fill every
+    # string in the tool schema sometimes include a draft anyway. Drop only
+    # that inactive value before validating the question and its evidence.
+    if name == "prepare_query" and args.get("stage") == "clarify" and isinstance(args.get("brief"), str):
+        args = {**args, "brief": ""}
+    return invoke(name, args)
+
+
 def respond(deadline, *, intake=False, **kwargs):
     remaining = deadline - monotonic()
     if remaining < 2:
@@ -342,8 +353,7 @@ class StudioConversation:
             # Dispatch sequentially to preserve the original order and per-call traces.
             for action in actions:
                 name = action["name"]
-                result = tool_call(name, action, lambda args, tool=name: invoke(tool, args)
-                                   if isinstance(args, dict) else {"error": "INVALID_ARGUMENTS"})
+                result = tool_call(name, action, lambda args, tool=name: _invoke(invoke, tool, args))
                 if name == "prepare_query" and "reply" in result:
                     # The validated question and answer chips must describe the same decision.
                     return result["reply"]

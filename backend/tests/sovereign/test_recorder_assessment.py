@@ -523,6 +523,21 @@ def test_inline_assessment_cannot_hide_file_conflict(combined, monkeypatch, mess
     assert "secret" not in str(conflict) and "user@example.org" not in str(result)
 
 
+def test_clarification_discards_inactive_model_brief_before_strict_validation(combined, monkeypatch):
+    browser, body, answer, seen = combined
+    body.update(decision_version=2, message="Make an incident dashboard. Keep 13 rows.",
+                references=[{"name": "brief.txt", "text": "Keep 22 rows."}])
+    answer.update(stage="clarify", brief="A provisional and unverified scope", choices=["22 rows", "13 rows"],
+                  reply="How many rows?", claims=[])
+    monkeypatch.setattr(pip_factory, "isolated", lambda _: pytest.fail("Clarification cannot build"))
+    response = browser.post(BASE + "chat", json=body).json()
+    assert seen == ["prepare_query"]
+    assert response["discovery"]["stage"] == "clarify"
+    assert not response["discovery"]["brief"] and "id" not in response["assessment"]
+    assert response["assessment"]["conflict"]["field"] == "limit"
+    assert "provisional" not in str(response)
+
+
 def pending_question(interview):
     browser, body, report = interview
     body.update(message=body["message"] + ". Keep 3 rows. Draft reminders from 44 days.",
@@ -546,6 +561,112 @@ def test_selection_updates_one_rule_and_refuses_replay(interview, choice, expect
     proposal = dict(brief=brief, language="en", assessment=reply["assessment"]["id"])
     assert browser.post(BASE + "project/preview", json=proposal).json()["ticket"]
     assert browser.post(BASE + "chat", json=answer).status_code == 409
+
+
+@pytest.mark.parametrize("status,quote", [("user", "invented summary"), ("file", "Draft reminders"),
+                                          ("user", "33 days")])
+def test_parameter_only_choice_keeps_the_verified_user_goal(interview, status, quote):
+    browser, _, report = interview
+    answer = pending_question(interview) | {"message": "33 days"}
+    report["decisions"]["goal"] = decision(status, quote)
+    result = browser.post(BASE + "chat", json=answer).json()
+    assert result["assessment"]["blockers"] == []
+    assert result["assessment"]["decisions"]["goal"] == {"status": "user", "detail": "Make an incident dashboard"}
+    assert "33 days" in result["discovery"]["brief"]
+
+
+@pytest.mark.parametrize("field", ["approval", "input"])
+def test_parameter_choice_cannot_repair_unrelated_authority_or_input(interview, field):
+    browser, _, report = interview
+    answer = pending_question(interview) | {"message": "33 days"}
+    report["decisions"][field] = decision("user", "no such quote")
+    result = browser.post(BASE + "chat", json=answer).json()
+    assert result["assessment"]["blockers"] == [field]
+    assert "id" not in result["assessment"]
+
+
+def test_parameter_choice_does_not_confirm_a_goal_only_found_in_a_file(interview):
+    browser, _, report = interview
+    report["decisions"]["goal"] = decision("file", "33 days")
+    answer = pending_question(interview) | {"message": "44 days"}
+    result = browser.post(BASE + "chat", json=answer).json()
+    assert "goal" in result["assessment"]["blockers"]
+    assert "id" not in result["assessment"]
+
+
+def test_correcting_misattributed_goal_requires_an_original_user_citation(interview, monkeypatch):
+    browser, _, report = interview
+    report["decisions"]["goal"] = decision("file", "Draft reminders")
+    answer = pending_question(interview) | {"message": "33 days"}
+
+    def assess(data, candidate):
+        if "unmatched_citations" in data:
+            assert set(data["unmatched_citations"]) == {"goal"}
+            return report | {"decisions": report["decisions"] | {
+                "goal": decision("user", "Make an incident dashboard")}}
+        return report
+
+    monkeypatch.setattr(assessments.model, "assess", assess)
+    result = browser.post(BASE + "chat", json=answer).json()
+    assert result["assessment"]["decisions"]["goal"]["detail"] == "Make an incident dashboard"
+    assert result["assessment"]["id"]
+
+
+def test_parameter_reply_is_never_permission(interview):
+    browser, _, report = interview
+    answer = pending_question(interview) | {"message": "Use 18 days"}
+    report["decisions"]["approval"] = decision("user", "Use 18 days")
+    result = browser.post(BASE + "chat", json=answer).json()
+    assert result["assessment"]["blockers"] == ["approval"]
+    assert "id" not in result["assessment"]
+
+
+@pytest.mark.parametrize("prior,verified,ready", [
+    ("irrelevant", "irrelevant", True), ("missing", "missing", False), ("user", "irrelevant", False),
+])
+def test_conditional_trigger_recheck_preserves_requested_timing(interview, monkeypatch, prior, verified, ready):
+    browser, _, report = interview
+    report["decisions"]["trigger"] = decision(prior, "Make an incident dashboard" if prior == "user" else "")
+    answer = pending_question(interview) | {"message": "33 days"}
+    report["decisions"]["trigger"] = decision("missing")
+    checks = []
+
+    def assess(data, candidate):
+        if "trigger" in data.get("check_decision_gaps", {}):
+            checks.append("trigger")
+            return report | {"decisions": report["decisions"] | {"trigger": decision(verified)}}
+        return report
+
+    monkeypatch.setattr(assessments.model, "assess", assess)
+    result = browser.post(BASE + "chat", json=answer).json()
+    assert checks == ([] if prior == "user" else ["trigger"])
+    assert ("id" in result["assessment"]) is ready
+    assert result["assessment"]["blockers"] == ([] if ready else ["trigger"])
+
+
+@pytest.mark.parametrize("quote,ready", [("incident dashboard", True), ("invented report", False),
+                                         ("Use 18 days", False)])
+def test_reassess_contradictory_ready_needs_literal_support_for_the_result(interview, monkeypatch, quote, ready):
+    browser, _, report = interview
+    report["decisions"]["exceptions"] = decision("irrelevant")
+    answer = pending_question(interview) | {"message": "Use 18 days"}
+    report["decisions"]["output"] = decision("assumed")
+    report["decisions"]["exceptions"] = decision("assumed")
+    checked = []
+
+    def assess(data, candidate):
+        if "check_decision_gaps" in data:
+            checked.append(set(data["check_decision_gaps"]))
+            return report | {"brief": "untrusted replacement", "decisions": report["decisions"] | {
+                "output": decision("user", quote), "exceptions": decision("irrelevant")}}
+        return report
+
+    monkeypatch.setattr(assessments.model, "assess", assess)
+    result = browser.post(BASE + "chat", json=answer).json()
+    assert checked == [{"output", "exceptions"}]
+    assert ("id" in result["assessment"]) is ready
+    assert "untrusted replacement" not in result["discovery"]["brief"]
+    assert result["assessment"]["blockers"] == ([] if ready else ["output"])
 
 
 @pytest.mark.parametrize("change", [

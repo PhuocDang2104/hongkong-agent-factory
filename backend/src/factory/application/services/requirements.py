@@ -1,7 +1,7 @@
 """Server-side review of Studio briefs, scoped to one conversation and browser."""
 import json
 from collections import OrderedDict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from threading import Lock
 from time import monotonic
 from uuid import uuid4
@@ -11,7 +11,7 @@ from factory.application.ports.planning_errors import Busy, PlanningTimeout, Una
 from factory.application.telemetry import observe
 from factory.domain.links import hide
 from factory.domain.projects import BRIEF_LIMIT
-from factory.domain.requirements import Audit, Evaluation, evaluate
+from factory.domain.requirements import Audit, Decision, Evaluation, evaluate, normalize
 from factory.domain.sheets import ensure
 from factory.domain.training_graph import MEANINGS
 from factory.domain.workflow import digest
@@ -44,6 +44,44 @@ def reference_key(data):
     return digest([data.get("references", []), data["language"], data["capabilities"]["feasibility"],
                    data["capabilities"].get("approved", []), data.get("library_revision"),
                    data["workspace"].get("demo_role")])
+
+
+def _uncertain_fields(report, facts, data, intake):
+    """Review an inconsistent ready report only after a scoped parameter answer."""
+    if (not intake or report.feasibility.constraint != "none" or report.feasibility.interaction != "none"):
+        return {}
+    prior = data.get("prior_assessment", {}).get("decisions", {})
+    pending = {}
+    for name in facts["blockers"]:
+        decision = getattr(report.decisions, name)
+        if name == "approval" or decision.status not in ("missing", "assumed"):
+            continue
+        if name in ("trigger", "exceptions"):
+            if prior.get(name, {}).get("status") not in ("irrelevant", "assumed", "missing"):
+                continue
+            if name == "trigger" and any(c.scope.anchor == "trigger" for c in intake.decisions.resolved):
+                continue
+        pending[name] = decision.model_dump()
+    return pending
+
+
+def _repair_gaps(report, fixed, pending, evidence):
+    """Replace only a verified citation or a genuinely inapplicable optional field."""
+    if (not fixed.creating or not fixed.brief or fixed.question or fixed.feasibility.constraint != "none"
+            or fixed.feasibility.interaction != "none"):
+        return
+    for name in pending:
+        correction = getattr(fixed.decisions, name)
+        if name in ("trigger", "exceptions") and correction.status == "irrelevant":
+            setattr(report.decisions, name, Decision(status="irrelevant", detail="", quote=""))
+            continue
+        if correction.status not in ("user", "file", "app") or len(correction.quote.split()) < 2:
+            continue
+        if name == "goal" and correction.status != "user":
+            continue
+        origin = "authority" if correction.status == "user" else correction.status
+        if any(normalize(correction.quote) in normalize(s) for s in evidence[origin]):
+            setattr(report.decisions, name, correction.model_copy(update={"detail": correction.quote}))
 
 
 def verified_scope(plan):
@@ -148,6 +186,16 @@ class Assessments:
         with observe("pip.assess", "evaluator", combined=inline is not None) as check:
             # Free-text intent recovery and older tool adapters can lack a combined report.
             report = inline or learning.provider(lambda: Evaluation.model_validate(self.model.assess(data, proposed)))
+            # A validated, parameter-only reply does not replace the task or grant
+            # permission. DecisionCheck has checked session, thread, history, file
+            # digests and the pending question before exposing a previous goal.
+            if decision_check and self.decision_checks_v2 == "1":
+                evidence["authority"] = decision_check.authority_sources()
+            answering = bool(decision_check and decision_check.answer and self.decision_checks_v2 == "1")
+            if answering:
+                quote = decision_check.resume.goal_quote
+                if quote and report.creating and report.decisions.goal.status in ("user", "app", "file"):
+                    report.decisions.goal = Decision(status="user", detail=quote, quote=quote)
             discovery, question, facts = evaluate(report, evidence, proposed, vi)
             check.update(creating=report.creating, blocker_count=len(facts["blockers"]))
         intake = None
@@ -164,13 +212,17 @@ class Assessments:
         missing_quotes = [key for key in facts["blockers"]
                           if facts["decisions"][key]["status"] == "assumed"
                           and getattr(report.decisions, key).status in ("user", "file", "app")]
+        pending = _uncertain_fields(report, facts, data, intake) if answering else {}
         if (allow_retry and report.creating and report.brief and not report.question
                 and not (intake and (intake.decisions.conflicts or intake.decisions.missing))
-                and missing_quotes and len(missing_quotes) == len(facts["blockers"])):
-            retry = {name: getattr(report.decisions, name).model_dump() for name in missing_quotes}
+                and facts["blockers"] and len(pending) + len(missing_quotes) == len(facts["blockers"])):
+            retry = {"check_decision_gaps": pending} if pending else {}
+            if missing_quotes:
+                retry["unmatched_citations"] = {k: getattr(report.decisions, k).model_dump() for k in missing_quotes}
             with observe("pip.recheck_evidence", "evaluator"):
                 fixed = learning.provider(lambda: Evaluation.model_validate(
-                    self.model.assess(data | {"unmatched_citations": retry}, proposed)))
+                    self.model.assess(data | retry, proposed)))
+            _repair_gaps(report, fixed, pending, evidence)
             for name in missing_quotes:
                 previous = getattr(report.decisions, name)
                 correction = getattr(fixed.decisions, name)
@@ -178,12 +230,20 @@ class Assessments:
                 # cannot promote file content to consent or change the requested task.
                 reattributed = (name not in ("goal", "approval") and correction.status in ("app", "file")
                                 and inline is not None)
-                if fixed.creating and (previous.status == correction.status or reattributed):
+                # When a model attributed the task to its supporting document,
+                # repair only from a literal, independently verified prior user turn.
+                original_request = (answering and name == "goal" and correction.status == "user"
+                                    and len(correction.quote.split()) >= 2
+                                    and any(normalize(correction.quote) in normalize(s) for s in evidence["authority"])
+                                    and not any(normalize(correction.quote) in normalize(s) for s in evidence["file"]))
+                if fixed.creating and (previous.status == correction.status or reattributed or original_request):
                     previous.status = correction.status
                     previous.quote = correction.quote
-                    if inline is not None:
+                    if inline is not None or original_request:
                         previous.detail = correction.quote
             discovery, question, facts = evaluate(report, evidence, proposed, vi)
+        if intake and facts["decisions"]["goal"]["status"] == "user":
+            intake = replace(intake, goal_quote=report.decisions.goal.quote)
         offers = {}
         identity = ""
         checked = None

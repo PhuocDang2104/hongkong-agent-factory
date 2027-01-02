@@ -2,7 +2,7 @@ import {useRef,useState} from 'react'
 import {Check,ChevronDown,FileSpreadsheet,FileText,Paperclip,ScanText,X} from 'lucide-react'
 import {accepted,DocumentTools,DownloadConversion,readerName,type Reader} from '../documentTools'
 import {useLanguage} from '../language'
-import {formats,type useReferences} from './references'
+import {formats,type AttachmentLabel,type useReferences} from './references'
 import './intake.css'
 
 type Files=ReturnType<typeof useReferences>
@@ -48,7 +48,9 @@ function ReferenceChip({files,item,disabled}:FileProps&{item:Files['items'][numb
     <button type="button" title={t('Xem nội dung Pip đọc được','Preview extracted text')} onClick={()=>dialog.current?.showModal()}>
       <Icon aria-hidden="true"/><span>{item.name}</span>{item.clipped&&<b>{t('Trích đoạn','Partial')}</b>}
     </button>
-    <button type="button" aria-label={t('Bỏ tệp ','Remove ')+item.name} onClick={()=>files.remove(item.id)} disabled={disabled}><X/></button>
+    <button type="button" title={item.sent?t('Bỏ khỏi ngữ cảnh các lượt sau','Remove from future context'):undefined}
+      aria-label={(item.sent?t('Bỏ khỏi ngữ cảnh các lượt sau ','Remove from future context '):t('Bỏ tệp ','Remove '))+item.name}
+      onClick={()=>files.remove(item.id)} disabled={disabled}><X/></button>
     <dialog ref={dialog} className="pip-text-preview" aria-label={item.name}>
       <div><strong>{item.name}</strong>
         <button type="button" aria-label={t('Đóng','Close')} onClick={()=>dialog.current?.close()}><X/></button></div>
@@ -61,17 +63,32 @@ function ReferenceChip({files,item,disabled}:FileProps&{item:Files['items'][numb
   </div>
 }
 
+export function TurnFiles({files,labels,disabled}:FileProps&{labels?:AttachmentLabel[]}){
+  const {t}=useLanguage()
+  if(!labels?.length)return null
+  return <div className="pip-files pip-turn-files" role="group" aria-label={t('Tệp đã gửi','Sent attachments')}>
+    {labels.map(label=>{
+      const item=files.items.find(ref=>ref.id===label.id)
+      if(item)return <ReferenceChip key={label.id} files={files} disabled={disabled} item={item}/>
+      return <span key={label.id} className="pip-file pip-file-archived">
+        <FileText aria-hidden="true"/><span>{label.name}</span>
+        <small>{t('Ngoài ngữ cảnh','Out of context')}</small>
+      </span>
+    })}
+  </div>
+}
+
 export function ReferenceBar({files,disabled}:FileProps){
   const {t}=useLanguage()
   return <>
-    {!!files.items.length&&<div className="pip-files">
-      {files.items.map(item=><ReferenceChip key={item.id} item={item} files={files} disabled={disabled}/>)}
+    {!!files.pending.length&&<div className="pip-files">
+      {files.items.filter(item=>!item.sent).map(item=><ReferenceChip key={item.id} item={item} files={files} disabled={disabled}/>)}
     </div>}
     {files.loading&&<div role="status" className="pip-file-state">{t('Đang đọc ','Reading ')}{files.loading}…</div>}
     {files.problem&&<div role="alert" className="pip-file-state">{files.problem}
       <button type="button" aria-label={t('Đóng','Dismiss')} onClick={files.dismiss}><X/></button>
     </div>}
-    {!!files.items.length&&!files.loading&&<div className="pip-file-state">
+    {!!files.pending.length&&!files.loading&&<div className="pip-file-state">
       {t('Tệp dùng cho các lượt tiếp theo trong tab này. Bấm tên tệp để xem nội dung.','Files stay in context in this tab. Select a file to preview its text.')}
     </div>}
   </>

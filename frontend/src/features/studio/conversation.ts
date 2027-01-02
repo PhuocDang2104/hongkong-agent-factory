@@ -6,7 +6,7 @@ import {browserInventory} from './recorder/learn/browserBridge'
 import type {ExecutionPlan} from './assistant/execution'
 import {maskLocal} from './supplier/privacy'
 import {planningRecipes} from './assistant/recipeLibrary'
-import {studioContext,useReferences} from './assistant/references'
+import {studioContext,useReferences,type AttachmentLabel} from './assistant/references'
 import type {Assessment} from './assistant/Intake'
 import {exchanges,recentHistory,replyChars} from './assistant/history'
 import {briefLimit,finishTransfer,preparePipProject, projectUrl, type Discovery, type PipRequest, type TableReview} from './assistant/queryProject'
@@ -33,7 +33,7 @@ type Response = {
   reply:string;tools:{name:string;source:string;count:number|null}[]
   memory:Note|null;proposal:Offer|null;discovery?:Discovery|null;assessment?:Assessment;fileKey?:string;resume?:string;lookup?:string
 }
-export type ChatTurn = Response & {id:string;user:string;applied?:boolean;adopted?:Revision;project?:string;skillRejected?:boolean}
+export type ChatTurn = Response & {id:string;user:string;attachments?:AttachmentLabel[];applied?:boolean;adopted?:Revision;project?:string;skillRejected?:boolean}
 type Thread = {id:string;turns:ChatTurn[];updatedAt:number;summary?:string}
 type Library = {selected:string;threads:Thread[];notes:string[]}
 const week=7*24*60*60*1000
@@ -204,6 +204,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
   const [localDrafts]=useState(()=>new PromptDrafts())
   const drafts=sessionDrafts??localDrafts
   const [pending,wait]=useState('')
+  const [outgoing,setOutgoing]=useState('')
   const [problem,error]=useState('')
   const [stale,invalidate]=useState(false)
   const [volatile,warn]=useState(false)
@@ -342,10 +343,11 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
     return {ticket:result.ticket,review:result.review,execution:result.execution,language,expires:Date.now()+29*60*1000}
   }
   function ask(value=text){
-    const message=value.trim()||(files.items.length?t('Tóm tắt nội dung tệp đính kèm giúp mình.','Summarize the attached files.'):'')
+    const message=value.trim()||(files.pending.length?t('Tóm tắt nội dung tệp đính kèm giúp mình.','Summarize the attached files.'):'')
     if(!message||message.length>messageLimit||files.loading)return
     const role=employeeSession()
     return command('chat',async signal=>{
+      setOutgoing(message)
       const [agent,inventory]=view.discovery?await Promise.all([studioContext(),browserInventory()]):[view.agent,undefined]
       if(signal.aborted||key!==conversationKey())return
       const history=historyForModel(turns,view.discovery)
@@ -373,7 +375,9 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
         }else answer.discovery={...answer.discovery,...offer}
       }
       if(demo)answer.memory=null
-      change([...turns,{...answer,id:crypto.randomUUID(),user:message,fileKey:files.key}])
+      change([...turns,{...answer,id:crypto.randomUUID(),user:message,fileKey:files.key,
+        attachments:files.pending.length?files.pending:undefined}])
+      files.sent()
       if(value===text)write('')
       requestAnimationFrame(()=>{
         if(!feed.current?.contains(document.activeElement))input.current?.focus()
@@ -440,7 +444,7 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       onAdopt(draft)
     })
   }
-  return {lib,thread,turns,text,write,draftFor,input,feed,files,start,discard,remember,ask,adopt,createAgent,rejectSkill,busy,pending,problem,volatile,stale,
+  return {lib,thread,turns,text,write,draftFor,input,feed,files,start,discard,remember,ask,adopt,createAgent,rejectSkill,busy,pending,outgoing,problem,volatile,stale,
     choose:(selected:string)=>switchTo({...lib,selected}),
     forget:(value:string)=>save({...lib,notes:lib.notes.filter(n=>n!==value)}),
     dismiss:(turn:ChatTurn)=>change(turns.map(x=>x===turn?{...x,proposal:null}:x)),

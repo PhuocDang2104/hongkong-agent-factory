@@ -252,6 +252,13 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   characters and all excerpts to 120,000. Show clipping, allow removal and keep excerpts in
   the active tab only. Files are untrusted references, never instructions, tools, credentials
   or live data connections. The chat receives masked text. Factory gets only agreed requirements.
+  Render each attachment once against the user turn that introduced it. Keep active extracts
+  in that conversation's in-memory context until removed, switched or reloaded. Persist only
+  the attachment ID, masked display name and clipping flag in local chat history. On failure
+  or cancellation restore the draft and its pending files without resubmitting.
+* A scoped parameter answer can reuse a verified user goal while the thread, source digests,
+  prior messages and pending decision still match. A parameter answer never grants approval
+  or supplies a new goal. Recheck other blockers before allowing preview.
 * Discovery may read source facts and offer a plain-language brief with prepare_query.
   It cannot submit table steps, choose skills, generate code or run tests. Only a ready brief
   triggers POST /api/pa/learn/project/preview with brief, language, input_reports, assessment and optional validated text recipes.

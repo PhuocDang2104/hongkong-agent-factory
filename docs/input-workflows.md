@@ -35,6 +35,8 @@ Xem thêm [kết quả benchmark, câu hỏi và đáp án](benchmarks/studio-in
 
 **Trong Pip**, dùng nút kẹp giấy để đính kèm tệp tham khảo. Trình duyệt đọc ảnh trên máy. Với tài liệu, ATOMS nhận tệp và trích phần chữ có sẵn. Bấm tên tệp để xem nội dung sẽ đi cùng câu hỏi. Tối đa 5 tệp, 60.000 ký tự mỗi tệp và 120.000 ký tự cho cả lượt. Tệp mô tả yêu cầu có thể giúp Pip thiết kế agent. Đến lúc chạy agent, bạn chọn dữ liệu mới.
 
+Khi gửi, tên tệp hiện ngay trên tin nhắn. Pip vẫn dùng nội dung tệp khi bạn trả lời câu hỏi tiếp theo. Bấm dấu × cạnh tên tệp để loại tệp khỏi những lượt sau. Nếu bấm **Dừng trả lời** hoặc gửi gặp lỗi, tệp và lời nhắn trở lại ô nhập để bạn sửa hoặc gửi lại. Khi đổi phiên hoặc tải lại trang, lịch sử chỉ giữ nhãn tệp. Đính kèm lại nếu bạn muốn Pip đọc tiếp.
+
 **Trên Canvas**, nối nguồn tài liệu (`documentInput`) vào bước **Trích xuất và tóm tắt** (`tableReport`). Có thể nối thêm nguồn ảnh hoặc văn bản để chọn khi chạy. Dùng **PDF / Office** cho PDF có lớp chữ, DOCX, XLSX hoặc PPTX. Kiểm tra các hàng, cột trống và mã định danh trước khi lập bảng. Nếu thấy cảnh báo chỉ đọc được một phần tệp, hãy chia nhỏ tài liệu hoặc dán lại phần đã kiểm tra.
 
 ### Công cụ tùy chọn trên Studio công khai và 8104

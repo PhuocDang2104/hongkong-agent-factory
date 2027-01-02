@@ -4,7 +4,13 @@ import type {Localize} from '../recorder/learn/contracts'
 import {maskLocal} from '../supplier/privacy'
 
 export const formats='.pdf,.docx,.xlsx,.pptx,.csv,.tsv,.txt,.md,.json,.png,.jpg,.jpeg'
-type Reference=DocumentText&{id:string;name:string;reader:Reader}
+type Reference=DocumentText&{id:string;name:string;reader:Reader;sent?:boolean}
+export type AttachmentLabel=Pick<Reference,'id'|'name'|'clipped'>
+
+// Keep the active payload tab-local. A stored turn gets display metadata only.
+export function attachmentLabels(items:Reference[]):AttachmentLabel[]{
+  return items.filter(item=>!item.sent).map(({id,name,clipped})=>({id,name,clipped}))
+}
 const maxText=60000
 const total=120000
 
@@ -74,7 +80,10 @@ export function useReferences(scope:string,t:Localize){
       if(abort.current===controller)abort.current=undefined
     }
   }
-  return {items,picker,loading,problem,attach,clear,
+  function sent(){
+    if(items.some(item=>!item.sent))set({scope,items:items.map(item=>({...item,sent:true}))})
+  }
+  return {items,picker,loading,problem,attach,clear,sent,pending:attachmentLabels(items),
     key:items.map(x=>x.id).join('|'),
     payload:items.map(({name,text,clipped})=>({name,text,clipped})),
     remove:(id:string)=>set({scope,items:items.filter(x=>x.id!==id)}),

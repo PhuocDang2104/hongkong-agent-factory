@@ -168,6 +168,14 @@ def test_supplier_register_is_a_direct_lookup():
     ("(xy 001234 ( a ))", "([masked])"),
     ("身分證號碼：QZ-654321（0）收件", "身分證號碼：[masked]收件"),
     ("HKID No. ab123456a", "HKID No. [masked]"),
+    ("HKID (no parentheses): D0011223", "HKID (no parentheses): [masked]"),
+    ("HK ID as printed on card: QZ 654321 A", "HK ID as printed on card: [masked]"),
+    ("香港身份證（不含括號）：T6543210", "香港身份證（不含括號）：[masked]"),
+    ("HKID without brackets: B601234A\nID ref: AR-26001", "HKID without brackets: [masked]\nID ref: AR-26001"),
+    ("  d 432198 7  \nZC698754A", "  [masked]  \n[masked]"),
+    ("HKID: D0011223, contract AB123456A", "HKID: [masked], contract AB123456A"),
+    ("Invoice INV-26001 / AR-26001 / ref AB123456A", "Invoice INV-26001 / AR-26001 / ref AB123456A"),
+    ("HKID unavailable\nInvoice: AC1234567", "HKID unavailable\nInvoice: AC1234567"),
     ("香港身份證號：T6543210", "香港身份證號：[masked]"),
     ("AB123456A / INV123456(5) / AX-123456", "AB123456A / INV123456(5) / AX-123456"),
 ])
@@ -187,6 +195,16 @@ def test_supplier_masks_identity_before_approval_and_on_old_draft_reads():
     assert step(state, "approve", id=second["id"])["drafts"][1]["body"] == "ID [masked]"
     first["status"], first["body"] = "approved", "ID P043219(1)"
     assert protect_saved_drafts(state)["drafts"][0]["body"] == "ID [masked]"
+
+
+def test_compact_identity_is_protected_on_approval_and_reopening_legacy_mail():
+    state = step(step(preview(), "run"), "review")
+    first = state["drafts"][0]
+    body = "HKID (copied from card): CD1234556, ref AR-26001"
+    safe = "HKID (copied from card): [masked], ref AR-26001"
+    assert step(state, "approve", id=first["id"], body=body)["drafts"][0]["body"] == safe
+    first.update(status="approved", body=body)
+    assert protect_saved_drafts(state)["drafts"][0]["body"] == safe
 
 
 def test_only_separate_per_draft_actions_can_deliver():
