@@ -227,7 +227,7 @@ test('Reload keeps later sections and untranslated copy out of the landing loade
   test.skip(privateBuild, 'Public landing page')
   await page.goto('/?lang=vi')
   const heading = page.locator('.intro h2')
-  await expect(heading).toContainText('Build AI agents.')
+  await expect(heading).toContainText('AI agents that learn')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
 
   // Reproduce a paint between the template being inserted and the first timeline frame.
@@ -245,7 +245,7 @@ test('Reload keeps later sections and untranslated copy out of the landing loade
   } finally {
     resume()
   }
-  await expect(heading).toContainText('Build AI agents.')
+  await expect(heading).toContainText('AI agents that learn')
   await expect(heading).toBeVisible()
   await expect(heading).toBeInViewport()
   await page.keyboard.press('Escape')
@@ -256,7 +256,8 @@ test('Reload keeps later sections and untranslated copy out of the landing loade
 test('Public ATOMS tour and all four pillars stay in English on mobile', async ({ page }) => {
   test.skip(privateBuild, 'The private workspace keeps its office tour')
   await page.goto('/')
-  await expect(page.locator('.intro h2')).toContainText('Build AI agents.')
+  await expect(page.locator('.intro h2')).toHaveText('AI agents that learn how you work.', { useInnerText: true })
+  await expect(page.locator('.intro p')).toHaveText('Describe a task or show ATOMS how you do it. Build and run your agent without writing code.')
   await expectTourFonts(page)
   const details = page.locator('#orbit .detail')
   await expect(details).toHaveCount(12)

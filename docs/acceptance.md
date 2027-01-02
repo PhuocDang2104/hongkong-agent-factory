@@ -1,5 +1,10 @@
 # Nghiệm thu ATOMS
 
+## Lời giới thiệu trên trang chủ · 02/01/2027
+
+- Màn hình tải và trang chủ dùng chung tiêu đề “AI agents that learn how you work.”, ngắt dòng sau “learn”. Đoạn mô tả giới thiệu hai cách tạo agent bằng cách mô tả công việc hoặc làm mẫu cho ATOMS.
+- Bản dựng local đạt 2 kiểm thử Playwright về tải lại trang, đường dẫn cũ `?lang=vi`, font chữ và điều hướng trên di động. Kiểm tra thêm bằng Chromium ở chiều rộng 320, 390, 768, 1024, 1280, 1440 và 1640 px cho thấy tiêu đề luôn có hai dòng, không tràn ngang hoặc chồng lên chữ ATOMS.
+
 ## Khung hướng dẫn Product Tour và tiện ích Chrome · 02/01/2027
 
 - Tour chuyển thẳng đến màn hình cần thao tác. Mỗi bước trên Canvas có khung và chú thích riêng cho sơ đồ, nút Run, kết quả, Pip và lịch sử. Khi chuyển từ lắp ghép sang Run, sơ đồ và nút chính giữ nguyên vị trí.
