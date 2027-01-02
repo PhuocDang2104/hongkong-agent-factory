@@ -238,8 +238,6 @@ export function Evidence({capture,actions,note,send,discard,busy,voice,children}
       <button className="lr-subtle" disabled={busy} onClick={discard}><Trash2/>{t('Bỏ bản ghi','Discard recording')}</button>
     </div>
     <SharedReminder voice={voice}/>
-    {capture.review==='manual-demo'&&<p role="status">{t('Khung hình chưa được che. Bỏ chọn mọi khung chứa dữ liệu thật trước khi gửi.',
-      'These frames are unmasked. Deselect any frames containing real data before sending.')}</p>}
     {url && <>
       <video ref={video} controls playsInline muted src={url} onPlay={()=>current(undefined)}/>
       <div className="lr-bar lr-evidence-bar">
@@ -288,7 +286,10 @@ export function Evidence({capture,actions,note,send,discard,busy,voice,children}
           </footer>
         </>}
       </dialog>
-      <p className="lr-small">{t('Khung hình được che tự động trên máy. Hãy xem kỹ và bỏ chọn khung còn thông tin riêng. Tối đa 12 khung hình.',
+      <p className="lr-small" role="status">{capture.review==='manual-demo'?
+        t('Khung hình chưa được che. Bỏ chọn mọi khung chứa dữ liệu thật trước khi gửi. Tối đa 12 khung hình.',
+          'These frames are unmasked. Deselect any frames containing real data before sending. Limit of 12 frames.'):
+        t('Khung hình được che tự động trên máy. Hãy xem kỹ và bỏ chọn khung còn thông tin riêng. Tối đa 12 khung hình.',
         'Frames are masked on device. Check each one and untick any that still show private details. Limit of 12 frames.')}</p>
     </>}
     {!!actions?.steps.length&&<div className="lr-trace">
