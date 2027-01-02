@@ -1,4 +1,6 @@
 import type { NodeLog } from './runtimeTrace'
+import { guidePreview } from './deployment'
+import { chatFields, chatOutput, requestSheet, splitRequest } from './tour/requests'
 import { registerOf, runRegister, type Register } from './manualRegister'
 import type { SheetOutput } from './assistant/tableProject'
 import { policyDigest, type PolicyPlan } from './policyBrief'
@@ -279,6 +281,8 @@ export function evaluate(graph: Graph, context: string[] = [], policies?: Bank['
       sheet=runRegister(register,context)
       result=sheet.rows.map(row=>register.outputs.map(k=>k+' · '+(row[k] === ''?'—':row[k])).join(' | '))
     }
+    else if (guidePreview && skill==='parse' && text===chatFields) result=rows.map(splitRequest)
+    else if (guidePreview && skill==='output' && text===chatOutput) sheet=requestSheet(rows,values.input)
     else if (skill === 'apify') result = selectFeed(apify,text||undefined)
     else if (skill==='operation' && text==='@library') result=recordings.map(r=>r.split(' | ')[0])
     else if (skill==='stt' && text==='@recordings') result=previewAi(skill,[],transcribe(rows,recordings).join('\n'))

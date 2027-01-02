@@ -1,5 +1,7 @@
 import { NodeLog } from './runtimeTrace'
 import { registerOf, registerLines } from './manualRegister'
+import { guidePreview } from './deployment'
+import { chatFields, chatId, chatInput, chatName, chatOutput } from './tour/requests'
 import { procurementWorkflow } from './procurementWorkflows'
 import { recordingLines } from './ranking'
 
@@ -24,7 +26,7 @@ import { count, kindOf, lockedRules, packageTool, starter, type Session } from '
 
 export const actions = {
   ...bankActions,
-  radar: 'Industry Radar workflow',
+  radar: guidePreview ? chatName : 'Industry Radar workflow',
   digest: 'Find new headlines',
   summary: 'Summarize by topic',
   report: 'Summarize records',
@@ -111,7 +113,8 @@ export function executeCanvas(desk: Desk, state: RecordState, graph: Graph, now:
       ...(!pendingReview && table ? {table}:{}),
       ...(result.sheet ? {sheet:result.sheet} : {}),
       ...base, lines: result.lines, status:'COMPLETED',
-      summary: (board?.label ?? output.summary) + ' · Workflow output ' + result.lines.length,
+      summary: guidePreview && desk.id===chatId && result.sheet ? result.sheet.rows.length+' requests · Requests.xlsx'
+        : (board?.label ?? output.summary) + ' · Workflow output ' + result.lines.length,
     }
     const entry=pendingReview ? waitingReceipt(receipt,pendingReview) : receipt
     log.attach(desk,entry,pendingReview)
@@ -177,7 +180,34 @@ export function initialRecord(desk: Desk): RecordState {
   }
 }
 
+function requestWorkflow():Graph {
+  return {
+    nodes:[
+      block('input',0,120,'Teams messages',chatInput),
+      block('parse',225,120,'Item and quantity',chatFields),
+      block('output',450,120,'Excel sheet',chatOutput),
+    ],
+    edges:[wire('input','parse'),wire('parse','output')],
+  }
+}
+
+// Older previews persisted the name/item template under the same desk ID.
+// Only upgrade that retired demo. Never reinterpret an edited quantity input.
+export function currentRequestWorkflow(desk:Desk,graph:Graph):Graph {
+  if(!guidePreview || desk.id!==chatId || graph.nodes.length!==3) return graph
+  const input=graph.nodes.find(n=>n.id==='input')?.data
+  const parse=graph.nodes.find(n=>n.id==='parse')?.data
+  if(input?.label!=='Chat requests' || !input.text || /^\d+\s/.test(input.text.trim()) || parse?.label!=='Name and item' ||
+    parse.text!==chatFields || !graph.nodes.some(n=>n.data.text===chatOutput)) return graph
+  const sample=requestWorkflow()
+  return {...graph,nodes:graph.nodes.map(node=>{
+    const next=sample.nodes.find(n=>n.id===node.id)
+    return next ? {...node,data:{...node.data,...next.data}} : node
+  })}
+}
+
 export function defaultWorkflow(desk: Desk, record: RecordState) {
+  if(guidePreview && desk.id===chatId) return requestWorkflow()
   const preset = procurementWorkflow(desk.id)
   if (preset) return preset
   if (desk.id === starter.id) return radar()
@@ -449,7 +479,8 @@ export function execute(
       if (!feeds) throw Error('Feed settings changed. Please run again.')
       resolved = { ...desk, bank: { ...desk.bank, feeds } }
     }
-    const flow = state.workflow ?? (desk.id === starter.id || desk.session.kind ? defaultWorkflow(desk, state) : undefined)
+    const flow = state.workflow ? currentRequestWorkflow(desk,state.workflow)
+      : (desk.id === starter.id || desk.session.kind ? defaultWorkflow(desk, state) : undefined)
     if (flow && lockedRules(desk.session)) checkWorker(flow)
     const readsBoard = flow?.nodes.some(n => n.data.skill === 'apify')
     const board = readsBoard ? editions?.board : undefined
@@ -472,7 +503,8 @@ export function execute(
       action,
       next,
       lines: input,
-      summary: (board?.label ?? output.summary) + (flow && !bankAction(desk.id) ? ' · Workflow output ' + input.length : ''),
+      summary: guidePreview && desk.id===chatId && execution?.sheet ? execution.sheet.rows.length+' requests · Requests.xlsx'
+        : (board?.label ?? output.summary) + (flow && !bankAction(desk.id) ? ' · Workflow output ' + input.length : ''),
     }
     const entry=pendingReview ? waitingReceipt(receipt,pendingReview) : receipt
     log.attach(desk,entry,pendingReview)
@@ -550,6 +582,7 @@ export function operationResult(desk: Desk, state: RecordState, input?: string[]
   if (desk.id === 'acb-calls' || desk.id === 'acb-tenders') {
     return { lines: [] as string[], summary: desk.title + ' · AI preview', seen: state.seen }
   }
+  if (guidePreview && desk.id===chatId) return {lines:[],summary:chatName,seen:state.seen}
   if (action === 'radar') {
     return { lines: [] as string[], summary: 'Daily brief', seen: state.seen }
   }

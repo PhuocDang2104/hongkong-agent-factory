@@ -1,9 +1,13 @@
 import { createPortal } from 'react-dom'
 import { removeProjectChat } from './conversation'
-import { paQueryEnabled } from './deployment'
+import { guidePreview, paQueryEnabled } from './deployment'
+import { chatId } from './tour/requests'
+import { PracticeCard, PracticeTip } from './tour/PracticeCard'
+import { describeView } from './agentGuide'
+import { savedExamples, tasks } from './tour/exampleAgent'
 import { AgentSchedule, scheduleLabel } from './AgentSchedule'
 import { TrackerCardSchedule } from './supplier/Schedule'
-import { Trash2 } from 'lucide-react'
+import { CircleHelp, Trash2 } from 'lucide-react'
 import { RunDocument } from './RunDocument'
 import { needsInput } from './inputReport'
 import { trackingDescription } from './recordCopy'
@@ -72,6 +76,8 @@ function identity(session: Session, record: RecordState | undefined, vi: boolean
   const spec = session.versions.at(-1)!.spec
   const skills = session.skills ?? []
   const text = clean([spec.title, ...skills.map(skill => pickName(skill)), ...(record?.workflow?.nodes.map(n => n.data.skill) ?? [])].join(' '))
+  if (guidePreview && session.id===chatId)
+    return {from:MessageSquare,to:Table2,hue:215,description:'Puts each item and quantity in a new row.'}
   if (action === 'radar' || action === 'digest')
     return { from: Rss, to: Newspaper, hue: 215, description: action === 'radar'
       ? vi ? 'Tổng hợp bản tin ngành hằng ngày từ mạng xã hội và nguồn RSS.' : 'Turns social posts and RSS feeds into a daily industry brief.'
@@ -141,6 +147,7 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
   const { vi, t } = useLanguage()
   const [expanded, expand] = useState(false)
   const { id, versions } = session
+  const [help,showHelp] = useState(false)
   const tracker = id === supplierId
   const current = tracker ? account?.read<Tracker>('tracker') : undefined
   const rev = versions.at(-1)!
@@ -151,6 +158,8 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
   const detailsId = useId()
   const last = record?.history[0]
   const running = ops.working === id
+  const guide = guidePreview && desk && !table && !tracker && desk.version>0
+  const detail = guide && help && desk ? describeView({ desk, record }, vi) : undefined
   const pending = building(rev) && id !== starter.id
   const status = running ? 'Running' : !desk ? 'Paused' : pending ? 'Building' : rev.error || record?.pendingReview || (current && ['checkpoint','review','drafts'].includes(current.phase)) ? 'Review' : 'Ready'
   const { from: Input, to: Output, hue, description } = identity(session, record, vi)
@@ -249,11 +258,21 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
         {more}
       </div>
       <div className="agent-controls">
+        {guide && <button className="fa-more" aria-expanded={help} onClick={()=>showHelp(!help)}>
+          <CircleHelp size={15}/>How to use</button>}
         {desk && record && (tracker
           ? <TrackerCardSchedule />
           : <AgentSchedule desk={desk} record={record} ops={ops} disabled={pending} />)}
         {primary}
       </div>
+      {detail && <div className="fa-usage">
+        <b>1. Check the input</b>
+        <p>{needsInput(session.skills) ? 'Have your sample files ready to upload.' : detail.source || 'Open the agent to check its connected sources.'}</p>
+        <b>2. Select Run</b>
+        <p>{detail.purpose}</p>
+        <b>3. Review the result</b>
+        <p>{detail.output ? detail.output + ' · ' : ''}Check the result on Canvas. Find earlier runs in Activity.</p>
+      </div>}
       {result}
     </article>
   )
@@ -339,6 +358,9 @@ export function LocalAgentGraph({ actions, filter }: { actions: Actions; filter:
 
 export function Library({ filter = '', compact, table, ...actions }: Actions & { filter?: string; compact?: boolean; table?: boolean }) {
   const { t } = useLanguage()
+  const [practice, refresh] = useState(() => guidePreview && !compact ? savedExamples() : [])
+  const samples = practice.filter(agent => clean(tasks[agent.task].name).includes(clean(filter.trim())))
+    .map(agent => <PracticeCard key={agent.task} agent={agent} table={table} onRemove={()=>refresh(savedExamples())}/>)
   const [now, update] = useState(() => Date.now())
   useEffect(() => {
     const timer = window.setInterval(() => update(Date.now()), 30000)
@@ -348,18 +370,20 @@ export function Library({ filter = '', compact, table, ...actions }: Actions & {
   const server = useServer()
   const agents = visible.map(session =>
     <AgentCard key={session.id} session={session} now={now} actions={actions} table={table} />)
-  if (table && visible.length) return <table className="agent-table" aria-label={t('Danh sách agent', 'Agents')}>
+  if (table && (visible.length || samples.length)) return <table className="agent-table" aria-label={t('Danh sách agent', 'Agents')}>
     <thead><tr>
       <th scope="col">Agent</th><th scope="col">{t('Lịch chạy', 'Schedule')}</th><th scope="col">{t('Trạng thái', 'Status')}</th>
       <th scope="col">{t('Lần chạy gần nhất', 'Last run')}</th><th scope="col">{t('Thao tác', 'Actions')}</th>
     </tr></thead>
-    <tbody>{agents}</tbody>
+    <tbody>{samples}{agents}</tbody>
   </table>
   return (
     <div className={'library' + (compact ? ' compact' : '')}>
+      {samples.length>0 && !filter && <PracticeTip/>}
       <div className="tool-grid">
+        {samples}
         {agents}
-        {!visible.length && <p className="muted">{entries.length ? t('Không tìm thấy agent.', 'No matching agents.') : t('Chọn Tạo agent để bắt đầu.', 'Select New Agent to get started.')}</p>}
+        {!visible.length && !samples.length && <p className="muted">{entries.length ? t('Không tìm thấy agent.', 'No matching agents.') : t('Chọn Tạo agent để bắt đầu.', 'Select New Agent to get started.')}</p>}
         {!compact && !table && !filter.trim() && !server.busy && (
           <button className="create-agent-tile" onClick={() => actions.work.create()}>
             <Plus />

@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import { ArrowRight, ChevronDown } from 'lucide-react'
 import { useLanguage } from '../language'
+import { guidePreview } from '../deployment'
 import { Pip } from '../recorder/workspace/Pip'
 import { sampleMessage } from '../mirror/message'
 import { capital, field, placeName, step } from '../mirror/labels'
@@ -36,20 +37,22 @@ function Message({ item, review, sample, example, busy, automate }: Actions & {
 }) {
   const { vi, t } = useLanguage()
   const { analysis, report } = review
+  const tourExample=guidePreview && sample && example
   const [expanded, setExpanded] = useState(false)
   const [filling, setFilling] = useState(false)
   const shown = useRef(false)
   useEffect(() => { shown.current = true; return () => { shown.current = false } }, [])
   async function start() {
     setFilling(true)
-    const prompt = await withContext(item, report, vi)
+    const prompt = tourExample ? item.prompt : await withContext(item, report, vi)
     // The person may have left for another page while the extension was answering.
     if (!shown.current) return
     setFilling(false)
     automate(prompt)
   }
   const id = useId()
-  const [activity, offer] = (sample && sampleMessage(item, report, vi)) || [example ? item.offer ?? item.reason : item.reason, item.human]
+  const [activity, offer] = tourExample ? [item.reason,item.human]
+    : (sample && sampleMessage(item, report, vi)) || [example ? item.offer ?? item.reason : item.reason, item.human]
   return <article className="pa-incoming" aria-labelledby={id + '-title'}>
     <Pip motion="idle" />
     <div className="pa-bubble">
@@ -73,7 +76,7 @@ function Message({ item, review, sample, example, busy, automate }: Actions & {
       {!example && item.open && <small>{t('Khi bạn bấm, prompt được viết sẵn từng bước, kèm link, file, sheet và cột Mirror đã ghi trong ca này. Bạn xem lại rồi mới gửi.',
         'Press this for a prompt with every step, link, file, sheet and column Mirror kept in this session. You review it before sending.')}</small>}
       <div className="pa-evidence" id={id} hidden={!expanded}>
-        {example ? <><p>{item.reason}</p><p>{item.human}</p></> : <Observed item={item} report={report} />}
+        {tourExample ? <p>{item.offer}</p> : example ? <><p>{item.reason}</p><p>{item.human}</p></> : <Observed item={item} report={report} />}
         {!example && <small>{analysis.source === 'rules' ? t('Gợi ý theo quy tắc', 'Rule-based suggestions')
           : [t('AI phân tích', 'AI analysis'), analysis.model].filter(Boolean).join(' · ')}</small>}
       </div>
@@ -87,6 +90,7 @@ export function Suggestions({ review, tasks, sample, example, busy, automate, ch
   const label = t('Gợi ý chủ động', 'Proactive Suggestions')
   return <section className="pa-suggestions" aria-label={label}>
     <div role="log" aria-label={t('Tin nhắn từ Pip', 'Messages from Pip')}>
+      {guidePreview && sample && example && <p className="pa-advanced">Sample activity · No browser activity was collected</p>}
       {review && tasks.map((item, index) =>
         <Fragment key={item.evidence.join()}>
           {example && item.continuous && !tasks[index - 1]?.continuous &&

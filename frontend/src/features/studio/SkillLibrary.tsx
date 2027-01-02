@@ -15,7 +15,7 @@ import {
 import { Glyph, SkillForm } from './SkillShelf'
 import { RegistryView, useRegistry, type PipSelection } from './assistant/RegistryView'
 import { Pip } from './recorder/workspace/Pip'
-import { paQueryEnabled } from './deployment'
+import { guidePreview, paQueryEnabled } from './deployment'
 import { skillGuide } from './skillGuides'
 import type { Workshop } from './useWorkshop'
 import { isAi } from './aiSkills'
@@ -225,7 +225,8 @@ export function SkillLibrary({ work, openQuery, search, clear, startPip }: Props
   const groups = skillGroups(work.recipes, false, search)
   const otherCategories = groups.map(g => g.name).filter(name => name !== 'AI tools')
   const query = clean(search.trim())
-  const registry = useRegistry(paQueryEnabled,query)
+  const liveRegistry = paQueryEnabled && !guidePreview
+  const registry = useRegistry(liveRegistry,query)
   const [selection, select] = useState<PipSelection>({family:'business'})
   const browser = useRef<HTMLDivElement>(null)
   function chooseGroup(name: string) {
@@ -242,7 +243,7 @@ export function SkillLibrary({ work, openQuery, search, clear, startPip }: Props
       active?.scrollIntoView({block:'nearest'})
     })
   }
-  const showPip = paQueryEnabled && (group === 'All' || group === 'Pip')
+  const showPip = liveRegistry && (group === 'All' || group === 'Pip')
   const pipContent = showPip && (!registry.items || Object.values(registry.items).some(items => items.length))
   const sets = group === 'All' ? work.skillSets.filter(set =>
     clean([set.name, ...set.skills.flatMap(item => [pickName(item, vi), libraryName(item, vi)])].join(' ')).includes(query)) : []
@@ -283,7 +284,7 @@ export function SkillLibrary({ work, openQuery, search, clear, startPip }: Props
       </div>
       <div ref={browser} className="skill-browser work-scroll">
         <div className="skill-categories" role="group" aria-label={t('Danh mục kỹ năng', 'Skill categories')}>
-          {['All', ...(paQueryEnabled ? ['Pip'] : []), 'AI tools', ...otherCategories].map(label => label === 'Pip' ? (
+          {['All', ...(liveRegistry ? ['Pip'] : []), 'AI tools', ...otherCategories].map(label => label === 'Pip' ? (
             <button key={label} className="pip-category" aria-pressed={group==='Pip'} onClick={() => chooseGroup('Pip')}
               aria-label="Pip · Factory" data-short="Pip"><Pip motion="idle"/><span>Pip · Factory</span></button>
           ) : (

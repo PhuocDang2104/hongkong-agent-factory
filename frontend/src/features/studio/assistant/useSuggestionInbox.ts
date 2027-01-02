@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { employeeSession, scoped } from '../employee'
 import { useLanguage } from '../language'
+import { guidePreview } from '../deployment'
+import { chatName, chatPrompt, requests } from '../tour/requests'
 import { canAutomate } from '../mirror/analysis'
 import { sampleReview, withSampleContext } from '../mirror/sampleActivity'
 import type { MirrorState } from '../mirror/useMirror'
@@ -27,7 +29,7 @@ export function useSuggestionInbox({ review, sample }: MirrorState, enabled: boo
   }, [enabled, review, sample, vi, account])
   const [verified,show]=useState<{source:Analysis;account:typeof account;checked:Analysis;pending?:boolean;failed?:boolean}>()
   useEffect(()=>{
-    if(!enabled||!viewing||!current)return
+    if(!enabled||!viewing||!current||(guidePreview && sample && !review))return
     const abort=new AbortController()
     const source=current.analysis
     const example = sample && !review
@@ -67,8 +69,16 @@ export function useSuggestionInbox({ review, sample }: MirrorState, enabled: boo
     return ()=>abort.abort()
   },[current,enabled,viewing,language,attempt,account,sample,review])
   const gate=verified?.account===account && verified?.source===current?.analysis?verified:undefined
-  const tasks=gate?.checked.suggestions.filter(canAutomate)??[]
-  const incoming=gate&&!gate.pending?tasks:current?.analysis.suggestions.filter(canAutomate)??[]
+  // The local tour illustrates the bundled example only. It makes no claim about
+  // whether a proposal has passed the live Factory checks.
+  const illustrative = guidePreview && sample && !review && !!current
+  const tasks=illustrative ? current.analysis.suggestions.filter(canAutomate).slice(0,1).map(item=>({
+    ...item,title:chatName,reason:'You copied three Teams requests into Excel.',
+    human:'I can put each item and quantity in a new row.',
+    offer:requests.slice(0,3).map(r=>r.message).join(' · '),prompt:chatPrompt,
+    ask:false,continuous:false,
+  })) : gate?.checked.suggestions.filter(canAutomate)??[]
+  const incoming=illustrative || (gate&&!gate.pending)?tasks:current?.analysis.suggestions.filter(canAutomate)??[]
 
   // Only the demo's language-independent task IDs and arrival time persist.
   // A reviewed session stays in this tab, including its read state.
@@ -106,7 +116,7 @@ export function useSuggestionInbox({ review, sample }: MirrorState, enabled: boo
       t('Xem các việc lặp lại để kiểm tra khả năng tự động hóa.', 'Review repeated tasks with Factory.'),
   } : undefined
   return { notice, feed: { review: current, tasks, sample, example: !review,
-    checking: !!(current&&(!gate||gate.pending)),
+    checking: !illustrative && !!(current&&(!gate||gate.pending)),
     retry: gate?.failed ? () => { show(undefined);retry(n=>n+1) } : undefined,
   } }
 }

@@ -31,6 +31,19 @@ Ruff và 847 bài backend trong bộ đã chọn, 57 bài Recorder và 545 bài 
 
 Giới hạn hiện tại gồm bộ nhận diện có thể bỏ sót hoặc che dư, âm thanh gốc khi bật dịch vụ thoại, phần hình ảnh nhỏ có thể bị lược bỏ và quyền đọc ô gốc chỉ mở cho lookup đã ràng buộc. Kết quả tổng hợp không thay thế phép tính theo bộ lọc. Chỉ dùng dữ liệu tổng hợp.
 
+## Xem trước onboarding trên máy · 02/01/2027
+
+Kiểm tra riêng phần hiển thị kết quả trên Chrome local sau khi chỉnh viền. Cả ba ca đã chạy đều đạt, gồm rê chuột và dùng bàn phím, đối chiếu dòng trên màn nhỏ và chạy mẫu cũ trong lẫn ngoài tour. Khi cửa sổ nhận tiêu điểm, viền đen ngoài cùng không còn xuất hiện. Rê chuột qua ô Laptop giữ màu xanh lá của dòng đang chọn. Phím Tab vẫn chỉ rõ ô có tiêu điểm.
+
+Bản tách từ `83e90f7` dùng Vite standalone với `VITE_GUIDE_PREVIEW=true` trên loopback. Mở `/?view=welcome` hoặc **Product tour**. Chọn **Start tour** để bắt đầu. Vào riêng bước chạy qua `/?view=welcome&part=canvas`, mở Canvas thông thường qua `/?view=canvas&project=chat-to-excel`. Xem kết quả mẫu tại `/?view=welcome&part=result`.
+
+- Cả sáu điểm dừng theo một công việc **Log requests in Excel**. Skill Recorder học từ một lần nhập. Mirror nhận ra ba lần lặp trong ví dụ. Cả hai tự minh họa yêu cầu kế tiếp và cho phép tạm dừng hoặc phát lại. Hai hoạt họa và bảng kết quả dùng chung giao diện Teams và Excel. Con trỏ đi theo vị trí thực tế của từng tin nhắn và ô đích.
+- Trong Canvas, chọn **Run sample** rồi **Open sheet**. Bốn tin Teams khớp bốn dòng Excel. Tin nhắn và ô tương ứng sáng theo cặp. Thanh soạn tin chỉ là hình minh họa, không nhận nội dung. Không có nút tải Excel. Đã mở lại từ Archive và Activity, kiểm tra cùng bốn tin. Settings cho phép xem và bỏ qua phần tải hai tiện ích.
+- TypeScript, ESLint trên các tệp frontend đã sửa và 49 kiểm thử Vitest trong first-agent, tour, mirror-insights và mirror-module đều đạt.
+- Tái hiện lỗi khi mở mẫu cũ có cột tên người và mặt hàng. Tour chạy trên bốn tin mẫu hiện tại, giữ nguyên bản nháp. Canvas thường nhận diện mẫu cũ để chuyển sang mặt hàng và số lượng. Đã bấm **Run** ngoài tour và **Run sample** trong tour trên Opera local, mở được bốn dòng đúng ở cả hai chế độ.
+- Chrome đạt 7/7 ca trong `tests/e2e/onboarding-preview.spec.ts`, gồm màn chào, phát tự động, điều hướng theo tab, kiểm tra kết quả, đóng và xem lại. Kiểm tra tour ở 320 × 640 và 1280 × 800, thêm giao diện kết quả ở chiều rộng 390, 620 và 768 px. Dùng `ATOMS_FACTORY_PUBLIC_URL` trỏ tới Vite local, `VITE_GUIDE_PREVIEW=true` và `ATOMS_PREVIEW_CHANNEL=chrome`.
+- Bản này dùng dữ liệu mẫu trong trình duyệt. Không kết nối tài khoản Teams hoặc Excel, không cài tiện ích và chưa triển khai lên máy chủ Hong Kong. Chưa thử với người dùng mới.
+
 ## Kiểm tra lại sau sửa trên 8104 · 02/01/2027
 
 Nhánh `codex/hk-followup-pip` từ `386678c`. Bản QA `14fa6fc52129` chạy trên phuoc-web-vm với dữ liệu tổng hợp. Chứng cứ ở `evidence/hk-fix-0102/v5/`. Chromium chạy các ca nghiệp vụ với dịch vụ thật, mỗi lượt một phiên riêng. Production và database test giữ nguyên container khi đổi bản.

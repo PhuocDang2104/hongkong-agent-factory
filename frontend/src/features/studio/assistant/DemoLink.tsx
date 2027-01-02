@@ -2,6 +2,7 @@ import {useEffect, useId, useRef, useState, type MouseEvent, type ReactNode} fro
 import {createPortal} from 'react-dom'
 import {ArrowUpRight, X} from 'lucide-react'
 import {useLanguage} from '../language'
+import {guidePreview} from '../deployment'
 import {preference} from '../preference'
 import {Nep} from '../recorder/workspace/Nep'
 import {Pip} from '../recorder/workspace/Pip'
@@ -21,9 +22,9 @@ export function DemoLink({children, className, description}: Props) {
   const [blocked,retry]=useState('')
   const href=workspace(language)
   const choices=[
-    {key:'invoice',url:href,image:invoice,Agent:Pip,title:t('Đối soát hóa đơn','Invoice reconciliation'),
+    {key:'invoice',url:guidePreview?'/?view=pa&guide=invoices':href,image:invoice,Agent:Pip,title:t('Đối soát hóa đơn','Invoice reconciliation'),
       text:t('Đối chiếu hóa đơn với đơn mua và ghi chênh lệch vào Sheets.', 'Check a purchase order and log the difference in Sheets.')},
-    {key:'supplier',url:href+'&demo=supplier',image:supplier,Agent:Nep,title:'Supplier Status Tracker',
+    {key:'supplier',url:guidePreview?'/?view=pa&guide=contracts':href+'&demo=supplier',image:supplier,Agent:Nep,title:'Supplier Status Tracker',
       text:t('Dùng Teams và SAP Ariba để tìm hợp đồng có thể trình ký.', 'Use Teams and SAP Ariba to find contracts ready to sign.')},
   ]
   const close=()=>dialog.current?.close()

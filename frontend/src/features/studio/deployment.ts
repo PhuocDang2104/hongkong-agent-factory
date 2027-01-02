@@ -10,7 +10,11 @@ export const recorderEnabled = recorderWorkspaceEnabled || (publicStudio && [
   studioOrigin,
   alternateOrigin,
 ].includes(location.origin))
-export const paQueryEnabled = recorderEnabled
+// Opt-in, loopback-only UX review. Do not enable the hosted recorder or a private workspace.
+export const guidePreview = import.meta.env.DEV && import.meta.env.MODE === 'standalone' &&
+  import.meta.env.VITE_GUIDE_PREVIEW === 'true' && !privateWorkspace && !enterpriseEnabled &&
+  typeof location !== 'undefined' && ['127.0.0.1', 'localhost'].includes(location.hostname)
+export const paQueryEnabled = recorderEnabled || guidePreview
 // Only the synthetic sheet is also public on the test origin.
 export const sampleSheetEnabled = recorderEnabled || (publicStudio &&
   location.origin === sheetOrigin)

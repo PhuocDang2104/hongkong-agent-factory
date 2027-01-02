@@ -1,4 +1,6 @@
 import { CanvasWindow } from './RankSheet'
+import { guidePreview } from './deployment'
+import { chatFields, chatId, chatOutput } from './tour/requests'
 import { platform, platforms, readRank } from './ranking'
 import { Assembly } from './Assembly'
 import { useCanvasActions } from './CanvasActions'
@@ -40,13 +42,13 @@ import {
   Workflow,
   X,
 } from 'lucide-react'
-import { actions, defaultWorkflow, initialRecord, type Desk } from './operations'
+import { actions, currentRequestWorkflow, defaultWorkflow, initialRecord, type Desk } from './operations'
 import { account, equal } from './shared'
 import { scoped } from './employee'
 import type { Operations } from './useOperations'
 import type { Workshop } from './useWorkshop'
 import type { ChangeSet } from './canvasEdits'
-import { lockedRules, starter } from './factory'
+import { lockedRules } from './factory'
 import {
   insertChoice,
   evaluate,
@@ -98,7 +100,9 @@ function SkillNode({ data, selected, sourcePosition, targetPosition }: NodeProps
     : (text === '@posts' || text === '@calls') && ['conversationSummary', 'documentSummary'].includes(skill)
       ? t('Tóm tắt', 'AI Summary') : undefined
   const name = fixed ?? (label ? builtInLabel(label, vi && !data.recipe) : skill === 'hitl' ? 'HITL' : skillName(skill, vi))
-  const hint = skill === 'hitl' ? data.reviewLabel ?? t('Phê duyệt thủ công','Human approval')
+  const hint = guidePreview && text===chatOutput ? 'One row per request'
+    : guidePreview && text===chatFields ? 'Split into columns'
+    : skill === 'hitl' ? data.reviewLabel ?? t('Phê duyệt thủ công','Human approval')
     : feed ? platforms[feed] : text==='@library'?t('Kho âm thanh','Audio database')
     :text==='@calls'&&skill==='sentiment'?t('Lời thoại → Cảm xúc','Transcript → Tone')
     :text==='@verify-posts'?t('Mã và nguồn','ID and source')
@@ -161,6 +165,7 @@ import { SupplierEditor } from './supplier/SupplierEditor'
 import { supplierId } from './supplier/types'
 
 type Props = {
+  tourSample?: boolean
   launch: RefObject<string>
   showActivity: () => void
   visibleGraph: RefObject<WorkflowDraft | undefined>
@@ -182,13 +187,14 @@ export function Workflows(props: Props) {
   const desk = ops.desks.find((d) => 'desk:' + d.id === scope)
   if (desk?.id === supplierId) return <SupplierEditor {...props} />
   // Keep the original Radar draft when the demo moves to its own desk.
-  const id = desk?.id === starter.id ? 'radar' : scope
+  const id = desk?.id === 'industry-radar' ? 'radar' : scope
+  const editorKey=props.tourSample ? 'tour:'+id : desk?.session.versions.at(-1)?.policy ? id + '-' + desk.version : id
   const label = desk ? t('Trình chỉnh sửa workflow', 'Workflow editor') + ' · ' + desk.title
     : t('Sơ đồ workflow của agent', 'Agent workflow canvas')
   return (
     <section className="workflow-editor" aria-label={label}>
       {desk
-        ? <Editor {...props} key={desk.session.versions.at(-1)?.policy ? id + '-' + desk.version : id} identity={id} desk={desk} />
+        ? <Editor {...props} key={editorKey} identity={id} desk={desk} />
         : <CanvasStart key={work.run.session.id + ':' + queryVisit} work={work} back={props.back}
             openSkills={props.openSkills} openQuery={props.hiddenPanel ? undefined : props.openQuery} />}
     </section>
@@ -203,6 +209,7 @@ function snapshot(graph: Graph): Graph {
 }
 
 function Editor({
+  tourSample,
   launch,
   visibleGraph,
   ops,
@@ -224,6 +231,9 @@ function Editor({
   const key = scoped('atomix.flow.v1.' + identity)
   const flowKey = 'flow:' + desk.id
   const [loaded] = useState(() => {
+    // The guided example has its own lifetime. A draft may contain different
+    // input columns or the previous sample format. Leave that draft intact.
+    if (tourSample) return defaults()
     if (account) return account.read<Graph>(flowKey) ?? record.workflow ?? defaults()
     try {
       const saved = JSON.parse(localStorage.getItem(key) || 'null')
@@ -240,7 +250,8 @@ function Editor({
     }
     return record?.workflow ?? defaults()
   })
-  const [graph, set] = useState<Graph>(() => rulesOnly ? workerSteps(loaded) : loaded)
+  const [initial] = useState(() => rulesOnly ? workerSteps(loaded) : currentRequestWorkflow(desk,loaded))
+  const [graph, set] = useState<Graph>(initial)
   const previousGraph = useRef(snapshot(graph))
   useLayoutEffect(() => {
     visibleGraph.current = { id: desk.id, graph:snapshot(graph), blocked, editGraph, undo:()=>history(true), redo:()=>history(false), apply(next) {
@@ -353,7 +364,7 @@ function Editor({
     if (!store) return
     return store.subscribe(keys => {
       if (keys.has('desk:'+desk.id) || keys.has('runs')) revision(store.registry()[desk.id]?.edit ?? 0)
-      if (!keys.has(flowKey)) return
+      if (tourSample || !keys.has(flowKey)) return
       const next = store.read<Graph>(flowKey) ?? defaults()
       wiring.clear()
       previousGraph.current = snapshot(next)
@@ -364,9 +375,12 @@ function Editor({
       finish(undefined)
       fitted()
     })
-  }, [flowKey])
+  }, [flowKey,tourSample])
   useEffect(() => {
-    if (beforeDrag.current) return
+    if (tourSample || beforeDrag.current) return
+    // Render the upgraded template without overwriting the previous local
+    // draft on open. Start persisting only after a deliberate edit.
+    if (guidePreview && desk.id===chatId && initial!==loaded && equal(snapshot(graph),snapshot(initial))) return
     if (account) {
       const next = snapshot(graph)
       if (equal(previousGraph.current,next)) return
@@ -383,7 +397,7 @@ function Editor({
     } catch {
       save(false)
     }
-  }, [graph, key])
+  }, [graph, key, tourSample,desk.id,initial,loaded])
   useEffect(() => {
     if (!running) return
     const timer = window.setTimeout(() => advance((n) => n + 1), 240)
@@ -487,7 +501,9 @@ function Editor({
   }
   async function runGraph(table?:ReportTable) {
     setIntake(undefined)
-    const outcome = await ops.runCanvas(desk,snapshot(graph),edit,table)
+    const active=tourSample ? defaults() : currentRequestWorkflow(desk,graph)
+    if(active!==graph && !equal(snapshot(active),snapshot(graph))) set(active)
+    const outcome = await ops.runCanvas(desk,snapshot(active),edit,table)
     if (!outcome) return fail(t('Chưa ghi được kết quả. Kiểm tra kết nối và chạy lại.','Could not save this run. Check your connection and run again.'))
     const output = outcome.result
     markDeclined('')
@@ -498,7 +514,7 @@ function Editor({
     select('')
     advance(document.querySelector('.studio.still') ? output.order.length : 0)
     toggle(false)
-    view(outcome.receipt.sheet?'output':'')
+    view(outcome.receipt.sheet && !(guidePreview && desk.id===chatId)?'output':'')
   }
   async function decide(approve:boolean) {
     if (!review || ops.working) return
@@ -540,7 +556,7 @@ function Editor({
       measured: vertical ? portraitSize : {width:skill === 'analyze' ? 185 : size, height:size},
       sourcePosition:vertical ? Position.Bottom : skill==='model' ? Position.Top : Position.Right,
       targetPosition:vertical ? Position.Top : Position.Left,
-      data:{...n.data,ports:wiring.ports(n),reviewLabel,sheet:skill==='output'&&!!readRank(result?.lines[0]??''),
+      data:{...n.data,ports:wiring.ports(n),reviewLabel,sheet:skill==='output'&&(!!readRank(result?.lines[0]??'')||(guidePreview && n.data.text===chatOutput)),
         artifact:skill==='output'&&result&&!running&&!result.waiting?
           (readRank(result.lines[0])||documentRun?.table||documentRun?.sheet?t('Bảng','Sheet'):t('Tài liệu','Document'))+' · '+result.lines.length:undefined},
       selected: n.id === selected,
@@ -641,7 +657,7 @@ function Editor({
     <WorkflowLayout
       toolbar={{
         back: navigation,
-        status: <>
+        status: tourSample ? <>Sample</> : <>
           {published || saved ? <Check /> : null}
           {published ? t('Đã áp dụng', 'Applied') : saved ? t('Đã lưu bản nháp', 'Draft saved') : t('Chưa lưu bản nháp', 'Draft not saved')}
         </>,

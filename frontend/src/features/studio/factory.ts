@@ -8,6 +8,8 @@ import { validRecipe } from './recipes'
 import toolSource from './tool.html?raw'
 import runtime from './tool-runtime.js?raw'
 import demoTemplate from './sample.json'
+import { guidePreview } from './deployment'
+import { chatId, chatName, chatPrompt } from './tour/requests'
 import { clean, colors, describe, issue, modules, template, type Definition } from './composer'
 import { snapshot, state, type Studio, type Task } from './model'
 
@@ -37,7 +39,14 @@ export function routeRequest(request: string, skills: Choice[] = []) {
 }
 export type Workspace = { sessions: Session[]; current: string; version: number }
 export const storageKey = scoped('atomix.workspace.v1')
-export const starter: Session = {
+export const starter: Session = guidePreview ? {
+  id:chatId, deskSince:0, messages:[],
+  versions:[{
+    spec:{...template('requests'), title:chatName, fields:[{name:'Item',type:'text'},{name:'Quantity',type:'number'}],
+      layout:'Table',csv:true,summary:false,accent:'green'},
+    request:chatPrompt,started:0,checkpoints:[],
+  }],
+} : {
   id: 'industry-radar',
   deskSince: 0,
   versions: [

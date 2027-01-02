@@ -1,4 +1,5 @@
 import { RunDocument } from './RunDocument'
+import { guidePreview } from './deployment'
 import { RegisterInfo, RegisterLink } from './RegisterControls'
 import { registerOf } from './manualRegister'
 import { stateLabel } from './factoryCopy'
@@ -405,7 +406,8 @@ function Config({
         <p>ACB · PostgreSQL · {desk.bank?.profile[0].asOf}<br/>MS-01 · NCC-02 · KS-03 · DC-04</p>
       ) : draft.action === 'radar' ? (
         <p>
-          {t('Để đổi nguồn tin hoặc bộ lọc, mở Canvas, chỉnh sửa rồi chọn “Áp dụng workflow”.', 'Edit sources and filters in Canvas, then choose “Apply workflow”.')}
+          {guidePreview ? 'Open Canvas to review the Teams messages and the Excel sheet.'
+            : t('Để đổi nguồn tin hoặc bộ lọc, mở Canvas, chỉnh sửa rồi chọn “Áp dụng workflow”.', 'Edit sources and filters in Canvas, then choose “Apply workflow”.')}
         </p>
       ) : draft.action === 'report' && report ? (
         <p>ACB · {reportLabelsFor(report, vi).join(' · ')} · {desk.bank?.profile[0].asOf}</p>

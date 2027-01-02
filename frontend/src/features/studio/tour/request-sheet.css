@@ -1,0 +1,155 @@
+dialog.rank-window:has(.request-sheet) {
+  width:min(850px,95vw); border:none; outline:none; border-radius:22px; color:#191e2c;
+  font-family:'Inter Variable',system-ui,sans-serif; letter-spacing:-.017em;
+}
+.rank-window:has(.request-sheet) header {
+  padding:20px 24px 16px; border:0; gap:12px; font-size:21px; line-height:1.22; box-shadow:none;
+}
+.rank-window:has(.request-sheet) header strong { font-weight:650; letter-spacing:-.035em }
+.rank-window:has(.request-sheet) header button {
+  color:#414857; background:#f2f3f6; padding:10px; border-radius:50%; gap:8px;
+}
+.rank-window:has(.request-sheet) header button:hover { background:#e7e9ef }
+.rank-window:has(.request-sheet) :focus-visible { outline:3px solid #496bda; outline-offset:2px }
+/* Let the message bubble and the Excel row paint their own selection. */
+.rank-window .request-sheet button { background:transparent; color:inherit; transition:none }
+.rank-window .request-sheet td button:focus-visible { outline:2px solid #095c39; outline-offset:-5px }
+.request-sheet {
+  --gap:56px; --row:56px; --app:57px; --letters:26px; --fields:42px; --line:#e1e5e9;
+  --bottom:80px; --tab:38px;
+  display:grid; grid-template-columns:minmax(0, .87fr) minmax(0, 1fr); gap:var(--gap);
+  padding:4px 24px 26px; overflow:auto; min-height:0; font-size:16px;
+}
+.request-sheet * { box-sizing:border-box }
+.request-sheet section {
+  min-width:0; border-radius:15px; box-shadow:0 0 0 1px var(--line),0 3px 10px #1f2a4010;
+  background:#fff;
+}
+.request-sheet .rq-app {
+  display:flex; align-items:center; gap:10px; height:var(--app); border-radius:15px 15px 0 0;
+  font-size:18px; font-weight:650; letter-spacing:-.03em; padding:0 18px;
+}
+.request-sheet .rq-app svg { width:29px; height:29px }
+.rq-teams .rq-app { background:#efeffd; color:#43469e }
+.rq-excel .rq-app { background:#e3f5ec; color:#126942 }
+.rq-app span { margin-left:auto; font-size:14px; font-weight:520; letter-spacing:-.015em }
+.rq-thread {
+  height:calc(var(--letters) + var(--fields)); display:flex; align-items:center; gap:10px;
+  padding:0 21px; font-weight:600; box-shadow:inset 0 -1px #eff0f4;
+}
+.request-sheet .rq-thread svg { color:#585cbe; width:21px; height:21px }
+.rq-message { height:var(--row); position:relative; display:flex; align-items:center }
+.rq-message .rq-bubble {
+  display:flex; align-items:center; justify-content:flex-start; width:100%; padding:0 20px; gap:12px; font-size:16px;
+  letter-spacing:-.012em; font-weight:500; text-align:left;
+}
+.rq-message i {
+  display:grid; place-items:center; flex:none; width:34px; height:34px; border-radius:50%;
+  background:#e8e5ff; color:#6452b7;
+}
+.rq-message:nth-child(4n) i { background:#d9f3ee; color:#167b6b }
+.rq-message:nth-child(4n+1) i { background:#ffe8db; color:#b55835 }
+.rq-message:nth-child(4n+2) i { background:#dcecff; color:#2968b8 }
+.rq-message i svg { width:19px; height:19px; stroke-width:2 }
+.rq-message .rq-bubble span {
+  display:block; padding:9px 15px; border-radius:13px 13px 13px 4px; line-height:1.35;
+  background:#f2f3f6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.rq-message[data-selected=true] .rq-bubble span { color:#353996; background:#e6e6ff; box-shadow:inset 0 0 0 1.5px #8387dc; font-weight:600 }
+.rq-link {
+  display:grid; place-items:center; position:absolute; inset-inline-start:100%; width:var(--gap);
+  color:#5157be; pointer-events:none;
+}
+.rq-link svg { height:26px; width:26px; stroke-width:2.1 }
+.rq-compose,.rq-tabs { display:flex; align-items:center; pointer-events:none; user-select:none }
+.rq-compose { height:var(--bottom); padding:2px 15px 6px }
+.rq-compose div {
+  flex:1; min-width:0; display:flex; align-items:center; gap:12px; padding:0 12px;
+  height:46px; border:1px solid #d8dae3; border-radius:8px; border-bottom-color:#696ac3;
+  box-shadow:0 1px #696ac3; font-size:15px; color:#686b7a;
+}
+.rq-compose span { margin-right:auto; white-space:nowrap }
+.request-sheet .rq-compose svg { width:19px; height:19px; stroke-width:1.8 }
+.request-sheet .rq-compose svg:last-child {
+  color:#5456b8; width:34px; height:22px; border-left:1px solid #d8dae3; padding-left:12px;
+}
+.rq-tabs {
+  height:var(--tab); padding-left:16px; gap:15px; color:#6c7472;
+  background:#f5f7f7; border-top:1px solid var(--line); border-radius:0 0 15px 15px;
+}
+.rq-tabs span {
+  display:flex; align-items:center; padding:0 15px; height:100%; font-size:14px; font-weight:590;
+  background:white; color:#146c48; box-shadow:inset 0 -3px #168052;
+}
+.request-sheet table {
+  width:100%; border-spacing:0; table-layout:fixed; font-size:16px; font-variant-numeric:tabular-nums;
+}
+.request-sheet :is(td,th) {
+  padding:0; line-height:1.24; text-align:left; border-left:1px solid var(--line); border-top:1px solid var(--line);
+}
+.request-sheet th:first-child { width:40px; border-left:0 }
+.request-sheet th:last-child { width:37% }
+.request-sheet .rq-columns th,.request-sheet th[data-number] {
+  text-align:center; font:500 14px/1 'Inter Variable',sans-serif; color:#65706f; background:#f5f7f7;
+}
+.request-sheet .rq-columns th { height:var(--letters) }
+.request-sheet th[data-number]:before { content:attr(data-number) }
+.request-sheet thead tr+tr th:not(:first-child) {
+  background:#f0faf5; height:var(--fields); color:#186343; font-weight:620; padding:0 16px;
+}
+.request-sheet tbody tr { height:var(--row); cursor:pointer }
+.request-sheet td { position:relative }
+.request-sheet td button {
+  display:block; width:100%; height:calc(var(--row) - 1px); font-weight:480; text-align:left; border-radius:0;
+  padding-inline:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.request-sheet td:last-child { text-align:right; padding-right:20px }
+.request-sheet tfoot tr { height:calc(var(--bottom) - var(--tab)) }
+.request-sheet tbody [data-selected=true] th { background:#dff3e8; color:#126942 }
+.request-sheet [data-selected=true] td { background:#eaf9f1; color:#095c39; box-shadow:inset 0 2px #168052,inset 0 -2px #168052 }
+.request-sheet [data-selected=true] td:first-of-type { box-shadow:inset 2px 2px #168052,inset 0 -2px #168052 }
+.request-sheet [data-selected=true] td:last-child { box-shadow:inset -2px 2px #168052,inset 0 -2px #168052 }
+.request-sheet [data-selected=true] td:last-child:after {
+  content:''; position:absolute; right:-3px; bottom:-3px; width:7px; height:7px; background:#168052; border:1px solid white; z-index:1;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .request-sheet[data-motion=true] .rq-link svg { animation:rq-transfer .55s ease-out both }
+  @keyframes rq-transfer { from { transform:translateX(-9px); opacity:0 } }
+}
+@media(max-width:760px){
+  .request-sheet { --gap:31px; --row:50px; --app:48px; padding:3px 15px 18px; font-size:15px }
+  .rq-message .rq-bubble,.rq-thread { gap:7px; padding:0 10px }
+  .rq-message .rq-bubble span { padding:8px 11px }
+  .request-sheet .rq-app { padding:0 12px; gap:6px }
+  .rq-compose { padding-inline:9px }
+  .rq-compose div { gap:7px; padding:0 9px }
+  .rq-compose svg:nth-child(3) { display:none }
+  .request-sheet th:first-child { width:29px }
+  .request-sheet td button,.request-sheet thead tr+tr th:not(:first-child) { padding:0 10px }
+  .rank-window:has(.request-sheet) header { font-size:18px; padding:16px; gap:9px }
+  .rq-link svg { height:21px; width:21px }
+}
+@media(max-width:600px) {
+  .request-sheet { --gap:23px; --row:46px; --fields:36px; --letters:0px; --bottom:56px; --tab:30px; padding:3px 11px 14px }
+  .rq-app span,.rq-message i,.rq-thread svg,.request-sheet .rq-columns,.request-sheet th[data-number] { display:none }
+  .request-sheet .rq-app { justify-content:center; font-size:16px; padding:0 }
+  .request-sheet .rq-app svg { width:23px; height:23px }
+  .rq-message .rq-bubble,.rq-thread { padding:0 4px; justify-content:center; font-size:14px }
+  .rq-message .rq-bubble span { padding:8px 7px }
+  .rq-thread span { display:none }
+  .rq-thread:after { content:'Requests'; font-size:14px }
+  .rq-compose { padding:0 6px 3px }
+  .rq-compose div { padding:0 7px; gap:3px; height:36px; font-size:14px }
+  .rq-compose span,.rq-compose svg:not(:last-child),.rq-tabs svg { display:none }
+  .rq-compose div:before { content:'Message'; margin-right:auto }
+  .request-sheet .rq-compose svg:last-child { padding:0; border:0; width:16px }
+  .rq-tabs { justify-content:center; padding:0 }
+  .rq-tabs span { padding-inline:11px }
+  .request-sheet table { font-size:14px }
+  .request-sheet td button,.request-sheet thead tr+tr th:not(:first-child),.request-sheet td:last-child { padding:0; text-align:center }
+  .request-sheet :is(td,th):nth-child(2) { border-left:none }
+  .request-sheet th:last-child { font-size:0 }
+  .request-sheet th:last-child:after { content:'Qty'; font-size:14px }
+  .rank-window:has(.request-sheet) header { font-size:17px; padding:14px 11px; gap:6px }
+  .rank-window:has(.request-sheet) header>svg { display:none }
+}

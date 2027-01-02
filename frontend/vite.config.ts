@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config'
 import type { ProxyOptions } from 'vite'
 import react from '@vitejs/plugin-react'
 import { resolve } from 'node:path'
-import { cpSync, readFileSync } from 'node:fs'
+import { cpSync, readFileSync, realpathSync } from 'node:fs'
 import { landingAssets } from './landing-kit/vite'
 import { bakedContact, bakePlate, districtAssets } from './officeAssets'
 import { mirrorModule } from './mirror/pack'
@@ -45,7 +45,12 @@ export default defineConfig(({ mode }) => ({
     __OFFICE_PLATE__: JSON.stringify(bakePlate()),
     __OFFICE_CONTACT__: JSON.stringify(bakedContact()),
   },
-  server: { host: '127.0.0.1', proxy },
+  server: { host: '127.0.0.1', proxy,
+    // Local worktrees share a package store. Allow the linked font files only.
+    fs: mode === 'standalone' && process.env.VITE_GUIDE_PREVIEW === 'true'
+      ? { allow: [resolve('.'), ...['@fontsource-variable/inter','@fontsource/dm-mono','@fontsource/google-sans','@fontsource/noto-sans-tc']
+        .map(font => realpathSync('node_modules/'+font+'/files'))] } : undefined,
+  },
   preview: { host: '127.0.0.1', proxy },
   publicDir: mode === 'atomix' || mode === 'standalone' ? 'studio-public' : 'public',
   plugins: [

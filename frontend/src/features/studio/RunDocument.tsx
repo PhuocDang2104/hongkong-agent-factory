@@ -11,6 +11,9 @@ import { TraceLink } from './TraceLink'
 import { TableResult } from './assistant/TableResult'
 import { registerOf } from './manualRegister'
 import { RegisterDownload, RegisterLink } from './RegisterControls'
+import { guidePreview } from './deployment'
+import { chatId } from './tour/requests'
+import { RequestSheet } from './tour/RequestSheet'
 
 function Reader({file,close}:{file:BriefFile;close:()=>void}){
   const {t}=useLanguage()
@@ -40,6 +43,8 @@ export function RunViewer({desk,entry,close,stepName}:{desk:Desk;entry:Receipt;c
   const rev=desk.session.versions[entry.version-1]
   const title=stepName??rev?.spec.title??desk.title
   if(entry.sheet){
+    if(guidePreview && desk.id===chatId && entry.sheet.columns.join('|')==='Item|Quantity')
+      return <RequestSheet sheet={entry.sheet} close={close}/>
     const register=registerOf(rev?.factory?.graph)
     return <CanvasWindow title={title} close={close} actions={<>
       {register && entry.version===desk.version && <RegisterLink desk={desk}/>}
@@ -64,7 +69,7 @@ export function RunDocument({desk,entry,auto=false}:{desk:Desk;entry?:Receipt;au
   const sheet=entry.sheet||readRank(entry.lines[0])
   return <>
     <button type="button" className="read-brief" onClick={()=>show(true)} aria-haspopup="dialog">
-      <FileText/><span><b>{sheet?t('Mở bảng','Open sheet'):t('Mở tài liệu','Open document')}</b><small>{entry.sheet?'Factory':sheet?'CSV':'HTML'} · {title}</small></span><ArrowUpRight/>
+      <FileText/><span><b>{sheet?t('Mở bảng','Open sheet'):t('Mở tài liệu','Open document')}</b><small>{guidePreview && desk.id===chatId?'Excel':entry.sheet?'Factory':sheet?'CSV':'HTML'} · {title}</small></span><ArrowUpRight/>
     </button>
     {open&&<RunViewer desk={desk} entry={entry} close={()=>show(false)}/>}
   </>

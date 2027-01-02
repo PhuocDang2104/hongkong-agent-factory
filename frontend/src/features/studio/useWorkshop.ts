@@ -74,7 +74,7 @@ function saveItems<T>(key: string, current: T[], next: T[], read: () => T[], sto
 export function withLegacyChat(s: Session): Session {
   if (s.importedChat) return s
   try {
-    const id = s.id === starter.id ? 'radar' : 'desk:' + s.id
+    const id = s.id === 'industry-radar' ? 'radar' : 'desk:' + s.id
     const saved = JSON.parse(localStorage.getItem(scoped('atomix.flow.v1.' + id)) || 'null')
     if (!Array.isArray(saved?.messages)) return s
     const version = s.versions.length
@@ -89,7 +89,7 @@ export function withLegacyChat(s: Session): Session {
     return s
   }
 }
-const exampleKey = storageKey + '.radar'
+const exampleKey = storageKey + (starter.id==='industry-radar'?'.radar':'.'+starter.id)
 function exampleRemoved(){
   try { return localStorage.getItem(exampleKey+'.removed')==='1' } catch { return false }
 }

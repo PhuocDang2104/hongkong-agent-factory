@@ -1,0 +1,132 @@
+body:has(.mw-install[open],.tour-card[open]) { overflow:hidden }
+.studio dialog.tour-card {
+  --mw-paper:#fff; --mw-ink:#191b20; --mw-edge:#e1e4ec; --mw-smoke:#f3f5fa;
+  --mw-pale:#ecf2ff; --mw-soft:#545a68; --mw-link:#174fda;
+  position:fixed; inset:0; margin:auto; width:min(510px,calc(100% - 24px)); padding:32px;
+  max-height:calc(100dvh - 24px); max-width:none; overflow:auto; box-sizing:border-box;
+  font:400 17px/1.45 'Inter Variable',sans-serif; letter-spacing:-.016em; text-align:center;
+  background:var(--mw-paper); color:var(--mw-ink); box-shadow:0 18px 82px #0d1c472e;
+  border:0; border-radius:26px; overscroll-behavior:contain;
+}
+.studio.evening dialog.tour-card {
+  --mw-paper:#202124; --mw-ink:#f9f9fa; --mw-soft:#c0c1c6; --mw-edge:#3c3e45;
+  --mw-link:#8cb7ff; --mw-pale:#233354; --mw-smoke:#2b2d31; color-scheme:dark;
+}
+.tour-card::backdrop { background:#0f1a393d; backdrop-filter:blur(5px) }
+.tour-card *, .tour-card *:before { box-sizing:border-box }
+.studio .tour-card :is(h1,h2,p) { padding:0; margin:0; font:inherit; text-wrap:balance }
+.studio .tour-card > :is(h1,h2) { font-size:32px; font-weight:650; letter-spacing:-.045em; line-height:1.17; color:var(--mw-ink) }
+.studio .tour-card > p { color:var(--mw-soft); margin:12px auto 24px }
+.studio .tour-card button,.tour-card .tc-download,.tour-card .tc-link {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px; font:540 16px/1.3 'Inter Variable',sans-serif;
+  letter-spacing:-.02em; padding:0; min-height:40px; border-radius:10px; color:var(--mw-link);
+  background:none; border:0; box-shadow:none; text-decoration:none; cursor:pointer;
+}
+.studio .tour-card button svg,.tour-card .tc-download svg,.mw-product svg { width:18px; height:18px }
+.studio .tour-card :is(a,button,summary):focus-visible { outline:3px solid #83acff; outline-offset:3px }
+.studio .tour-card .tc-blue { border-radius:30px; color:white; background:#2055ee; min-height:46px; padding:0 24px; font-weight:590 }
+.studio .tour-card .tc-blue:hover { background:#1744cc }
+.studio .tour-card .tc-close {
+  position:absolute; right:17px; top:17px; min-height:34px; width:34px; background:var(--mw-smoke); color:var(--mw-soft); border-radius:50%;
+}
+.studio dialog.tour-intro { width:min(540px,calc(100% - 28px)); padding:0 0 36px; border-radius:30px }
+.tour-intro .tour-cover {
+  position:relative; width:100%; isolation:isolate; overflow:hidden; background:
+    linear-gradient(transparent 50%,var(--mw-paper) 98%),
+    radial-gradient(ellipse at 53% 57%,#9abfff 0%,transparent 62%),
+    radial-gradient(ellipse at 0% 50%,#c1ddff 0%,transparent 62%),
+    linear-gradient(122deg,#deeeff 0%,#d5dbff 58%,#d8f4ff 100%);
+}
+.evening .tour-intro .tour-cover { background:
+  linear-gradient(transparent 50%,var(--mw-paper) 98%),
+  radial-gradient(ellipse at 50% 65%,#3053b0 1%,transparent 67%),linear-gradient(125deg,#183d67,#282949) }
+.tour-cover > svg { width:100%; height:auto; display:block }
+.tour-cover .tc-mark {
+  position:absolute; width:17.8%; aspect-ratio:1; top:46%; left:41.1%; border-radius:27%;
+  display:grid; place-items:center;
+  background:linear-gradient(151deg,#87c4ff -8%,#438dff 26%,#2f66fc 58%,#1945ce 100%);
+  box-shadow:inset 0 2px 2px #ffffff8f,inset 0 -3px 4px #0d36be55,0 10px 24px #1449db38,0 3px 6px #1944b72b;
+}
+.tour-cover .tc-mark img { width:74%; height:74%; display:block }
+.studio .tour-intro > h1 { font-size:clamp(27px,6.5vw,36px); letter-spacing:-.048em; outline:none; padding-inline:16px }
+.studio .tour-intro > p { margin:12px auto 24px; width:85%; max-width:390px; font-size:18px; line-height:1.46 }
+.studio .tour-intro .tc-blue { min-height:48px; padding-inline:27px; font-size:17px }
+.studio .tour-intro button.tc-close { background:#ffffff9c; color:#344363; right:16px; top:16px }
+.studio .tour-intro button.tc-close:hover { background:white }
+.studio .tour-card .mw-install strong { display:inline; font:inherit; font-weight:610 }
+.studio .tour-card .tc-options button { padding-inline:0; color:var(--mw-link); width:auto }
+.studio .tour-card .cp-demo .cp-log button { padding:0; color:var(--mw-ink) }
+.studio .tour-card .cp-demo .cp-log button:hover { background:var(--cp-paper) }
+.studio dialog.tour-files { width:min(598px,calc(100% - 24px)); padding-top:36px }
+.tour-files .tc-item { border-top:1px solid var(--mw-edge); padding:20px 0 12px; text-align:left }
+.tc-line,.tc-options { display:flex; gap:13px; align-items:center }
+.tc-line > svg { width:30px; height:30px; flex:none; color:var(--mw-link) }
+.tc-line b,.tc-line div span { display:block; font-size:19px; font-weight:610; line-height:1.35; letter-spacing:-.029em }
+.tc-line div span { margin-top:3px; font-weight:430; font-size:16px; color:var(--mw-soft) }
+.tc-line .tc-download { margin-left:auto; padding:0 13px; border-radius:30px; background:var(--mw-pale) }
+.tc-options { padding-left:43px; gap:20px; margin-top:4px }
+.studio .tc-options button svg { width:15px; height:15px }
+.studio .tc-options button:hover,.tour-card .tc-link:hover,.tc-download:hover { text-decoration:underline; text-underline-offset:3px }
+.tour-files .cp-demo { margin:6px 0 }
+.tour-files > .tc-blue { margin-top:8px }
+.studio .tour-card .mw-install { text-align:left }
+.studio .tour-card .mw-install h2 { font-weight:630; font-size:27px; line-height:1.2; margin:12px 0 }
+.studio .mw-install .mw-actions { display:flex }
+.studio .tour-card .mw-install .mw-product button { margin-left:auto }
+@media(max-width:520px) {
+  .studio dialog.tour-files { padding:28px 20px 20px }
+  .studio dialog.tour-intro { border-radius:23px; padding-bottom:26px }
+  .studio .tour-intro > p { font-size:16px; margin:10px auto 20px }
+  .studio .tour-intro button.tc-close { right:10px; top:10px }
+  .tour-intro .tour-cover > svg { width:116%; margin-inline:-8% }
+  .tour-cover .tc-mark { width:20%; left:40% }
+  .studio .tour-card > :is(h1,h2) { font-size:27px }
+  .studio .tour-card .tc-close { right:10px; top:10px }
+  .studio .tour-files > h2 { text-align:left; font-size:25px }
+  .studio .tour-files > p { text-align:left; margin:8px 0 18px }
+  .tc-options { padding-left:0; gap:14px; flex-wrap:wrap }
+  .tc-line .tc-download { min-width:42px; padding:0 9px }
+  .tc-line .tc-download span,.tc-line > svg { display:none }
+  .tc-line { gap:6px }
+  .studio .tour-card .tc-options button { font-size:15px }
+}
+@media(max-width:359px) {
+  .studio .tour-card .tc-options { gap:5px; justify-content:space-between }
+  .studio .tour-card .tc-options svg { display:none }
+  .studio .tour-card .tc-options button { font-size:14px }
+  .studio .tour-files > h2 { font-size:22px }
+}
+.mw-install {
+  color:var(--mw-ink); background:var(--mw-paper); font:inherit; padding:0; border:none;
+  width:min(576px,calc(100% - 24px)); max-width:none; max-height:calc(100dvh - 32px);
+  border-radius:26px; box-shadow:0 24px 94px #091c4733; overscroll-behavior:contain;
+}
+.mw-install::backdrop { background:#111b3461; backdrop-filter:blur(6px) }
+.mw-inside { padding:22px 32px 26px }
+.mw-install h2 { font-size:32px; font-weight:640; line-height:1.16; letter-spacing:-.045em; margin:8px 0 9px }
+.mw-install .mw-product { display:flex; align-items:center; gap:8px; color:var(--mw-soft) }
+.mw-install .mw-product button { margin-left:auto; width:40px; min-height:40px; padding:6px; color:var(--mw-soft); background:var(--mw-smoke) }
+.mw-install p { color:var(--mw-soft); font-size:16px; line-height:1.5; margin-top:4px }
+.mw-install details { margin:10px 0 0 }
+.mw-install summary { font-size:16px; font-weight:500; color:var(--mw-link); cursor:pointer }
+.mw-install details p { margin-top:10px }
+.mw-install ol { padding:0; margin:24px 0; list-style:none; counter-reset:mw-how }
+.mw-install li { padding-left:37px; margin:0 0 19px; position:relative; counter-increment:mw-how }
+.mw-install li:before { content:counter(mw-how); position:absolute; left:0; top:-1px; font-size:16px; font-weight:550; width:27px; height:27px; background:var(--mw-smoke); display:grid; place-items:center; border-radius:50% }
+.mw-install li :is(b,strong) { font-weight:600; color:var(--mw-ink) }
+.mw-install li img { display:block; width:min(100%,375px); height:auto; margin:10px 0; border:1px solid var(--mw-edge); border-radius:8px }
+.mw-install .mw-address { display:flex; align-items:center; margin-top:10px; flex-wrap:wrap; gap:4px 12px }
+.mw-address code,.mw-address small { font-size:16px; overflow-wrap:anywhere; user-select:all }
+.mw-address button { color:var(--mw-link); padding:6px 12px; font-size:16px; min-height:40px; background:var(--mw-pale) }
+.mw-install .mw-actions { justify-content:space-between; padding-top:20px; border-top:1px solid var(--mw-edge) }
+.mw-install .mw-actions button { font-size:16px; min-height:46px; padding:9px 19px }
+.mw-install .mw-actions button:first-child { color:var(--mw-link); padding-inline:0 }
+@media(max-width:520px) {
+  .mw-inside { padding:14px 19px 19px }
+  .mw-install h2 { font-size:27px }
+  .mw-install li { padding-left:30px }
+  .mw-install li:before { width:24px; height:24px; top:1px }
+  .mw-install .mw-actions { gap:6px }
+  .mw-install .mw-actions button { padding-inline:11px }
+  .mw-install .mw-product { font-size:16px }
+}

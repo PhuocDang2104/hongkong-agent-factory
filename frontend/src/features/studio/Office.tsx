@@ -40,7 +40,14 @@ import { FactorySettings } from './FactorySettings'
 import { pressFeedback, usePresence } from './factoryMotion'
 import { PersonalAssistant } from './PersonalAssistant'
 import { CanvasAssistant } from './SharedAssistant'
-import { paQueryEnabled, privateWorkspace, recorderEnabled, recorderWorkspaceEnabled } from './deployment'
+import { guidePreview, paQueryEnabled, privateWorkspace, recorderEnabled, recorderWorkspaceEnabled } from './deployment'
+import { FirstAgent, QuickStartLink } from './tour/FirstAgent'
+import { StudioWalkthrough } from './tour/StudioWalkthrough'
+import { Extensions, type ExtensionPanel } from './tour/Extensions'
+import type { WalkPage } from './tour/walkPath'
+import { chatId, chatInput, requestSheet, splitRequest } from './tour/requests'
+import { RequestSheet } from './tour/RequestSheet'
+import { rememberGuide } from './mirror/visit'
 import { home } from './assistant/agents'
 import { StudioAssistant } from './assistant/StudioAssistant'
 import { usePromptDrafts } from './assistant/promptDrafts'
@@ -225,12 +232,30 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
 
   const params = new URLSearchParams(location.search)
   const entry = params.get('view')
+  const guide = guidePreview && entry === 'pa' ? params.get('guide') : null
   const fromAssistant = recorderWorkspaceEnabled && params.get('from') === 'pa'
   const queryFromAssistant = paQueryEnabled && entry === 'canvas' && params.get('from') === 'assistant'
   const backLabel = t('Về Agent của tôi', 'Back to My agents')
   // Each Home press requests a fresh arrival, even when Agents is already open.
   const [arrival, setArrival] = useState(entry === 'agents' && params.get('intro') === '1' && params.get('mode') !== '2d' ? 1 : 0)
-  const [tour, setTour] = useState(() => tourEnabled && tourPending(location.search, history.state?.factoryTour))
+  const [tour, setTour] = useState(() => !guidePreview && tourEnabled && tourPending(location.search, history.state?.factoryTour))
+  const [walking, walk] = useState(() => guidePreview && !guide && (params.get('walk')==='1' || !!history.state?.studioWalkthrough))
+  const [previewSheet,previewResult]=useState(()=>{
+    if(!guidePreview || params.get('example')!=='result') return
+    const messages=chatInput.split('\n')
+    return requestSheet(messages.map(splitRequest),messages)
+  })
+  const [extensionPanel,openExtensions] = useState<ExtensionPanel | undefined>(()=>{
+    const ext=params.get('extension')
+    return guidePreview && (ext==='mirror'||ext==='recorder') ? ext : undefined
+  })
+  function dismissExtensions(){
+    const url=new URL(location.href)
+    url.searchParams.delete('extension')
+    history.replaceState(history.state,'',url)
+    openExtensions(undefined)
+    if(page==='Settings') requestAnimationFrame(()=>document.querySelector<HTMLElement>('[data-open-extensions]')?.focus())
+  }
   const [queryVisit, newVisit] = useState(0)
   useEffect(() => {
     if (!arrival) return
@@ -414,6 +439,8 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
     setLobby(false)
     const url = new URL(location.href)
     url.searchParams.set('view', next)
+    url.searchParams.delete('guide')
+    url.searchParams.delete('walk')
     url.searchParams.delete('project')
     url.searchParams.delete('sample')
     url.searchParams.delete('intro')
@@ -494,6 +521,7 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
     route('pa', false, fresh ? 'new' : messages ? 'suggestions' : undefined, starter)
   }
   const openRecorder = (tool?: 'proposal') => {
+    if (guidePreview) return openExtensions('recorder')
     navigate('Recorder')
     setFlat(true)
     show('')
@@ -528,6 +556,7 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
     if (next === 'Agents' || next === 'Home') {
       filterAgents('')
       setList('Canvas')
+      if (guidePreview && next === 'Agents') return directory()
       return overview('library', next === 'Home' ? 'arrival' : undefined)
     }
     if (next === 'Archive') return archive(defaultArchive)
@@ -602,6 +631,31 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
     if (history.state?.factoryTour) history.replaceState({ ...history.state, factoryTour: undefined }, '')
     setTour(false)
     if (startTask) void visitPip(false).then(() => requestAnimationFrame(() => document.getElementById('lr-message')?.focus()))
+  }
+  const demoDesk = guidePreview && ops.desks.find(d=>d.id===chatId && d.version>0 && !ops.records[d.id]?.pendingReview)
+  function showSection(section:WalkPage) {
+    if(section==='assistant' || section==='suggestions') {
+      void visitPip(section==='assistant', section==='suggestions')
+    } else if(section==='agents') {
+      filterAgents('')
+      setList('Canvas')
+      directory()
+    } else if(section==='canvas' && demoDesk) {
+      launch.current=''
+      workflow('desk:'+demoDesk.id)
+    } else if(section==='settings') visit('Settings')
+    else archive('Activity')
+  }
+  function endWalk(action:'skip'|'own'|'downloads') {
+    walk(false)
+    rememberGuide('pa')
+    if (action==='downloads') {
+      openExtensions('both')
+    } else if (action==='own') {
+      requestAnimationFrame(()=>document.getElementById('lr-message')?.focus())
+    } else {
+      requestAnimationFrame(()=>document.querySelector<HTMLElement>('.fa-launch')?.focus())
+    }
   }
   const hit = useRef<(id: string) => void>(() => {})
   hit.current = (id) => {
@@ -698,6 +752,7 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
   }, [page, flat, editor, view, arrival, lobby, focus, evening, motion, quality, occupants, links, mode.activity, currentBay, labelKey])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (guidePreview && document.querySelector('.tour-card:modal,.studio-guide:modal')) return
       if (e.key === 'Escape' && !assistant && !e.defaultPrevented) {
         if (side === 'QuerySkills') show('Query')
         else if (side || selected) show('')
@@ -737,6 +792,7 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
             : page === 'Agents' && flat ? t('Tìm agent', 'Search agents') : t('Tìm kiếm trong Factory', 'Search workspace')}
           onFilter={page === 'Skills/Tools' ? filterSkills : filterAgents} />
         <span className="flex" />
+        {guidePreview && !guide && !walking && <QuickStartLink open={()=>walk(true)}/>}
         {!connected && <span role="status">{t('Ngoại tuyến', 'Offline')}</span>}
         <Notifications work={work} ops={ops} inspect={openDesk} activity={() => show('Activity')}
           pip={inbox.notice && { ...inbox.notice, open: () => void visitPip(false, true) }} />
@@ -811,7 +867,7 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
           )}
         </nav>
         <div className="work-window">
-          {page === 'Assistant' && (
+          {page === 'Assistant' && !guide && (
             <div className="tools top scene-views pa-modes">
               <div className="switch-mode" role="group" aria-label={t('Chế độ trợ lý', 'Assistant mode')}>
                 <button aria-pressed={!suggestions} onClick={() => switchAssistant(false)}>
@@ -951,6 +1007,7 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
                 <EnterpriseCanvas key={server.job?.id} query={() => show('Query')} activity={() => show('Activity')} panel={!!side}/>
               ) : <Workflows
                 launch={launch}
+                tourSample={walking && scope==='desk:'+chatId}
                 queryVisit={queryVisit}
                 openSkills={() => show('QuerySkills')}
                 visibleGraph={visibleGraph}
@@ -968,7 +1025,11 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
               />}
             </Suspense>
           )}
-          {page === 'Assistant' ? (
+          {page === 'Assistant' && guide ? (
+            <FirstAgent entry={guide}
+              skip={() => { rememberGuide('pa'); void visitPip(true) }}
+              finish={() => { rememberGuide('agents'); filterAgents(''); setList('Canvas'); directory() }}/>
+          ) : page === 'Assistant' ? (
             <StudioAssistant key={pipVisit} drafts={pipDrafts} dark={evening} openRecorder={openRecorder} createAgent={createFromPip}
               suggestions={suggestions} feed={inbox.feed}
               openPrompt={() => switchAssistant(false)} />
@@ -987,7 +1048,8 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
             </Suspense>
           ) : page === 'Settings' ? (
             <FactorySettings evening={evening} night={night} motion={motion} animate={animate}
-              quality={quality} setQuality={setQuality} startTour={tourEnabled ? () => setTour(true) : undefined} />
+              openExtensions={guidePreview ? ()=>openExtensions('both') : undefined}
+              quality={quality} setQuality={setQuality} startTour={guidePreview ? () => walk(true) : tourEnabled ? () => setTour(true) : undefined} />
           ) : (
             !sceneVisible && page !== 'Office' && <DirectoryPage key={page} {...actions} page={page} filter={agentFilter}
               view={listView} index={archiveView} />
@@ -1035,6 +1097,14 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
             summary={run.revision?[run.revision.spec.title,'v'+run.version,run.revision.spec.layout,
               run.revision.spec.fields.map(f=>f.name).join(', '),run.revision.spec.formula].join(' · '):''}/>
         : <PersonalAssistant bank={data.bank} agentView={agentView} close={()=>openAssistant(false)} />)}
+      {walking && <StudioWalkthrough navigate={showSection} close={endWalk} hasAgent={!!demoDesk}/>}
+      {previewSheet && <RequestSheet sheet={previewSheet} close={()=>{
+        previewResult(undefined)
+        const url=new URL(location.href)
+        url.searchParams.delete('example')
+        history.replaceState(history.state,'',url)
+      }}/>}
+      {extensionPanel && <Extensions entry={extensionPanel} close={dismissExtensions}/>}
       {tour && <FactoryTour close={closeTour}
         assistant={message => { if (page !== 'Assistant' || (message && suggestions)) void visitPip(false) }}
         sample={tourSample && {

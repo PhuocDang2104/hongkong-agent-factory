@@ -1,8 +1,10 @@
 import type { ReactElement } from 'react'
 import { mountLanding } from '../landing-kit/mount'
-import { privateWorkspace, recorderEnabled, recorderWorkspaceEnabled, sampleSheetEnabled } from './features/studio/deployment'
+import { guidePreview, privateWorkspace, recorderEnabled, recorderWorkspaceEnabled, sampleSheetEnabled } from './features/studio/deployment'
 import { dismissFactoryLoader, showFactoryLoader } from './features/studio/factoryLoader'
 import { employeeSession, restoreSession } from './features/studio/employee'
+import { previewEntry } from './features/studio/mirror/visit'
+import { chatId } from './features/studio/tour/requests'
 import { preloadEnvironment } from './plugins/office3d/atomix/AgentSource'
 import '@fontsource-variable/inter'
 import '@fontsource/dm-mono/400.css'
@@ -13,6 +15,20 @@ restoreSession()
 // for login, landing, the private console and other older bookmarks.
 const url = new URL(location.href)
 const params = url.searchParams
+if (guidePreview && location.pathname === '/' && !url.search) {
+  url.search = new URL(previewEntry(),url).search
+  history.replaceState(null,'',url)
+}
+if (guidePreview && ['welcome','mirror-setup','recorder'].includes(params.get('view')??'')) {
+  // Old local links now open the actual workspace, with the requested panel on top.
+  const part=params.get('part') || params.get('view')
+  if(part==='mirror' || part==='mirror-setup' || part==='recorder'){
+    url.search=params.get('from')==='pa' ? '?view=pa' : '?view=settings'
+    params.set('extension',part==='recorder'?'recorder':'mirror')
+  } else if(part==='canvas') url.search='?view=canvas&project='+chatId
+  else url.search=part==='result'?'?view=agents&mode=2d&example=result':'?view=agents&mode=2d&walk=1'
+  history.replaceState(part==='canvas'?{studioWalkthrough:'canvas'}:null,'',url)
+}
 const vietnameseReview = !privateWorkspace && location.pathname==='/' && ['pa','assistant','canvas'].includes(params.get('view') ?? '')
   && !params.has('workspaceRun') && params.get('lang')==='vi'
 if(vietnameseReview) document.documentElement.lang='vi'

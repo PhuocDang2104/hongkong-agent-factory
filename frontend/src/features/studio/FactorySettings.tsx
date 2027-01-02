@@ -5,7 +5,7 @@ import {
 import type { Quality } from '@/plugins/office3d/atomix/Studio'
 import { eventName, fullName, product, tagline } from './Brand'
 import { endDemo, signedIn } from './DemoAccount'
-import { privateWorkspace } from './deployment'
+import { guidePreview, privateWorkspace } from './deployment'
 import { SharedSettings } from './AccountSync'
 import { employeeSession, googleName, staff } from './employee'
 import { useLanguage } from './language'
@@ -19,6 +19,7 @@ type Props = {
   quality: Quality
   setQuality: (quality: Quality) => void
   startTour?: () => void
+  openExtensions?: () => void
 }
 
 function Credit({ href, children }: { href: string; children: string }) {
@@ -46,7 +47,7 @@ function ModelProfiles() {
   </details>
 }
 
-export function FactorySettings({ evening, night, motion, animate, quality, setQuality, startTour }: Props) {
+export function FactorySettings({ evening, night, motion, animate, quality, setQuality, startTour, openExtensions }: Props) {
   const { t } = useLanguage()
   const loggedIn = signedIn()
   const member = staff[employeeSession() ?? 'procurement']
@@ -114,10 +115,11 @@ export function FactorySettings({ evening, night, motion, animate, quality, setQ
               {!privateWorkspace && <div className="settings-row">
                 <Puzzle aria-hidden />
                 <div>
-                  {t('Hướng dẫn cài Mirror', 'Mirror setup guide')}
-                  <small>{t('Mở lại trang giới thiệu để cài hoặc quản lý ca ghi', 'Reopen the welcome page to install it or manage a session')}</small>
+                  {guidePreview ? 'Chrome extensions' : t('Hướng dẫn cài Mirror', 'Mirror setup guide')}
+                  <small>{guidePreview ? 'Learn when to use Mirror or Skill Recorder and how to set them up.' : t('Mở lại trang giới thiệu để cài hoặc quản lý ca ghi', 'Reopen the welcome page to install it or manage a session')}</small>
                 </div>
-                <button className="settings-account" onClick={() => location.assign('/?view=mirror-setup&from=settings')}>
+                <button className="settings-account" data-open-extensions={guidePreview || undefined}
+                  onClick={openExtensions ?? (()=>location.assign('/?view=mirror-setup&from=settings'))}>
                   {t('Mở', 'Open')}
                 </button>
               </div>}

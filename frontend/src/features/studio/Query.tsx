@@ -6,6 +6,8 @@ import { supplierId } from './supplier/types'
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { paQueryEnabled } from './deployment'
 import { projectChat } from './conversation'
+import { guidePreview } from './deployment'
+import { chatName, chatPrompt, requests } from './tour/requests'
 import { home } from './assistant/agents'
 import { Pip } from './recorder/workspace/Pip'
 import {
@@ -204,6 +206,17 @@ function Designer({ work, initial, close }: { work: Workshop; initial: Definitio
 }
 // The sample belongs to the built-in session. Edits create a separate personal tool.
 function SampleThread() {
+  if(guidePreview) return <div className="sample-thread">
+    <div className="sample-question"><p>{chatPrompt}</p></div>
+    <div className="sample-answer">
+      <h2>{chatName}</h2>
+      <p>Each Teams message gets one row. “{requests[0].message}” becomes {requests[0].item} in Item and {requests[0].quantity} in Quantity.</p>
+    </div>
+  </div>
+  return <NewsSampleThread/>
+}
+
+function NewsSampleThread() {
   const { t, vi } = useLanguage()
   const { spec } = starter.versions[0]
   const [storyCount] = useState(() => evaluate(radar()).lines.length)
