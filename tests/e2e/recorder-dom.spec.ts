@@ -58,7 +58,8 @@ async function enter(page:Page,selector:string,value:string){
 }
 
 for(const mode of ['external','practice','no extension'] as const){
-  test('Record captures video and the matching DOM for '+mode,async({baseURL})=>{
+  test(mode==='no extension'?'Record still captures video without the extension':
+    'Record captures video and the matching DOM for '+mode,async({baseURL})=>{
     test.setTimeout(160000)
     const origin=new URL(baseURL!).origin
     const folder=mkdtempSync(join(tmpdir(),'recorder-dom-'))
@@ -92,8 +93,10 @@ for(const mode of ['external','practice','no extension'] as const){
       await studio.getByRole('button',{name:'Start recording',exact:true}).click()
       await expect(studio.locator('.lr-monitor')).toHaveAttribute('data-surface','browser',{timeout:18000})
       const status=studio.locator('.lr-dom-status')
+      const monitor=studio.locator('.lr-monitor')
       if(mode==='practice'){
         await expect(status).toHaveAttribute('data-status','values')
+        await expect(monitor).toContainText('Video and DOM actions')
         await enter(source,'#amount','47')
         await expect(status).toContainText('1')
         await studio.bringToFront()
@@ -113,7 +116,11 @@ for(const mode of ['external','practice','no extension'] as const){
         await expect(status).toHaveAttribute('data-status','available')
         await allow(source)
         await expect(status).toHaveAttribute('data-status','values')
-      }else await expect(status).toHaveCount(0)
+        await expect(monitor).toContainText('Video and DOM actions')
+      }else{
+        await expect(status).toHaveCount(0)
+        await expect(monitor).toContainText('Video only')
+      }
 
       await enter(source,'#amount','47')
       if(allow){
@@ -142,8 +149,11 @@ for(const mode of ['external','practice','no extension'] as const){
       await expect(review.locator('video')).toBeVisible({timeout:90000})
       await expect(review.locator('.lr-thumb').first()).toBeVisible()
       const include=review.getByRole('checkbox',{name:'Include DOM actions',exact:true})
-      if(allow)await expect(include).toBeChecked()
-      else await expect(include).toHaveCount(0)
+      if(allow){
+        await expect(include).toBeChecked()
+        await review.getByText('3 actions recorded from the shared tab',{exact:true}).click()
+        await expect(review.locator('.lr-trace ol li')).toHaveCount(3)
+      }else await expect(include).toHaveCount(0)
       await shot(studio,allow?'recorder-video-with-dom':'recorder-video-without-extension')
       await studio.route('**/api/pa/learn/interpret',route=>route.fulfill({status:503,json:{detail:'QA_ONLY'}}))
       await review.locator('.lr-consent input').check()
