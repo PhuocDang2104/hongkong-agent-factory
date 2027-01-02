@@ -256,6 +256,17 @@ workflow from examples. The original invoice exercise remains at &recipe=invoice
   in that conversation's in-memory context until removed, switched or reloaded. Persist only
   the attachment ID, masked display name and clipping flag in local chat history. On failure
   or cancellation restore the draft and its pending files without resubmitting.
+* Attachments may carry the chat thread UUID. Equal identifiers share aliases
+  for up to 30 minutes within the Recorder session and thread. Save only the
+  protected_message echo when supplied. Runtime aliases are scoped to a run.
+  No alias grants raw access. A trusted lookup may resolve its authorized
+  column locally and return a row index. Generated code sees protected rows.
+* Ask about an ambiguous column only for a dependent operation. Bind answers
+  to the exact source set, session, thread, question and column. Complete
+  numeric columns confirmed as amounts may supply verified sum and mean.
+  Never treat missing values as zero or use these totals for filtered subsets.
+  [Local scanning](../scripts/privacy-ner/README.md) supplements pattern checks.
+  The [Canvas privacy panel](../docs/privacy-canvas.md) is a design proposal.
 * A scoped parameter answer can reuse a verified user goal while the thread, source digests,
   prior messages and pending decision still match. A parameter answer never grants approval
   or supplies a new goal. Recheck other blockers before allowing preview.

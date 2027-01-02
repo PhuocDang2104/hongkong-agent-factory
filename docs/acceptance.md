@@ -1,5 +1,26 @@
 # Nghiệm thu ATOMS
 
+## Quyền riêng tư · QA 8104 · 02/01/2027
+
+Nhánh `codex/privacy-runtime` tách từ `83e90f7`. Mã ứng dụng `343b058` khớp snapshot `e8369a91b44d`. Bản vá có SHA-256 `efff4afa45f2924d3a2504d5609368fcbe33736f1bb236fef17d04aaf516506f` ở cả máy soạn và máy chạy. Đối chiếu triển khai và bằng chứng tổng hợp ở `evidence/privacy-0102` trên phuoc-web-vm. API và Recorder dùng chung worker NER và OCR qua Unix socket. Worker chạy CPU, không có mạng. Không đổi production, database QA hay bộ graph nền. Giữ snapshot trước đó `7a3ae0efede4` để khôi phục. [Thiết kế Privacy trên Canvas](privacy-canvas.md) đang chờ review.
+
+| Luồng thực | Quan sát trên bản cuối |
+|---|---|
+| HK-KS-07 | Hai lần đi từ preview tới duyệt và mở lại. Bản thứ nhất che 2 vị trí, bản thứ hai che 6 vị trí và giữ AR-26001 cùng INV-26001. Cả hai đã từ chối sau kiểm tra. Không gửi thư. |
+| HK-NH-06 | Qua Apply và Preview còn đúng hai hồ sơ, 39 và 34 ngày. |
+| HK-NV-07 | Ngưỡng 14 ngày tạo 5 thư nháp cho AR-26001 và AR-26003 đến AR-26006. |
+| HK-NL-09 | Hỏi lại khi có hai giới hạn 4 và 7. Giữ 50 dòng, không Apply. |
+| HK-NV-09 | Pip yêu cầu phân xử giữa chat và tệp. Chọn 5 ngày. Factory đạt TESTED, kiểm tra điều kiện lớn hơn hoặc bằng 5. Cả 3 lần Run đúng, gồm hoán đổi kết quả với cùng tổng, dòng trùng và dòng thiếu. Có cảnh báo tranh chấp revision khi đổi dữ liệu. |
+| Tệp và chat | Hai dạng HKID trong hai CSV cùng phiên cho cùng mã. Phiên khác có mã riêng. Bảo toàn tiền và che số điện thoại cùng độ dài. Đã phát hiện tên trong câu tiếng Việt, Anh và Trung. |
+| Phân loại cột | Chrome thật với CSV. Pip chỉ hỏi một lần. Sau khi xác nhận kiểu tiền, tổng 45.222.277 và trung bình 22.611.138,5. Tải lại vẫn thấy kết quả, không thấy hai giá trị nguồn trong storage. Một lượt đầu hết 14 giây chờ chip tệp, hai lượt lặp lại đều qua. |
+| OCR | Probe đúng chữ với ảnh thử của bản build. Kiểm tra pixel sau Tesseract thật ở browser, mô phỏng đầu nhận. Kiểm tra riêng ở server với ba raster, ảnh an toàn được chấp nhận và ảnh có HKID hoặc email bị chặn. |
+
+Đọc 14 trace thuộc đúng release trong Langfuse `test-8104`, gồm 117 span và 32 lượt model. Dò chuỗi tổng hợp gốc trong input, output, metadata, tool calls và trạng thái không thấy khớp. Các lượt có tệp tắt ghi payload. Hai thao tác duyệt của Tracker được kiểm qua request và bản mở lại. Đối chiếu payload model bằng cách gửi riêng cùng sáu mẫu định danh vào Pip. Trace `114fa69cb121d0936e66b487b3c17ea3` có mã thay thế và hai mã nghiệp vụ. Trace `a205afe6620729627fd76e3f65fe6082` chứa ba mã người. Trace `71e657a8c90fa0650a68232b6baaa202` ghi quyết định và kiểm tra Factory. Kết quả chỉ áp dụng cho mẫu và bề mặt đã đo.
+
+Ruff và 847 bài backend trong bộ đã chọn, 57 bài Recorder và 545 bài frontend đạt. Kiểm tra TypeScript, ESLint và sáu ca Playwright về Pip, tệp, OCR đạt. Tệp PDF giả cũ chỉ có magic prefix được giữ làm ca từ chối và bổ sung PDF có văn bản cho ca thành công. Kiểm tra email trong tệp yêu cầu phản hồi 200 và mã riêng. Ca cũ về Workspace tối tìm nhãn tiếng Việt trong khi router của main chuyển URL Workspace sang tiếng Anh. Giữ nguyên test gốc, đối chiếu riêng nhãn tiếng Anh đạt trên cùng mã frontend.
+
+Giới hạn hiện tại gồm bộ nhận diện có thể bỏ sót hoặc che dư, âm thanh gốc khi bật dịch vụ thoại, phần hình ảnh nhỏ có thể bị lược bỏ và quyền đọc ô gốc chỉ mở cho lookup đã ràng buộc. Kết quả tổng hợp không thay thế phép tính theo bộ lọc. Chỉ dùng dữ liệu tổng hợp.
+
 ## Kiểm tra lại sau sửa trên 8104 · 02/01/2027
 
 Nhánh `codex/hk-followup-pip` từ `386678c`. Bản QA `14fa6fc52129` chạy trên phuoc-web-vm với dữ liệu tổng hợp. Chứng cứ ở `evidence/hk-fix-0102/v5/`. Chromium chạy các ca nghiệp vụ với dịch vụ thật, mỗi lượt một phiên riêng. Production và database test giữ nguyên container khi đổi bản.
