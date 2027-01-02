@@ -4,6 +4,7 @@
 
 - Bỏ tiền tố Example và Ví dụ khỏi tên công việc, thông báo và tiêu đề bản nháp. Bỏ dòng Advanced · Background monitoring và đường phân cách. Giữ các gợi ý, nút Show example, nội dung nhật ký và cảnh báo về tác vụ cần theo dõi nền.
 - Kiểm tra local với dữ liệu giả đạt TypeScript, ESLint, 93 ca frontend, 77 ca backend và 4 ca Chrome. Kiểm tra tiếng Anh ở 1280 px và tiếng Việt ở 390 px. Bản nháp mua sắm trên Chrome khớp với bản Factory đã duyệt. Hai phiên bản trước vẫn được nhận diện khi nội dung và mô tả khớp chính xác.
+- [Lần triển khai 5235d56](https://github.com/PhuocDang2104/hongkong-agent-factory/actions/runs/53305368729) dừng ở bước build trước khi đổi bản công khai. Kiểm tra lại từ bản xuất Git của commit này với lockfile cố định trên Windows đã dựng được cả hai bản Studio public và private. Cả 77 kiểm thử backend đều đạt với bộ đánh giá vừa đóng gói từ cùng mã nguồn. GitHub chỉ báo giai đoạn lỗi, chưa xác định được nguyên nhân trên VM.
 
 ## Product tour từ yêu cầu đến lần chạy đầu tiên · 02/01/2027
 
