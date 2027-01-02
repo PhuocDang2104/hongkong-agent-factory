@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Kiểm tra tương thích P0 với main · 02/01/2027
+
+Đã push `800a4c3` lên nhánh P0 rồi đồng bộ từ `22d759d`. Cây mã nguồn không đổi và không có conflict. Đối chiếu bằng các test gốc trên phuoc-web-vm. Backend đạt 527/527 trên main và 525/527 trên nhánh. Năm tệp frontend đạt 56/56 trên main và 53/56 trên nhánh. Bộ Vitest mới đạt 537/537. Không thay test, không triển khai.
+
+Cần xử lý trước khi phát hành. Với phản hồi model cố định và cấu hình tương ứng production, một agent có thể nhận trạng thái TESTED dù thiếu điều kiện đánh dấu theo từng dòng. Bật riêng kiểm định V2 khôi phục điều kiện nhưng luồng ảnh sẽ dừng nếu chưa có bằng chứng OCR của bản phát hành. [Báo cáo, các thay đổi hành vi và thứ tự xử lý](benchmarks/p0-main-compatibility.md).
+
 ## Pip Low, sổ nhập tay và công cụ tài liệu · 02/01/2027
 
 Trên phuoc-web-vm, cổng thử 8104 dùng mã `41fdfb7`, snapshot `6451bf1172a5` từ nền `22d759d`. Đã đối chiếu 160 tệp với Git, kiểm tra dữ liệu QA trước và sau chuyển, kiểm tra OCR theo phiên bản, bốn dịch vụ khỏe và phản hồi HTTP 200. Giữ bản lùi `e5a2936388a2`. Production vẫn ở `6e584f3091e2`. [Benchmark, trace, cách tính và giới hạn](benchmarks/pip-routing-ocr.md).
