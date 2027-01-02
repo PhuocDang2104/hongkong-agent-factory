@@ -10,6 +10,7 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 MAX_TEXT = 60_000
 MAX_FILE = 3 * 1024 * 1024
+MAX_AI_PDF = 10_000_000
 KINDS = {"txt", "md", "json", "csv", "tsv", "pdf", "docx", "xlsx", "pptx"}
 
 
@@ -173,30 +174,55 @@ def lines(kind, content):
         yield text
 
 
-def extract(kind, raw):
-    if not 0 < len(raw) <= MAX_FILE:
-        raise ValueError("Invalid reference")
-    if kind.startswith("private-"):
-        kind = kind.removeprefix("private-")
-        # Text extraction cannot attest to hidden/embedded content. Keep it local.
-        if kind == "pdf":
-            from pypdf import PdfReader
-            pdf = PdfReader(BytesIO(raw))
-            if pdf.is_encrypted or pdf.attachments or any(
-                    page.get("/Annots") or page.get("/Resources", {}).get_object().get("/XObject")
-                    for page in pdf.pages):
+def inspection_text(kind, raw):
+    """Scan data that would travel with an original file, beyond the visible excerpt."""
+    if kind == "pdf":
+        from pypdf import PdfReader
+        pdf = PdfReader(BytesIO(raw))
+        if pdf.is_encrypted or pdf.attachments or pdf.trailer["/Root"].get("/Metadata"):
+            raise ValueError("Unscanned PDF data")
+        for page in pdf.pages:
+            resources = page.get("/Resources")
+            if (page.get("/Annots") or page.get("/Metadata")
+                    or resources and resources.get_object().get("/XObject")):
                 raise ValueError("Unscanned PDF data")
-        elif kind in {"docx", "pptx", "xlsx"}:
-            checked_package(kind, raw, False)
-            with ZipFile(BytesIO(raw)) as archive:
-                for path in archive.namelist():
-                    if not path.endswith((".xml", ".rels")):
-                        raise ValueError("Unscanned Office data")
-                    if re.search(rb'(?:hidden|state)="(?:1|hidden|veryHidden)"', archive.read(path)):
+        for key, value in (pdf.metadata or {}).items():
+            if key not in ("/CreationDate", "/ModDate") and isinstance(value, str):
+                yield value
+        return
+    if kind not in {"docx", "pptx", "xlsx"}:
+        raise ValueError("Unexpected media")
+    checked_package(kind, raw, False)
+    with ZipFile(BytesIO(raw)) as archive:
+        if archive.comment:
+            raise ValueError("Unscanned Office data")
+        for item in archive.infolist():
+            if item.is_dir():
+                continue
+            if item.comment or not item.filename.endswith((".xml", ".rels")):
+                raise ValueError("Unscanned Office data")
+            root = xml(archive, item.filename)
+            for node in root.iter():
+                for attr, value in node.attrib.items():
+                    key = attr.split("}")[-1].lower()
+                    if key in ("hidden", "state") and value.lower() in ("1", "true", "hidden", "veryhidden"):
                         raise ValueError("Hidden Office data")
-        else:
-            raise ValueError("Unexpected media")
-        return extract(kind, raw)
+                    if key in {"author", "title", "descr", "name", "tooltip", "target", "initials", "alt"}:
+                        yield value
+                # A name or ID may be split over styled runs in a header, footer or comment.
+                local = node.tag.split("}")[-1]
+                if local in {"p", "si", "is", "comment", "text"}:
+                    yield "".join(node.itertext())
+                elif node.text and node.text.strip() and local not in {"created", "modified"}:
+                    yield node.text
+
+
+def extract(kind, raw):
+    if not 0 < len(raw) <= (MAX_AI_PDF if kind == "private-pdf" else MAX_FILE):
+        raise ValueError("Invalid reference")
+    inspect = kind.startswith("private-")
+    if inspect:
+        kind = kind.removeprefix("private-")
     if kind in {"inspect-docx", "inspect-xlsx", "inspect-pptx"}:
         checked_package(kind.removeprefix("inspect-"), raw, False)
         return {"checked": True}
@@ -222,6 +248,14 @@ def extract(kind, raw):
     if not text.strip() or (kind in ("xlsx", "pptx")
                     and all(s.startswith(("[Sheet ", "[Slide ")) for s in chunks)):
         raise ValueError("No readable text")
+    if inspect:
+        extra = []
+        for value in inspection_text(kind, raw):
+            size += len(value) + 1
+            if size > MAX_TEXT:
+                raise ValueError("Incomplete privacy inspection")
+            extra.append(value)
+        text = "\n".join([text, *extra])
     return {"text": text[:MAX_TEXT], "clipped": incomplete or len(text) > MAX_TEXT}
 
 
@@ -231,6 +265,7 @@ if __name__ == "__main__":
     resource.setrlimit(resource.RLIMIT_CPU, (4, 4))
     resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))
     try:
-        print(json.dumps(extract(sys.argv[1], sys.stdin.buffer.read(MAX_FILE + 1))))
+        limit = MAX_AI_PDF if sys.argv[1] == "private-pdf" else MAX_FILE
+        print(json.dumps(extract(sys.argv[1], sys.stdin.buffer.read(limit + 1))))
     except Exception:
         sys.exit(2)

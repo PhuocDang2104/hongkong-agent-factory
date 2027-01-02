@@ -12,9 +12,8 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import Field
 
 from factory.application import telemetry
-from factory.application.services.privacy import Chats, PrivacyMiddleware, scope as private_scope, semantic
-from factory.adapters.local_ner import detect
-from factory.application.services.privacy_intake import ColumnReview, protected_chat
+from factory.application.services.privacy import Chats, scope as private_scope, semantic
+from factory.application.services.privacy_intake import protected_chat
 from factory.application.ports.documents import DocumentRequest, catalog as document_catalog
 from factory.application.ports.recognition import NoText, RecognitionFailed
 from factory.entrypoints.runtime import router as runtime_router
@@ -27,7 +26,7 @@ from factory.adapters.browser_package import PUBLIC_HOSTS, extension_archive
 from factory.adapters.references import read_reference
 from factory.application.services.teaching import training_message
 from factory.bootstrap import (
-    check_workflow_release, document_tools,
+    check_workflow_release, document_tools, install_privacy,
     recorder_tracing,
     browser_agents, execution_extensions, interactive_workspace, pa_conversation, pip_projects, recorder_services, saved_agents,
     automation_factory, direct_browser, requirement_assessments, teaching_service, voice_sessions,
@@ -72,9 +71,8 @@ async def lifespan(app):
 
 app = FastAPI(openapi_url=None, lifespan=lifespan)
 app.include_router(runtime_router)
-app.add_middleware(PrivacyMiddleware, detector=detect)
+install_privacy(app)
 privacy_chats = Chats()
-column_review = ColumnReview()
 workshops, assistant = recorder_services()
 learning = teaching_service()
 documents = document_tools()
@@ -336,7 +334,7 @@ def inspect_attachment(session: Session, body: Attachment):
         result = read_reference(body.name, body.data)
         text = training_message(semantic(result["text"]), learning.catalog())
         if not result["clipped"] and len(text) <= 60_000:
-            column_review.statistics.inspect(session, body.thread, result["text"], text)
+            conversation.columns.statistics.inspect(session, body.thread, result["text"], text)
         return {"text": text[:60_000], "clipped": result["clipped"] or len(text) > 60_000}
 
 
@@ -436,16 +434,9 @@ def traced(operation, handler, session, body, response):
 
 @app.post("/api/pa/learn/chat")
 def chat(session: Session, body: PipChat, response: Response = None):
-    def discuss(subject, request):
-        request, question = column_review.check(subject, request)
-        if question:
-            with learning.budget(subject):
-                return question
-        return projects.discuss(subject, request)
-
     with private_scope(privacy_chats.get(session, body.thread)):
         safe = protected_chat(body)
-        result = traced("pip.chat", discuss, session, safe, response)
+        result = traced("pip.chat", projects.discuss, session, safe, response)
         if safe.message != body.message:
             result = {**result, "protected_message": safe.message}
         return result

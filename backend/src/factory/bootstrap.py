@@ -23,6 +23,12 @@ from .application.commands.save_draft import WorkflowService
 from .application.services.tool_gateway import ToolGateway
 
 
+def install_privacy(app):
+    from .adapters.local_ner import detect
+    from .application.services.privacy import PrivacyMiddleware
+    app.add_middleware(PrivacyMiddleware, detector=detect)
+
+
 def check_workflow_release():
     """Fail before accepting public traffic if a deployment lost a workflow setting or proof."""
     if not os.getenv("ATOMS_WORKFLOW_RELEASE") and (

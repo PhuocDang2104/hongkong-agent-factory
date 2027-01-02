@@ -2,7 +2,7 @@
 import json
 import base64
 
-from factory.application.services.privacy import protect_text
+from factory.application.services.privacy import detector, protect_text, semantic
 from factory.domain.privacy import protect_text as redact
 
 from .output_schema import validate_json
@@ -73,12 +73,28 @@ def protected_request(body):
     return result
 
 
+def _prose(value, field=""):
+    if isinstance(value, list):
+        return [_prose(v, field) for v in value]
+    if isinstance(value, dict):
+        return {k: _prose(v, k) for k, v in value.items()}
+    if isinstance(value, str) and field in {"reply", "message", "answer", "body", "question", "subject",
+                                           "text", "prompt", "user", "assistant", "choices", "brief"}:
+        return semantic(value)
+    return value
+
+
 def protected_json(raw, contract, *, tool=False):
     """Validate before transformation (duplicate keys, types, bounds), then verify the
     exact bytes the tool/parser will receive if a sensitive value changed.
     """
     value = validate_json(raw, contract, tool=tool)
     safe = protect_text(raw)
+    if detector():
+        parsed = value if safe == raw else validate_json(safe, contract, tool=tool)
+        clean = _prose(parsed)
+        if clean != parsed:
+            safe = json.dumps(clean, ensure_ascii=False, separators=(",", ":"))
     if safe != raw:
         value = validate_json(safe, contract, tool=tool)
     return safe, value

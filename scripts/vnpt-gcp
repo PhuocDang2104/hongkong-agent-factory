@@ -50,6 +50,10 @@ compose() {
     if git cat-file -e "$rev:infra/deploy/gcp/workflow.yaml" 2>/dev/null; then
       cmp <(git show "$rev:infra/deploy/gcp/workflow.yaml") "$PA_STATE/workflow.yaml" || return 1
       export PA_WORKFLOW_RELEASE="$rev"
+      if git cat-file -e "$rev:scripts/privacy-ner/Dockerfile" 2>/dev/null; then
+        PA_PRIVACY_IMAGE="atoms-privacy:$(git rev-parse "$rev:scripts/privacy-ner")"
+        export PA_PRIVACY_IMAGE
+      fi
       PA_OCR_BUILD=$(printf '%s' "$rev" | sha256sum | cut -d' ' -f1)
       export PA_OCR_BUILD
       overlay+=(-f "$PA_STATE/workflow.yaml")

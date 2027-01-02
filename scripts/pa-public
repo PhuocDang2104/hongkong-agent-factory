@@ -54,6 +54,7 @@ print("Public catalog", c["edition"], c["revision"], len(c["paths"]))'
   cp "$out/frontend.log" "$out/public-web.log"
   isolated --pull never --add-host api:127.0.0.1 --add-host recorder:127.0.0.1 --entrypoint nginx "$STUDIO_WEB" -t
   pa_qualify_workflow "$state" "$rev" "$STUDIO_WEB" "$image" "$out/ocr"
+  pa_prepare_privacy "$state"
   install -m 600 infra/deploy/gcp/langfuse.yaml "$state/langfuse.yaml"
   pa_prepare_sandbox "$state"
 }
@@ -76,6 +77,22 @@ print("Validated OCR", proof.evidence)' "$challenge"
   install -m 600 infra/deploy/gcp/workflow.yaml "$state/workflow.yaml"
 }
 
+pa_prepare_privacy() {
+  local state=$1 source worker
+  source=$(git rev-parse "$rev:scripts/privacy-ner")
+  worker="atoms-privacy:$source"
+  # Build only tracked worker inputs. Reuse exactly the same image across releases.
+  if ! docker image inspect "$worker" >/dev/null 2>&1; then
+    git archive "$source" | docker build --pull=false --progress=plain \
+      --label "org.atoms.privacy.source=$source" -t "$worker" - > "$out/privacy.log" 2>&1 ||
+      { tail -30 "$out/privacy.log"; return 1; }
+  fi
+  test "$(docker inspect -f '{{index .Config.Labels "org.atoms.privacy.source"}}' "$worker")" = "$source"
+  test ! -L "$state/privacy"
+  install -d -m 700 "$state/privacy"
+  setfacl -m u:12001:rwx "$state/privacy"
+}
+
 pa_prepare_sandbox() {
   install -m 600 infra/deploy/gcp/skill-sandbox.yaml "$1/skill-sandbox.yaml"
   compose config --format json | python3 -c '
@@ -93,8 +110,17 @@ assert 0 < float(worker["cpus"]) <= 0.5
 assert [(v["type"], v["source"], v["target"]) for v in worker["volumes"]] == [
     ("volume", "skill_ipc", "/var/lib/pa-agents")]
 assert recorder["depends_on"]["skill_worker"]["condition"] == "service_healthy"
+privacy = services["privacy"]
+assert privacy["read_only"] and privacy["network_mode"] == "none"
+assert not privacy.get("secrets") and not privacy.get("ports") and not privacy.get("environment")
+assert privacy["user"] == "12001:12001" and privacy["cap_drop"] == ["ALL"]
+ipc, = privacy["volumes"]
+assert ipc["target"] == "/run/atoms-privacy" and not ipc.get("read_only")
 for service in (services["api"], recorder):
     env = service["environment"]
+    assert env["ATOMS_NER_SOCKET"] == "/run/atoms-privacy/ner.sock"
+    assert service["depends_on"]["privacy"]["condition"] == "service_healthy"
+    assert any(v["target"] == ipc["target"] and v["source"] == ipc["source"] and v["read_only"] for v in service["volumes"])
     assert env["ATOMS_PIP_ROUTE"] == "kimi-flash-low" and env["ATOMS_LANGFUSE_ENVIRONMENT"] == "production"
     assert env["ATOMS_WORKFLOW_RELEASE"] == recorder["image"].split(":")[-1]
     assert not any(k.startswith("ATOMS_QA_") for k in env)
@@ -119,6 +145,15 @@ values = worker.evaluate('def transform(row):\n    return row["billed"] - row["a
 assert values == [80000, 0]
 print("Execution skill worker ready")
 PY
+  if git cat-file -e "$rev:scripts/privacy-ner/Dockerfile" 2>/dev/null; then
+    compose exec -T recorder python - <<'PY'
+from pathlib import Path
+from factory.adapters.local_ner import detect, read_raster
+assert any(k == "PERSON" for _, _, k in detect("I met Emily Carter yesterday."))
+assert read_raster(Path("/run/atoms-ocr/synthetic.png").read_bytes())
+print("Local privacy worker ready")
+PY
+  fi
 }
 
 pa_smoke() {

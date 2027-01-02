@@ -359,8 +359,8 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
       const history=historyForModel(turns,view.discovery)
       const last=turns.at(-1)
       const question=last?.fileKey===files.key?last.assessment?.conflict:undefined
-      const {protected_message,...answer}=await request<Response & {protected_message?:string}>('learn/chat',{
-        message,locale:language,...(view.discovery?{input_reports:!!role,thread:thread.id,references:files.payload,
+      const {protected_message,...incoming}=await request<Response & {protected_message?:string}>('learn/chat',{
+        message,locale:language,thread:thread.id,...(view.discovery?{input_reports:!!role,references:files.payload,
           decision_version:2,...inventory,...planningRecipes(),
           resolution:question?.schemaVersion===1?{conflictId:question.conflictId,evidenceDigest:question.evidenceDigest}:undefined}:{}),
         view:{...view,agent,role:role?staff[role][language]:'',
@@ -369,6 +369,8 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
         memory_summary:demo?'':summarizeMemory(thread.summary??'',turns.slice(0,turns.length-history.length).map(t=>t.user)),
       },signal)
       if(signal.aborted||key!==conversationKey())return
+      // Mask chat before attaching a signed Factory preview. Its code must match the digest.
+      const answer=protectedHistory(incoming)
       if(view.discovery&&answer.discovery?.stage==='ready'){
         if(!answer.assessment?.id||answer.assessment.blockers.length)throw Error('INVALID_PROPOSAL')
         wait('factory')
@@ -381,8 +383,8 @@ export function useConversation(language:'vi'|'en',t:Localize,view:AppView,
         }else answer.discovery={...answer.discovery,...offer}
       }
       if(demo)answer.memory=null
-      change([...turns,protectedHistory({...answer,id:crypto.randomUUID(),user:protected_message??message,fileKey:files.key,
-        attachments:files.pending.length?files.pending:undefined})])
+      change([...turns,{...answer,id:crypto.randomUUID(),user:maskLocal(protected_message??message),fileKey:files.key,
+        attachments:files.pending.length?protectedHistory(files.pending):undefined}])
       files.sent()
       if(value===text)write('')
       requestAnimationFrame(()=>{

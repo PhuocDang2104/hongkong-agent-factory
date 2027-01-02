@@ -13,10 +13,6 @@ def owner(session):
     return digest(["table-extensions", str(session)])
 
 
-def project_rows(rows, inputs):
-    return [{k: row[k] for k in inputs} for row in rows]
-
-
 def extension_key(design):
     steps = [s for s in design.steps if s.skill == "derive"]
     if not steps:
@@ -67,7 +63,7 @@ class Extensions:
         cache = {}
 
         def apply(sheet):
-            rows = private_rows(project_rows(sheet.rows, contract.inputs))
+            rows = private_rows(sheet.rows, contract.inputs, schema=table["fields"])
             key = digest(rows)
             if key not in cache:
                 cache[key] = self.sandbox.evaluate(candidate.code, rows)
@@ -95,8 +91,8 @@ class Extensions:
         rows, expected = contract.cases(catalog["tables"][design.source]["fields"])
         samples, _ = split_source(catalog, design)
         for batch in ("sample", "changed"):
-            rows.extend(project_rows(read(samples, design.source, batch).rows, contract.inputs))
-        rows = private_rows(rows)
+            rows.extend(read(samples, design.source, batch).rows)
+        rows = private_rows(rows, contract.inputs, schema=catalog["tables"][design.source]["fields"])
         values = self.sandbox.evaluate(candidate.code, rows)
         actual = candidate.validate_results(values, len(rows))
         for i, target in enumerate(expected):

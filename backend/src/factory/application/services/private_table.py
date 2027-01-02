@@ -12,21 +12,31 @@ from factory.domain.workflow import digest
 from factory.domain.privacy import field_kind
 
 ROW = re.compile(r"^\[\d+\]\s*")
-CELL = re.compile(r"^[A-Z]{1,3}\d+:\s*")
+CELL = re.compile(r"^([A-Z]{1,3})(\d+):\s*")
 ALIAS = re.compile(r"\[UNKNOWN_[A-Z]{12}\]")
 _SUM = re.compile(r"(?i)\b(sum|total|add up|tổng|cộng)\b|求和|加總|總額|总额")
 _MEAN = re.compile(r"(?i)\b(average|mean|trung bình)\b|平均")
-_CONDITIONAL = re.compile(
-    r"(?i)\b(where|when|if|except|excluding|filter|group by|for each|nếu|khi|trừ|lọc|từng|mỗi|nhóm)\b|[<>≤≥]|每|條件")
+_FILLER = re.compile(
+    r"(?i)\b(?:what|is|of|the|and|please|can|you|tell|me|give|find|calculate|compute|show|in|"
+    r"file|this|column|whole|entire|all|rows|values|tính|cho|mình|tôi|giúp|của|cột|là|bao|nhiêu|"
+    r"và|trong|bảng|này|toàn|bộ|các|dòng)\b|請|求|的|是多少|全部|整列")
+
+
+def whole_column(goal, name):
+    """Only release precomputed evidence for an unqualified aggregate on this column."""
+    goal = re.sub(r"\b(?:do not|don't|không) (?:create|build|tạo) (?:an? )?agent\b", "", goal, flags=re.I)
+    goal, count = re.subn(r"(?<!\w)" + re.escape(name) + r"(?!\w)", " ", goal, flags=re.I)
+    if not count or not (_SUM.search(goal) or _MEAN.search(goal)):
+        return False
+    residual = _FILLER.sub("", _MEAN.sub(" ", _SUM.sub(" ", goal)))
+    return not residual.strip(" \r\n\t?.!,“”'\"‘’")
 
 
 def summary_answer(request):
     """Answer a whole-column query from verified arithmetic when the planner chooses dialogue."""
     if not request._statistics:
         return ""
-    goal = request.message.splitlines()[0]
-    if _CONDITIONAL.search(goal):
-        return ""
+    goal = request.message
     vi = request.locale == "vi"
     metrics = []
     if _SUM.search(goal):
@@ -54,6 +64,8 @@ def table(text):
         obj = json.loads(text)
     except (ValueError, RecursionError):
         obj = None
+    if isinstance(obj, dict):
+        obj = [obj]
     if isinstance(obj, list) and obj and all(isinstance(item, dict) for item in obj):
         keys = list(obj[0])
         if any(set(row) != set(keys) for row in obj):
@@ -72,10 +84,25 @@ def table(text):
         return {}
     if not rows or any(len(row) != len(rows[0]) for row in rows):
         return {}
-    names = [CELL.sub("", key.strip()) for key in rows[0]]
+    addressed = any(CELL.match(s.strip()) for s in rows[0])
+    if addressed:
+        letters = None
+        previous = 0
+        for row in rows:
+            markers = [CELL.match(s.strip()) for s in row]
+            if any(m is None for m in markers):
+                return {}
+            current = [m[1] for m in markers]
+            numbers = {int(m[2]) for m in markers}
+            if (len(numbers) != 1 or min(numbers) <= previous or len(set(current)) != len(current)
+                    or (letters is not None and letters != current)):
+                return {}
+            letters, previous = current, min(numbers)
+    names = [CELL.sub("", key.strip()) if addressed else key.strip() for key in rows[0]]
     if len(set(names)) != len(names) or len(names) > 256:
         return {}
-    return {key: [CELL.sub("", row[i].strip()) for row in rows[1:]] for i, key in enumerate(names)}
+    return {key: [CELL.sub("", row[i].strip()) if addressed else row[i].strip() for row in rows[1:]]
+            for i, key in enumerate(names)}
 
 
 def _metrics(values):
@@ -121,14 +148,15 @@ class LocalStatistics:
                 while len(self.cache) > 128:
                     self.cache.popitem(last=False)
 
-    def verified(self, session, thread, refs, decisions, selected):
+    def verified(self, session, chat, decisions, selected, goal):
         evidence = []
         with self.lock:
             for (index, key), meaning in decisions.items():
-                if meaning != 0 or (index, key) not in selected:
+                if (meaning != "amount" or (index, key) not in selected
+                        or len(selected) != 1 or not whole_column(goal, key)):
                     continue
-                ref = refs[index]
-                entry = self.cache.get((session, thread, digest(ref.text)))
+                ref = chat.references[index]
+                entry = self.cache.get((session, chat.thread, digest(ref.text)))
                 if ref.clipped or not entry or entry[0] <= monotonic() or key not in entry[1]:
                     continue
                 evidence.append({"file_number": index + 1, "column": key, **entry[1][key]})

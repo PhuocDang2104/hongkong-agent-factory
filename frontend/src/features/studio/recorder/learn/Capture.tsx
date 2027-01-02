@@ -177,7 +177,7 @@ export function Evidence({capture,actions,note,send,discard,busy,voice,children}
     if(!dialog.current?.open){magnify(false);dialog.current?.showModal()}
   }
   function toggle(ms:number) {
-    if(busy)return
+    if(busy||capture.scanning)return
     capture.toggle(ms)
     allow(false)
   }
@@ -201,7 +201,7 @@ export function Evidence({capture,actions,note,send,discard,busy,voice,children}
           <button className="lr-thumb" onClick={()=>view(f.ms)} aria-label={t('Xem lúc ','View at ')+stamp(f.ms)}>
             <img alt="" src={'data:image/jpeg;base64,'+f.jpeg}/><time>{stamp(f.ms)}</time>
           </button>
-          <button disabled={busy||(omitted.includes(f.ms)&&included.length>=MAX_FRAMES)} className="lr-pickframe"
+          <button disabled={busy||capture.scanning||(omitted.includes(f.ms)&&included.length>=MAX_FRAMES)} className="lr-pickframe"
             aria-label={t('Chọn khung ','Select frame ')+stamp(f.ms)} aria-pressed={!omitted.includes(f.ms)}
             onClick={()=>toggle(f.ms)}>{omitted.includes(f.ms)?<Plus/>:<Check/>}</button>
         </div>)}
@@ -228,7 +228,7 @@ export function Evidence({capture,actions,note,send,discard,busy,voice,children}
           </div>
           <footer className="lr-bar">
             <label><input type="checkbox" checked={!omitted.includes(selected.ms)}
-              disabled={busy||(omitted.includes(selected.ms)&&included.length>=MAX_FRAMES)} onChange={()=>toggle(selected.ms)}/>
+              disabled={busy||capture.scanning||(omitted.includes(selected.ms)&&included.length>=MAX_FRAMES)} onChange={()=>toggle(selected.ms)}/>
               {t('Gửi khung này','Include this frame')}</label>
             <button onClick={()=>dialog.current?.close()}>{t('Quay lại video','Back to video')}</button>
           </footer>

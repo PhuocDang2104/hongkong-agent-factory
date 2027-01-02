@@ -25,6 +25,16 @@ it('redacts nested choices without changing receipt identities',()=>{
     discovery:{choices:['call [••••]','Token: [••••]']},notes:['Full name: [masked]']})
 })
 
+it('keeps the live signed preview intact and expires only a changed persisted preview',()=>{
+  const discovery={stage:'ready',ticket:'approved',expires:555,review:{code:'return 12345678'}}
+  const saved=protectedHistory({discovery})
+  expect(saved.discovery).toEqual({stage:'ready',ticket:'approved'})
+  expect(discovery.review.code).toBe('return 12345678')
+  const safe={...discovery,review:{code:'return 40'}}
+  expect(protectedHistory({discovery:safe}).discovery).toEqual(safe)
+  expect(maskLocal('XX-12345678 INV-12345678')).toBe('XX-[••••] INV-12345678')
+})
+
 it('upgrades legacy persisted project messages on first read',()=>{
   const raw=[{id:'turn',user:'HK ID is D7324190',reply:'Contact demo@example.test'}]
   const setItem=vi.fn()

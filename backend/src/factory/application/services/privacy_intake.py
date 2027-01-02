@@ -7,8 +7,6 @@ from collections import OrderedDict
 from dataclasses import dataclass
 from threading import Lock
 from time import monotonic
-import csv
-import io
 import json
 import re
 
@@ -24,47 +22,32 @@ _MEASURE = re.compile(
     r"cao nhất|thấp nhất|lớn hơn|nhỏ hơn|ngưỡng|chênh lệch|sắp xếp)\b|[<>≤≥]|求和|金[额額]|平均|相减|差额|加總|總額"
 )
 _CONTACT = re.compile(r"(?i)\b(call|phone|sms|contact|gọi|nhắn tin|số điện thoại|liên hệ)\b|聯繫|電話|撥打")
-_ROW = re.compile(r"^\[\d+\]\s*")
-_CELL = re.compile(r"^[A-Z]{1,3}\d+:\s*")
+_TYPES = ("amount", "phone", "identifier")
 _OPTIONS = {
     "vi": ["Số tiền", "Số điện thoại", "Mã định danh"],
     "en": ["Amount", "Phone number", "Identifier"],
 }
 
 
-def _columns(text):
-    if not _AMBIGUOUS.search(text):
-        return
-    try:
-        records = json.loads(text)
-    except (ValueError, RecursionError):
-        records = None
-    if isinstance(records, (list, dict)):
-        for record in records if isinstance(records, list) else [records]:
-            if isinstance(record, dict):
-                for key, value in record.items():
-                    if isinstance(value, str) and _AMBIGUOUS.search(value):
-                        yield key
-        return
-    lines = [_ROW.sub("", x) for x in text.splitlines() if x.strip() and not x.startswith("[Sheet ")]
-    if len(lines) < 2:
-        return
-    for sep in ("|", "\t", ",", ";"):
-        if sep not in lines[0]:
+def _projection(ref, fields, decisions):
+    """Hide short companion cells too, without changing the evidence used for a local calculation."""
+    data = table(ref.text)
+    changed = False
+    for key in fields:
+        meaning = decisions.get(key)
+        if meaning == "amount":
             continue
-        try:
-            rows = csv.reader(io.StringIO("\n".join(lines)), delimiter=sep, strict=True)
-            header = next(rows)
-            for row in rows:
-                if len(row) == len(header):
-                    for key, cell in zip(header, row):
-                        if _AMBIGUOUS.search(cell):
-                            yield _CELL.sub("", key.strip())
-            return
-        except csv.Error:
-            continue
-    if _AMBIGUOUS.search(lines[1]):
-        yield _CELL.sub("", lines[0].strip())
+        hint = "phone" if meaning == "phone" else "national id"
+        protected = [protect_text(v, field=hint) if v else v for v in data[key]]
+        changed |= data[key] != protected
+        data[key] = protected
+    if not changed:
+        return ref
+    records = [dict(zip(data, row)) for row in zip(*data.values())]
+    text = json.dumps(records, ensure_ascii=False, separators=(",", ":"))
+    if len(text) > 60_000:
+        return ref.model_copy(update={"text": "[masked]", "clipped": True})
+    return ref.model_copy(update={"text": text})
 
 
 @dataclass(frozen=True)
@@ -72,6 +55,7 @@ class Pending:
     column: tuple
     goal: str
     question: str
+    turn: str
 
 
 class ColumnReview:
@@ -85,9 +69,11 @@ class ColumnReview:
             return chat, None
         refs = [(r.name, r.text, r.clipped) for r in chat.references]
         key = session, chat.thread, digest(refs)
-        columns = dict.fromkeys((i, name) for i, ref in enumerate(chat.references)
-                                for name in _columns(ref.text)
-                                if 0 < len(name) <= 80 and not field_kind(name))
+        tables = [table(ref.text) if _AMBIGUOUS.search(ref.text) else {} for ref in chat.references]
+        columns = dict.fromkeys((i, name) for i, data in enumerate(tables)
+                                for name, values in data.items()
+                                if 0 < len(name) <= 80 and not field_kind(name)
+                                and any(_AMBIGUOUS.search(v) for v in values))
         if not columns:
             return chat, None
         choices = _OPTIONS[chat.locale]
@@ -98,8 +84,9 @@ class ColumnReview:
                 known, pending = {}, None
             goal = chat.message
             if (pending and chat.history and chat.history[-1].assistant == pending.question
+                    and chat.history[-1].user == pending.turn
                     and chat.message.strip() in choices):
-                known[pending.column] = choices.index(chat.message.strip())
+                known[pending.column] = _TYPES[choices.index(chat.message.strip())]
                 goal = pending.goal
             pending = None
             # Equality, grouping and row counts work directly on opaque identifiers.
@@ -120,7 +107,7 @@ class ColumnReview:
                                 "xử lý đúng cho cả cột?" if chat.locale == "vi" else
                                 f"I’ve hidden the long numbers in column {label}. What does this column "
                                 "contain? I’ll use that meaning for the entire column.")
-                    pending = Pending(pair, goal, question)
+                    pending = Pending(pair, goal, question, chat.message)
                     break
             self.states[key] = (now + 1800, known, pending)
             self.states.move_to_end(key)
@@ -129,17 +116,20 @@ class ColumnReview:
             if pending:
                 return chat, {"reply": pending.question, "tools": [], "memory": None, "proposal": None,
                               "discovery": {"stage": "clarify", "brief": "", "choices": choices}}
+            references = [_projection(ref, [name for j, name in columns if i == j],
+                                      {name: meaning for (j, name), meaning in known.items() if j == i})
+                          for i, ref in enumerate(chat.references)]
+            updated = chat.model_copy(update={"references": references})
             if known:
                 # Feed semantics only. Resolving a column is never permission to send its contents.
-                labels = [f"{index + 1}.{name} = {choices[meaning]}" for (index, name), meaning in known.items()]
+                labels = [f"{index + 1}.{name} = {choices[_TYPES.index(meaning)]}"
+                          for (index, name), meaning in known.items()]
                 prefix = "Kiểu cột đã xác nhận" if chat.locale == "vi" else "Confirmed column types"
                 message = goal + "\n" + prefix + " · " + ", ".join(labels)
-                updated = chat.model_copy(update={"message": message})
+                updated.message = message
                 if _MEASURE.search(goal):
-                    updated._statistics = self.statistics.verified(
-                        session, chat.thread, chat.references, known, candidates)
-                return updated, None
-        return chat, None
+                    updated._statistics = self.statistics.verified(session, chat, known, candidates, goal)
+            return updated, None
 
 
 def protected_chat(chat):

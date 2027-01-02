@@ -17,7 +17,7 @@ function numberOrAmount(raw:string, link:string|undefined, index:number, text:st
   const before=text.slice(Math.max(0,index-64),index)
   const after=text.slice(index+raw.length,index+raw.length+16)
   if(!raw.startsWith('+')&&(amount.test(before)||currency.test(after)||
-    /(?:^|[^a-z0-9])[a-z]{2,}[-_]$/i.test(before)||/^(?:\d{4}-\d\d-\d\d|\d\d-\d\d-\d{4})$/.test(raw)))return raw
+    /(?:^|[^a-z0-9])(?:po|pr|so|ar|ap|rf|wo|cn|dn|gr|inv|sku|req|ord|ref|txn)[-_]$/i.test(before)||/^(?:\d{4}-\d\d-\d\d|\d\d-\d\d-\d{4})$/.test(raw)))return raw
   return '[••••]'
 }
 
@@ -39,6 +39,13 @@ export function maskLocal(value: string) {
 // Clean all ordinary text, including nested choices, summaries and filenames.
 export function protectedHistory<T>(value:T):T{
   return JSON.parse(JSON.stringify(value,(key,item)=>{
+    if(key==='discovery'&&item?.stage==='ready'&&item.ticket&&(item.review||item.execution)){
+      const preview=[item.review,item.execution]
+      // Never offer approval for a copy changed by on-device masking after reload.
+      if(JSON.stringify(protectedHistory(preview))!==JSON.stringify(preview)){
+        return {...item,review:undefined,execution:undefined,expires:undefined}
+      }
+    }
     if(typeof item!=='string')return item
     if(/^(?:id|selected|thread|project|ticket|fileKey|digest|evidenceDigest|conflictId|resume|hash)$/.test(key)
       &&/^[\w.-]+(?:\|[\w.-]+)*$/.test(item))return item

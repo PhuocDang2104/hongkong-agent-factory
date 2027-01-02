@@ -9,7 +9,7 @@ globalThis.atomsSurfaces=(()=>{
   function privateValue(text,checkLabel=true){
     if(checkLabel&&privateField(text))return true
     if(/[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:password|bearer|token|secret|api.?key|otp|mật khẩu|密碼|驗證碼|姓名|地址|họ tên|full name)\s*[:：=]\s*\S/iu.test(text))return true
-    const residual=text.replace(/\b(?:\d{4}-\d\d-\d\d|\d\d-\d\d-\d{4}|[a-z]{2,}-\d{7})\b(?!\s*[(（])|\b\d[\d.,]*\s*(?:VND|HKD|USD|EUR)\b/gi,'')
+    const residual=text.replace(/\b(?:\d{4}-\d\d-\d\d|\d\d-\d\d-\d{4}|(?:po|pr|so|ar|ap|rf|wo|cn|dn|gr|inv|sku|req|ord|ref|txn)-\d{7,})\b(?!\s*[(（])|\b\d[\d.,]*\s*(?:VND|HKD|USD|EUR)\b/gi,'')
     return /(?:^|[^\p{L}\d])[a-z]{1,2}[- ]?\d{6} *(?:[(（] *[\da] *[)）]|[- ]?[\da](?![\p{L}\d]))|(?:^|\D)\+?\d(?:[ .()-]?\d){7,}(?!\d)/iu.test(residual)
   }
   function privateCell(el){
@@ -18,7 +18,8 @@ globalThis.atomsSurfaces=(()=>{
     const grid=row?.closest('table,[role=grid],[role=table]')
     if(!grid)return false
     const ix=[...row.querySelectorAll('td,th,[role=rowheader],[role=cell],[role=gridcell]')].indexOf(cell)
-    const column=grid.querySelectorAll('thead tr:last-child th,[role=columnheader]')[ix]
+    const header=grid.rows?.[0]?.cells[ix]
+    const column=grid.querySelectorAll('thead tr:last-child th,[role=columnheader]')[ix]??(header?.tagName==='TH'?header:null)
     return !!column&&privateField(column.innerText)
   }
   function visible(el){

@@ -17,6 +17,7 @@ export function useCapture() {
   const [progress,report]=useState(0)
   const [error,fail]=useState('')
   const [scanning,setScanning]=useState(false)
+  const scanLock=useRef<AbortSignal|undefined>(undefined)
   const active=useRef<ReturnType<typeof createCapture>|undefined>(undefined)
   const current=useRef(0)
   const local=useRef('')
@@ -31,6 +32,7 @@ export function useCapture() {
     active.current?.stop(true)
     active.current=undefined
     task.current?.abort()
+    scanLock.current=undefined
     if(local.current) URL.revokeObjectURL(local.current)
     local.current=''
   }
@@ -144,12 +146,14 @@ export function useCapture() {
     setPhase('recording')
   }
   function toggle(ms:number) {
+    if(scanLock.current)return
     exclude(list=>list.includes(ms)?(included.length<MAX_FRAMES?list.filter(n=>n!==ms):list):[...list,ms])
   }
   async function addFrame(video:HTMLVideoElement) {
-    if(scanning||included.length>=MAX_FRAMES||frames.length>=30||!task.current)return
+    if(scanLock.current||included.length>=MAX_FRAMES||frames.length>=30||!task.current)return
     const {signal}=task.current
     const scanner=new PrivacyScanner()
+    scanLock.current=signal
     fail('');setScanning(true)
     try{
       const frame=await snapshot(video,signal,scanner)
@@ -158,7 +162,10 @@ export function useCapture() {
         exclude(list=>list.filter(ms=>ms!==frame.ms))
       }else update(list=>[...list,frame].sort((a,b)=>a.ms-b.ms))
     }catch{if(!signal.aborted)fail('PRIVATE_FRAME')}
-    finally{scanner.close();if(!signal.aborted)setScanning(false)}
+    finally{
+      scanner.close()
+      if(scanLock.current===signal){scanLock.current=undefined;setScanning(false)}
+    }
   }
   const startFailed=phase==='error'&&(error==='PERMISSION'||error==='DISPLAY')
   return {phase,source,elapsed,stream,url,extension,frames,included,progress,error,live,omitted,startFailed,

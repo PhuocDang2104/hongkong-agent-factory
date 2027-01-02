@@ -9,9 +9,9 @@ import json
 import re
 from collections.abc import Callable
 
-from factory.domain.links import swap, tidy
-from factory.domain.privacy_entities import entities, identity
-from factory.domain.privacy_fields import canonical as canonical, field_kind, record_kinds
+from .links import swap, tidy
+from .privacy_entities import entities, identity
+from .privacy_fields import canonical as canonical, field_kind, record_kinds
 
 Replacement = Callable[[str, str], str]
 _MASK = "[masked]"

@@ -1,7 +1,7 @@
 """Local, rule-based span recognizers for VI, EN and Chinese texts. No model calls."""
 import re
 
-from factory.domain.privacy_fields import CURRENCY, field_kind
+from .privacy_fields import CURRENCY, field_kind
 
 # Labels may contain a descriptive phrase, but cannot cross a previous value or another field.
 _BODY = r"[a-z]{1,2}[ \t-]?[0-9]{6}"
@@ -17,7 +17,8 @@ _LABELLED = re.compile(
     rf"""[ \t]*["'“‘]?)({_COMPACT})""", _FLAGS,
 )
 # Common business series prefixes give otherwise ambiguous bare identifiers a type.
-_SERIES = re.compile(r"(?:po|pr|so|ar|ap|rf|wo|cn|dn|gr)-", re.I)
+_SERIES = re.compile(r"(?:po|pr|so|ar|ap|rf|wo|cn|dn|gr|inv|sku|req|ord|ref|txn)-", re.I)
+_REFERENCE_END = re.compile(r"(?<!\w)" + _SERIES.pattern + r"$", re.I)
 
 
 def identity(text, replace, *, reference=False):
@@ -80,6 +81,8 @@ def _number(match, kind, replace):
     local = field_kind(label[0]) if label else ""
     if local in {"PHONE", "ID", "ACCOUNT"}:
         return replace(local, value)
+    if value.isascii() and value.isdecimal() and _REFERENCE_END.search(before):
+        return value
     if kind in {"AMOUNT", "REFERENCE"} or local in {"AMOUNT", "REFERENCE"}:
         return value
     if _UNIT.match(after) or _AMOUNT.search(before) or _GROUPED.fullmatch(value):

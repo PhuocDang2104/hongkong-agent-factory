@@ -754,7 +754,8 @@ def test_clipped_rules_never_grant_approval(interview, monkeypatch):
     assert "incomplete" in reply["reply"].casefold()
 
 
-def test_changed_reference_even_during_qa_revokes_preview_and_build(interview, monkeypatch):
+@pytest.mark.parametrize("ambiguous", [False, True])
+def test_changed_reference_even_during_qa_revokes_preview_and_build(interview, monkeypatch, ambiguous):
     browser, body, _ = interview
     body["references"] = [{"name": "example.txt", "text": "Use open items."}]
     checked = browser.post(BASE + "chat", json=body).json()
@@ -762,7 +763,13 @@ def test_changed_reference_even_during_qa_revokes_preview_and_build(interview, m
     ticket = browser.post(BASE + "project/preview", json=request).json()["ticket"]
     monkeypatch.setattr(conversation.model, "reply", lambda *_: "Open records")
     update = body | {"message": "What does the file say?", "references": []}
-    assert "assessment" not in browser.post(BASE + "chat", json=update).json()
+    if ambiguous:
+        update.update(message="Sum Value", references=[{"name": "input.csv", "text": "Value,Code\n12345678,C1\n23456789,C2"}])
+    response = browser.post(BASE + "chat", json=update).json()
+    assert "assessment" not in response
+    if ambiguous:
+        assert response["discovery"]["stage"] == "clarify"
+        assert "Amount" in response["discovery"]["choices"]
     assert browser.post(BASE + "project/preview", json=request).status_code == 409
     build = dict(project=str(uuid4()), language="en", brief=body["message"], ticket=ticket)
     assert browser.post(BASE + "project", json=build).status_code == 409

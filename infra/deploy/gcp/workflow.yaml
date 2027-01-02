@@ -3,19 +3,53 @@ x-workflow: &workflow
   ATOMS_LANGFUSE_ENVIRONMENT: production
   ATOMS_WORKFLOW_RELEASE: ${PA_WORKFLOW_RELEASE:?}
   ATOMS_PIP_ROUTE: kimi-flash-low
+  ATOMS_NER_SOCKET: /run/atoms-privacy/ner.sock
+x-privacy-mount: &privacy-mount
+  type: bind
+  source: ${PA_STATE:?}/privacy
+  target: /run/atoms-privacy
+  read_only: true
+  bind: {create_host_path: false}
 services:
+  privacy:
+    image: ${PA_PRIVACY_IMAGE:?}
+    network_mode: none
+    user: "12001:12001"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    read_only: true
+    pids_limit: 32
+    mem_limit: 960m
+    cpus: 1.5
+    logging: {driver: json-file, options: {max-size: "3m", max-file: "2"}}
+    volumes:
+      - <<: *privacy-mount
+        read_only: false
+    healthcheck:
+      test: ["CMD","python","-I","-B","-c","import socket,json; s=socket.socket(socket.AF_UNIX); s.settimeout(10); s.connect('/run/atoms-privacy/ner.sock'); s.sendall(json.dumps('probe').encode()+bytes([10])); assert isinstance(json.loads(s.recv(4096)),list)"]
+      interval: 15s
+      start_period: 10s
+      timeout: 12s
+      retries: 4
   api:
+    volumes: [*privacy-mount]
+    depends_on:
+      privacy: {condition: service_healthy}
     environment:
       <<: *workflow
       ATOMS_VERIFIED_EDITS_V2: "1"
       ATOMS_FIELD_REVIEW_V2: "1"
   recorder:
+    depends_on:
+      privacy: {condition: service_healthy}
     environment:
       <<: *workflow
       ATOMS_DECISION_CHECKS_V2: "1"
       ATOMS_FACTORY_CONTRACT_V2: "1"
       ATOMS_OCR_BUILD: ${PA_OCR_BUILD:?}
     volumes:
+      - *privacy-mount
       - type: bind
         source: ${PA_STATE:?}/ocr
         target: /run/atoms-ocr

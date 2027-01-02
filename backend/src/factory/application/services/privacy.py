@@ -9,7 +9,7 @@ import secrets
 from threading import Lock
 from time import monotonic
 
-from factory.domain import privacy as policy
+import factory.domain.privacy as policy
 
 ALIAS = re.compile(r"\[([A-Z]+)_[A-Z]{12}\]")
 _CURRENT = ContextVar("privacy_scope", default=None)
@@ -98,6 +98,19 @@ def scope(vault=None):
             active.close()
 
 
+def detector():
+    return _DETECT.get()
+
+
+@contextmanager
+def using_detector(detect):
+    token = _DETECT.set(detect)
+    try:
+        yield
+    finally:
+        _DETECT.reset(token)
+
+
 class PrivacyMiddleware:
     """The context follows async tasks and framework thread workers, with no default shared vault."""
     def __init__(self, app, detector):
@@ -107,12 +120,8 @@ class PrivacyMiddleware:
     async def __call__(self, environ, receive, send):
         if environ["type"] not in {"http", "websocket"}:
             return await self.app(environ, receive, send)
-        token = _DETECT.set(self.detector)
-        try:
-            with scope():
-                await self.app(environ, receive, send)
-        finally:
-            _DETECT.reset(token)
+        with using_detector(self.detector), scope():
+            await self.app(environ, receive, send)
 
 
 def current():
@@ -124,17 +133,17 @@ def protect_text(text: str, *, field: str = "") -> str:
     return policy.protect_text(text, field=field, replace=active.alias if active else None)
 
 
-def semantic(text: str) -> str:
+def semantic(text: str, *, irreversible=False) -> str:
     """Run the local span model only on user content. Never pass protocol or tool schemas."""
-    safe = protect_text(text)
-    detector = _DETECT.get()
-    if not detector or not safe:
+    safe = policy.protect_text(text) if irreversible else protect_text(text)
+    detect = detector()
+    if not detect or not safe:
         return safe
-    vault = current()
+    vault = None if irreversible else current()
     protected = [(m.start(), m.end()) for m in re.finditer(r"\[[\w-]+\]|https?://\S+", safe)]
     offset = 0
     parts, cursor = [], 0
-    for start, end, kind in detector(safe):
+    for start, end, kind in detect(safe):
         while offset < len(protected) and protected[offset][1] <= start:
             offset += 1
         if offset < len(protected) and protected[offset][0] < end:
@@ -145,14 +154,14 @@ def semantic(text: str) -> str:
     return "".join([*parts, safe[cursor:]])
 
 
-def private_rows(rows):
+def private_rows(rows, columns=None, *, schema=()):
     """Generated code receives only protected projections, even during testing and repair."""
     def clean(vault):
         out = []
         for row in rows:
-            kinds = policy.record_kinds(row)
+            kinds = policy.record_kinds(dict.fromkeys((*schema, *row)))
             out.append({k: vault.seal(k, v, hint="full name" if kinds[k] == "PERSON" else "")
-                        for k, v in row.items()})
+                        for k, v in row.items() if columns is None or k in columns})
         return out
     if (active := _CURRENT.get()) is not None:
         return clean(active)

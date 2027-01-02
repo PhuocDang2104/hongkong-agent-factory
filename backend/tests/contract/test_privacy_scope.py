@@ -3,17 +3,21 @@ from dataclasses import replace
 from io import BytesIO
 from types import SimpleNamespace
 from uuid import uuid4
+from zipfile import ZipFile
 
 import pytest
 from reportlab.pdfgen.canvas import Canvas
 
 from factory.adapters.media_privacy import verify_media
+from factory.adapters.models.privacy import protected_json
+from factory.adapters.trace_content import sanitized
 from factory.application import telemetry
+from factory.application.services.input_report import mask_source
 from factory.application.services.privacy import (
-    Chats, Grant, Principal, Vault, private_rows, protect_text, scope, trusted_lookup,
+    Chats, Grant, Principal, Vault, private_rows, protect_text, scope, trusted_lookup, using_detector,
 )
 from factory.application.services.privacy_intake import ColumnReview, protected_chat
-from factory.application.services.private_table import summary_answer
+from factory.application.services.private_table import summary_answer, table
 from factory.application.services.pip_projects import PipChat
 from factory.application.services.supplier import protect
 from factory.domain.privacy import protect_text as erase
@@ -72,6 +76,9 @@ def test_generated_transform_only_sees_private_projection_and_money_remains_nume
     assert not any(x in str(clean) for x in ("Taylor", "5555", "HX123456", "451022"))
     assert rows[0]["name"] == "Taylor Example"
     assert private_rows(rows)[0]["phone"] != clean[0]["phone"]
+    assert private_rows(rows, ["name"])[0]["name"].startswith("[PERSON_")
+    assert private_rows([{"name": "Widgets"}], ["name"]) == [{"name": "Widgets"}]
+    assert protect_text("INV-12345678 PO-87654321") == "INV-12345678 PO-87654321"
 
 
 def _chat(thread, message, text, history=None):
@@ -105,6 +112,8 @@ def test_review_applies_only_to_scoped_ambiguous_column_and_never_releases_origi
         assert "49,530,824" in summary_answer(resolved)
         assert "24,765,412" in summary_answer(ask("Find the mean of Value")[0])
         assert not summary_answer(ask("Find the sum of Value where Code = C1")[0])
+        for subset in ("Sum Value for Code C1", "Total Value\nonly the first row", "Sum Value excluding C1"):
+            assert not ask(subset)[0]._statistics
         assert "_statistics" not in resolved.model_dump()
         assert not ask(goal, session="another")[0]._statistics
         assert ask(goal)[1] is None
@@ -119,14 +128,81 @@ def test_untrusted_sources_are_protected_across_boundaries(source):
     assert protect("Total 12345678 VND") == "Total 12345678 VND"
 
 
+def test_shifted_sparse_cells_do_not_change_column_identity():
+    assert not table("A1: Value | B1: Code\nB2: 2 | C2: 9")
+    assert table("A1: Value | C1: Code\nA2: 1 | C2: P") == {"Value": ["1"], "Code": ["P"]}
+
+
+def test_column_resolution_keeps_short_companions_private_and_ignores_stale_choices():
+    review = ColumnReview()
+    thread = str(uuid4())
+    with scope():
+        def ask(message, history=None):
+            body = _chat(thread, message, "Value,Code\n19876543,C1\n713,C2", history)
+            return review.check("session", protected_chat(body))
+        _, pending = ask("Sum Value")
+        assert pending
+        _, newer = ask("Average Value")
+        wrong, _ = ask("Amount", [{"user": "Sum Value", "assistant": pending["reply"]}])
+        assert " = Amount" not in wrong.message
+        _, newer = ask("Average Value")
+        safe, done = ask("Identifier", [{"user": "Average Value", "assistant": newer["reply"]}])
+        assert not done and "713" not in safe.references[0].text and "C2" in safe.references[0].text
+
+
+def test_detector_follows_isolated_workers_and_protects_tool_prose_without_rewriting_code():
+    def locate(text):
+        start = text.find("Emery Example")
+        return [(start, start + len("Emery Example"), "PERSON")] if start >= 0 else []
+    with using_detector(locate), scope():
+        raw = '{"body":"I met Emery Example","code":"return 1"}'
+        safe, parsed = telemetry.isolated(protected_json)(raw, {"parameters": {}}, tool=True)
+        assert "Emery" not in safe and parsed["body"].startswith("I met [PERSON_")
+        assert parsed["code"] == "return 1"
+        assert sanitized({"role": "user", "content": "I met Emery Example"})["content"] == "I met [masked]"
+
+
+def test_reopened_report_excerpt_is_stable_across_independent_requests():
+    text = "Total 50 USD user@example.test token=value"
+    for _ in range(2):
+        with scope():
+            assert mask_source(text) == "Total 50 USD [email] [secret]"
+            assert "[EMAIL_" in protect_text(text)
+
+
+def test_public_raster_fails_closed_if_worker_configuration_is_missing(monkeypatch):
+    monkeypatch.setenv("PA_PUBLIC", "1")
+    monkeypatch.delenv("ATOMS_NER_SOCKET", raising=False)
+    with pytest.raises(ValueError, match="PRIVACY_SCAN_FAILED"):
+        verify_media("png", b"opaque")
+
+
+def test_office_auxiliary_parts_are_checked_before_sending_the_original_file():
+    def sample(extra):
+        stream = BytesIO()
+        with ZipFile(stream, "w") as archive:
+            archive.writestr("[Content_Types].xml", "<Types/>")
+            archive.writestr("_rels/.rels", "<Relationships/>")
+            archive.writestr("word/document.xml", '<doc xmlns="w"><p><t>Invoice</t></p></doc>')
+            archive.writestr("word/header1.xml", extra)
+        return stream.getvalue()
+    verify_media("docx", sample("<p>Example</p>"))
+    for extra in ('<p author="private@example.test"/>', "<p><t>private@</t><t>example.test</t></p>"):
+        with pytest.raises(ValueError, match="PRIVATE_MEDIA"):
+            verify_media("docx", sample(extra))
+
+
 def test_document_preflight_rejects_unreadable_and_private_pdf():
-    def sample(text):
+    def sample(text, author=""):
         stream = BytesIO()
         canvas = Canvas(stream)
+        canvas.setAuthor(author)
         canvas.drawString(50, 50, text)
         canvas.save()
         return stream.getvalue()
     verify_media("pdf", sample("Invoice P290. Total 4380 USD"))
+    with pytest.raises(ValueError, match="PRIVATE_MEDIA"):
+        verify_media("pdf", sample("Invoice", "private@example.test"))
     for value in (sample("HKID: AB666652(0)"), sample("Email: test@example.test"), b"%PDF-1.4\n"):
         with pytest.raises(ValueError):
             verify_media("pdf", value)

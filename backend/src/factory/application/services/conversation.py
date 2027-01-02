@@ -13,8 +13,9 @@ from factory.application.ports.teaching import Findings, Suggestion
 from factory.application.services.browser import checked_rows
 from factory.application.services.agents import SavedAgents
 from factory.application.services.teaching import Learning, shareable, training_message, validated
-from factory.application.services.privacy import ALIAS, protect_text, semantic
-from factory.application.services.private_table import summary_answer
+from .privacy import ALIAS, protect_text, semantic
+from .private_table import summary_answer
+from .privacy_intake import ColumnReview
 from factory.application.services.skill_registry import capabilities
 from factory.domain.conversation import Chat, Note, Preview, QueryTurn, View
 from factory.domain.links import Links
@@ -237,6 +238,7 @@ class Conversation:
         self.learning, self.model, self.sources = learning, model, sources
         self.agents = agents
         self.pending = OrderedDict()
+        self.columns = ColumnReview()
 
     def expire(self):
         while self.pending and next(iter(self.pending.values())).expires <= monotonic():
@@ -245,6 +247,12 @@ class Conversation:
     def reply(self, session, request: Chat, *, check_alternative=None, saved_items=None, suggestion=None):
         learning = self.learning
         with learning.budget(session):
+            # Admission must precede any mutation of pending decisions. A column
+            # question supersedes earlier build grants just like an ordinary turn.
+            request, question = self.columns.check(session, request)
+            if question:
+                self.assessments.pause(session, request.thread)
+                return question
             snapshot = learning.context(session)
             catalog, draft, job = (snapshot[k] for k in ("catalog", "draft", "job"))
             # A new project is independent of an older Recorder preview in this browser.

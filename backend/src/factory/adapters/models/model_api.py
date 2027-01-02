@@ -11,7 +11,7 @@ from .verification_sol import SOL, verify_once
 from .pip_transport import pip_once
 
 from factory.application.telemetry import observe
-from factory.application.services.privacy import protect_text
+from factory.application.services.privacy import semantic
 from factory.settings import secret, workflow_release
 from .output_schema import InvalidModelOutput, check_visible_reply
 from .privacy import protected_json, protected_request
@@ -300,7 +300,7 @@ def normalize(data, payload):
             for item, call in zip(calls, output, strict=True)
         ]}
         if isinstance(message.get("content"), str):
-            replay["content"] = protect_text(message["content"])
+            replay["content"] = semantic(message["content"])
         for call in output:
             call["provider_message"] = replay
     if not output:
@@ -312,7 +312,7 @@ def normalize(data, payload):
         if fmt.get("type") in ("json_object", "json_schema") or "schema" in fmt:
             content, _ = protected_json(content, fmt)
         else:
-            content = protect_text(content)
+            content = semantic(content)
         output.append({"type": "message", "role": "assistant",
                        "content": [{"type": "output_text", "text": content}]})
     usage = data["usage"] if isinstance(data.get("usage"), dict) else {}

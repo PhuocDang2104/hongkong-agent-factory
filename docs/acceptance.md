@@ -1,5 +1,15 @@
 # Nghiệm thu ATOMS
 
+## Kiểm tra trước khi gộp privacy-runtime · 02/01/2027
+
+Đối chiếu với `main` tại `83e90f7`. [Báo cáo review](privacy-merge-review.md) ghi các chỗ Git gộp được nhưng hành vi có thể thay đổi. Snapshot VM `ab97856c8bd4` có SHA-256 bản vá `3046397a9f14d3d47e4b676874870cf29ce907d29699a808db2a598566a85009` trùng với mã đã stage. Nhật ký tại `evidence/privacy-0102/logs` trên phuoc-web-vm. Không đổi DB hay phiên đang chạy của 8104.
+
+- Ruff và 1.249 bài backend đạt trong nhóm contract và Recorder. Chạy riêng `test_api.py` từ thư mục gốc, kiểm tra OpenAPI và sự kiện đạt. `test_dependencies` vẫn lỗi ở import Pydantic của `domain/requirements.py` trên cả main cũ lẫn ứng viên. Quét cùng quy tắc theo cặp tệp và module thấy 127 cặp ở main, 126 cặp ở ứng viên, không phát sinh cặp mới. Giữ nguyên test.
+- Nhóm mở rộng từng phát hiện `test_shared.py` lỗi vì đoạn trích chứa mã email thay đổi giữa các phiên. Sau khi sửa `mask_source`, bài gốc và ca mở lại báo cáo đều đạt. Kiểm tra thêm việc đổi tệp thu hồi cả phiếu preview lẫn quyền build, câu hỏi nhiều dòng có điều kiện, lệch địa chỉ XLSX và cột tên bị tách khỏi số điện thoại.
+- TypeScript, ESLint và 546 bài Vitest đạt trên cùng mã frontend. Kiểm tra trực tiếp hàm của extension trong Node với mã định danh, mã nghiệp vụ và tiêu đề bảng không có thead. Chưa kiểm thử lại phiên ghi extension và hội thoại giọng nói trực tiếp.
+- Compose production qua kiểm tra cấu hình. Worker độc lập chạy với mạng tắt, UID 12001 và socket riêng. Kiểm tra ảnh tổng hợp, nhận diện tên, giữ mã hóa đơn và số tiền, bảo vệ tham số tool, đoạn trích và đầu vào bộ lọc trace qua hai phiên. Phép thử đầu kiểm tra socket cũ quá sớm đã bị từ chối. Lặp lại với thư mục socket mới đạt. Bản chạy thật chờ healthcheck trả lời trước khi khởi động API và Recorder. Kết quả đọc Langfuse trực tiếp của 8104 ở mục bên dưới thuộc bản trước khi gộp.
+- Dọn ổ boot trước build từ 91,60% xuống 80,96%, lấy lại 5,99 GiB. Đối chiếu 42/42 tag bảo vệ, danh sách container, mạng và volume trước và sau dọn trùng khớp.
+
 ## Quyền riêng tư · QA 8104 · 02/01/2027
 
 Nhánh `codex/privacy-runtime` tách từ `83e90f7`. Mã ứng dụng `343b058` khớp snapshot `e8369a91b44d`. Bản vá có SHA-256 `efff4afa45f2924d3a2504d5609368fcbe33736f1bb236fef17d04aaf516506f` ở cả máy soạn và máy chạy. Đối chiếu triển khai và bằng chứng tổng hợp ở `evidence/privacy-0102` trên phuoc-web-vm. API và Recorder dùng chung worker NER và OCR qua Unix socket. Worker chạy CPU, không có mạng. Không đổi production, database QA hay bộ graph nền. Giữ snapshot trước đó `7a3ae0efede4` để khôi phục. [Thiết kế Privacy trên Canvas](privacy-canvas.md) đang chờ review.

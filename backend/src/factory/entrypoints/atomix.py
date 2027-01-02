@@ -168,10 +168,9 @@ def document(name: str, request: Request) -> Response:
 
 def create_studio() -> FastAPI:
     """Keep middleware and state local to the public or private Studio instance."""
-    from factory.application.services.privacy import PrivacyMiddleware
-    from factory.adapters.local_ner import detect
+    from factory.bootstrap import install_privacy
     studio = FastAPI(title="ATOMS", openapi_url=None, lifespan=pool)
-    studio.add_middleware(PrivacyMiddleware, detector=detect)
+    install_privacy(studio)
     if os.getenv("ATOMS_STUDIO_TELEMETRY") == "1":
         from factory.adapters.studio_telemetry import StudioTelemetry
         studio.add_middleware(StudioTelemetry)

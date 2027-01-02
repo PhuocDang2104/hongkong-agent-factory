@@ -102,13 +102,15 @@ def isolated(fn):
     from .services import privacy
     scope = _scope.get()
     vault = privacy.current()
+    detector = privacy.detector()
 
     def call(*args, **kwargs):
         _scope.set(scope)
-        if vault is not None:
-            with privacy.scope(vault):
-                return fn(*args, **kwargs)
-        return fn(*args, **kwargs)
+        with privacy.using_detector(detector):
+            if vault is not None:
+                with privacy.scope(vault):
+                    return fn(*args, **kwargs)
+            return fn(*args, **kwargs)
 
     return lambda *args, **kwargs: Context().run(call, *args, **kwargs)
 

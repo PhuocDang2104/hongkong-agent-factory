@@ -12,6 +12,8 @@ _OVERLAP = 128
 def read_raster(data: bytes) -> str:
     path = os.environ.get("ATOMS_NER_SOCKET")
     if not path:
+        if os.getenv("ATOMS_WORKFLOW_RELEASE") or os.getenv("PA_PUBLIC") == "1":
+            raise ValueError("PRIVACY_SCAN_FAILED")
         return ""
     try:
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:

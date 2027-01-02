@@ -7,7 +7,7 @@ from factory.domain.intent import (
     Intent, TRACKER_TRANSFORMS, TRANSFORMS, available_edits, manifests, review_boundaries, summarize,
 )
 from factory.domain.privacy import protect_text
-from factory.application.services.privacy import semantic
+from .privacy import semantic
 from factory.domain.projects import BRIEF_LIMIT, PIP_EXCHANGES, PIP_REPLY_CHARS
 from factory.domain.report_rules import ReportRules
 from pydantic import Field, model_validator

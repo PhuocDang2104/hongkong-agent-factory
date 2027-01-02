@@ -2,6 +2,7 @@
 import json
 import re
 
+from factory.application.services.privacy import semantic
 from factory.domain.links import hide
 from factory.domain.privacy import protect_text, record_kinds
 
@@ -55,7 +56,10 @@ def _copy(value, depth=0, field=""):
                     item = {"effort": item.get("effort")}
                 elif item not in ("none", "minimal", "low", "medium", "high", "max", "xhigh"):
                     continue
-            result[_text(key)] = _copy(item, depth + 1, "full name" if kinds[key] == "PERSON" else key)
+            field_name = "full name" if kinds[key] == "PERSON" else key
+            if key == "content" and value.get("role") in ("user", "assistant"):
+                field_name = "message"
+            result[_text(key)] = _copy(item, depth + 1, field_name)
         return result
     if isinstance(value, (list, tuple)):
         return [_copy(v, depth + 1, field) for v in value]
@@ -82,7 +86,11 @@ def _text(value, field=""):
     # Avoid treating long unbroken media or opaque tokens as prose.
     value = re.sub(r"[\w+./=-]{256,}", HIDDEN, value)
     # Telemetry must never resolve an original value or populate the request's token vault.
-    return protect_text(CREDENTIAL.sub(HIDDEN, hide(value)), field=field).replace("\0", "")
+    safe = protect_text(CREDENTIAL.sub(HIDDEN, hide(value)), field=field).replace("\0", "")
+    if field in {"message", "text", "reply", "answer", "user", "assistant", "question", "body",
+                 "prompt", "subject", "brief", "latest_user_message", "choices"}:
+        return semantic(safe, irreversible=True)
+    return safe
 
 
 def sanitized(payload):
