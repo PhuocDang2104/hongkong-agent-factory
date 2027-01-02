@@ -6,7 +6,7 @@ import type { Session } from '../src/features/studio/factory'
 import { agentName, runNotice, serverNotice } from '../src/features/studio/notificationCopy'
 import { supplierId } from '../src/features/studio/supplier/types'
 import { defaultWorkflow, initialRecord, type Desk } from '../src/features/studio/operations'
-import { builtInLabel, deskPresets, presetIO, receiptSummary, sessionMessage, sessionRequest, sessionTitle } from '../src/features/studio/presets'
+import { builtInLabel, deskPresets, historySummary, presetIO, receiptSummary, sessionMessage, sessionRequest, sessionTitle } from '../src/features/studio/presets'
 import { requestLabel, resultLine, trackingDescription } from '../src/features/studio/recordCopy'
 import { staff } from '../src/features/studio/employee'
 import { systemCopy } from '../src/features/studio/systemCopy'
@@ -87,6 +87,16 @@ describe('ACB workspace localization', () => {
       expect(localized).toBe(id + ' · ' + vi + ' · 4 kết quả')
       expect(receiptSummary(id + ' · ' + vi + ' · Workflow output 4', false)).toBe(english)
     }
+  })
+
+  it('separates board results from source details in Activity without changing the saved receipt', () => {
+    const cached = 'Apify · cached · Workflow output 6'
+    expect(historySummary(cached, false)).toEqual({ label: '6 results from Apify', edition: 'cached' })
+    expect(historySummary(cached, true)).toEqual({ label: '6 kết quả từ Apify', edition: 'cached' })
+    expect(historySummary('Apify · live · Workflow output 1', false)).toEqual({ label: '1 result from Apify', edition: 'live' })
+    expect(historySummary('Sample board · Workflow output 0', false).label).toBe('0 results from the sample board')
+    expect(historySummary('Human review declined', true).label).toBe('Đã từ chối phê duyệt')
+    expect(receiptSummary(cached, false)).toBe(cached)
   })
 
   it('translates a saved message before formatting its workflow count', () => {

@@ -158,6 +158,16 @@ for (const key of Object.keys(reports) as Report[]) {
   labels.set(code + ' · ' + source, code + ' · ' + reportLabelsFor(key, true)[2])
 }
 
+export function historySummary(summary: string, vi: boolean) {
+  const board = /^(?:Apify · (live|cached)|Sample board) · Workflow output (\d+)$/.exec(summary)
+  if (!board) return { label: receiptSummary(summary, vi) }
+  const [, edition, count] = board
+  const provider = edition ? 'Apify' : vi ? 'bảng mẫu' : 'the sample board'
+  const label = vi ? count + ' kết quả từ ' + provider
+    : count + (count === '1' ? ' result from ' : ' results from ') + provider
+  return { label, edition }
+}
+
 export function receiptSummary(summary: string, vi: boolean) {
   // Translate the original message before attaching the workflow count. Exact
   // messages and end-anchored patterns must also match saved Canvas receipts.

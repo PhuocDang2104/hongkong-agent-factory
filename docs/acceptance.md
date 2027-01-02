@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Lịch sử chạy trong Activity · 02/01/2027
+
+- Activity và Archive nhóm các lượt chạy theo ngày tại máy người xem. Lượt thành công hiển thị kết quả và giờ chạy. Với Apify, dòng dưới cho biết cách kích hoạt và nguồn dữ liệu Live hoặc Cached. Mở từng lượt để xem trạng thái, phiên bản và tác vụ. Đổi agent trên Canvas giữ nguyên tab đang xem và cập nhật đường dẫn đến agent đã chọn.
+- Kiểm tra local với dữ liệu mẫu đạt TypeScript, ESLint cho các tệp frontend đã sửa, bản dựng Studio và 84 kiểm thử Vitest. 12 ca Chromium ở chiều rộng từ 320 đến 1462 px gồm tiếng Anh và tiếng Việt, giao diện sáng và tối, lịch sử trống, tiêu đề dài, các trạng thái, lượt chạy sát nửa đêm và hai lượt cùng giờ. Không thấy tràn ngang. Đã mở tài liệu, đổi agent, dùng chuột, chạm, Enter và Space để kiểm tra chi tiết.
+- Bổ sung kiểm tra ngày, giờ và phím Space vào `tests/e2e/workspace-nav.spec.ts`. Chưa chạy bộ E2E trên máy QA do chưa xác minh được khóa SSH. Trạng thái phát hành được theo dõi qua ATOMS cloud deployment trên main.
+
 ## Ghi DOM cùng video trong Skill Recorder · QA 8104 · 02/01/2027
 
 Nhánh `codex/recorder-dom-record` lấy phần thu thao tác DOM từ `skill-recorder-enhanced` và gắn vào **Bắt đầu ghi**. Bản thử trên phuoc-web-vm dùng source gốc `521eb43` và bản vá SHA-256 `5709b2a651c58af442064be233230e2d77d408658fb59631b9baa11e2abd2930`. QA giữ cấu hình Canvas và bộ lọc dữ liệu đang kiểm thử. Biên nhận trước và sau khi chuyển bản xác nhận cùng database QA, graph worker, console nội bộ và dịch vụ production.

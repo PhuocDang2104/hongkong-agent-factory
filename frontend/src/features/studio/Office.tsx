@@ -474,15 +474,16 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
     change(next)
     if (!option && sceneVisible && view === next) engine.current?.fit()
   }
+  const setCanvasProject = (project: string) => {
+    const url = new URL(location.href)
+    url.searchParams.set('project', project)
+    history.replaceState(history.state, '', url)
+  }
   const openCanvas = (query = true, project?:string) => {
     navigate('Office')
     setFlat(true)
     route('canvas')
-    if(project && paQueryEnabled){
-      const url=new URL(location.href)
-      url.searchParams.set('project',project)
-      history.replaceState(history.state,'',url)
-    }
+    if (project && paQueryEnabled) setCanvasProject(project)
     show(query ? 'Query' : '')
   }
   const createFromPip = (project:PipRequest) => {
@@ -680,7 +681,10 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
         server.close()
         if (side === 'QuerySkills') show('Query')
         work.pick(id, version)
-        if(paQueryEnabled && entry==='canvas')openCanvas(true,id)
+        if (paQueryEnabled && entry === 'canvas') {
+          if (side === 'Activity') setCanvasProject(id)
+          else openCanvas(true, id)
+        }
       },
       create,
       send: (prompt: string) => {

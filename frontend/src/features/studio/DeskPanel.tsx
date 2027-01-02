@@ -306,15 +306,15 @@ function Inspector({ desk, ops, choose, query, workflow, configure }: PanelProps
   )
 }
 
-type ResultProps = Pick<PanelProps, 'ops' | 'choose'> & { desk: Desk; record: RecordState; index: number }
-export function Result({ ops, desk, record, index, choose }: ResultProps) {
+type ResultProps = Pick<PanelProps, 'ops' | 'choose'> & { desk: Desk; record: RecordState; index: number; inHistory?: boolean }
+export function Result({ ops, desk, record, index, choose, inHistory }: ResultProps) {
   const { vi, t } = useLanguage()
   const item = record.history[index]
   const next = ops.desks.find((d) => d.id === item.next)
   return (
     <>
-      <p>{builtInLabel(actions[item.action], vi)}</p>
-      <strong>{receiptSummary(item.summary, vi)}</strong>
+      <p>{inHistory && <span>{t('Tác vụ', 'Action')}</span>}{builtInLabel(actions[item.action], vi)}</p>
+      {!inHistory && <strong>{receiptSummary(item.summary, vi)}</strong>}
       <RunDocument desk={desk} entry={item}/>
       {item.action === 'package' && desk.session.versions[item.version - 1] && (
         <button
