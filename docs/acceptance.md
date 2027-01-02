@@ -37,6 +37,7 @@ Giới hạn hiện tại gồm bộ nhận diện có thể bỏ sót hoặc ch
 - Trong phiên khách, **Log requests in Excel** là agent mẫu riêng, giữ nguyên Industry Radar. Kiểm tra bốn dòng kết quả trong tour và tại `/?view=canvas&project=chat-to-excel`. Không cấp agent mẫu cho tài khoản dùng chung. Nếu thiếu agent mẫu, tour giới thiệu cách tạo agent và bỏ qua thao tác chạy.
 - Từ Settings, kiểm tra **Chrome extensions** và trang quản lý Mirror. Hai gói cài lấy từ chính máy chủ đang mở. Khi thử local đặt `VITE_ATOMS_STUDIO_HOST` thành tên miền Studio trong cấu hình riêng.
 - Kiểm tra trước khi gộp đạt TypeScript, ESLint và 72 ca Vitest trong 7 tệp, gồm phạm vi tên miền, chạy mẫu và mở lại Canvas. Để kiểm tra bản công khai, đặt `ATOMS_FACTORY_PUBLIC_URL` thành HTTPS origin của Studio, `ATOMS_TEST_PUBLIC_TOUR=1` và chạy `playwright test onboarding-preview.spec.ts -g walkthrough` trong phiên khách mới.
+- Chrome local đạt 8/8. Trong lúc xác minh bản `3902ddd`, Chrome trên Studio công khai đạt 2/2 ở 320 và 1280 px. Bản rộng đã chạy mẫu trong và ngoài tour, mở đúng bốn dòng Excel. Cả hai tệp ZIP trả HTTP 200. Sau đó máy chủ báo `failed` và tự khôi phục bản trước. Kết quả trình duyệt chỉ xác nhận chức năng, chưa xác nhận phát hành. Kiểm tra lại sau khi quy trình trên máy chủ hoàn tất.
 
 ## Xem trước onboarding trên máy · 02/01/2027
 
