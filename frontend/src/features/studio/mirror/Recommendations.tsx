@@ -26,6 +26,7 @@ function Proposal({ item, report, inline, sample }: { item: Suggestion; report: 
     requestAnimationFrame(() => start.current?.focus())
   }
   const create = canAutomate(item)
+  const note = scopeNote(item, t)
   const conditional = item.evidence.every(ref => ref.startsWith('S'))
   function evidence(ref: string) {
     const n = Number(ref.slice(1)) - 1
@@ -49,7 +50,7 @@ function Proposal({ item, report, inline, sample }: { item: Suggestion; report: 
     <h4>{item.title}</h4>
     <p>{item.reason}</p>
     <p><b>{t('Phần bạn làm', 'Your part')}</b> · {item.human}</p>
-    {item.ask && <p>{scopeNote(item, t)}</p>}
+    {note && <p>{note}</p>}
     {create && inline && paQueryEnabled && <>
       <button ref={start} className="mi-button mi-primary" hidden={draft !== undefined}
         onClick={() => sample ? setDraft(item.prompt) : void withContext(item, report, vi).then(setDraft)}>{item.continuous ? t('Xem yêu cầu', 'Review prompt') : t('Tạo agent', 'Create agent')}<ArrowRight aria-hidden /></button>

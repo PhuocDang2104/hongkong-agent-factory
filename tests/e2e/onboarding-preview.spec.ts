@@ -34,8 +34,9 @@ for(const [lang,width] of [['en',1280],['vi',390]] as const) {
     const cards=page.locator('.pa-suggestions article')
     await expect(cards).toHaveCount(3)
     await expect(cards.locator('h2')).toHaveText(vi
-      ? ['Bảng mua sắm · Chạy một lượt','Cập nhật tiến độ mua sắm','Nhập hóa đơn vào bảng thanh toán']
-      : ['Procurement table · One run','Procurement progress','Invoices to payment sheet'])
+      ? ['Bảng mua sắm','Cập nhật tiến độ mua sắm','Nhập hóa đơn vào bảng thanh toán']
+      : ['Procurement table','Procurement progress','Invoices to payment sheet'])
+    await expect(cards.locator('.pa-ask')).toHaveCount(0)
     await expect(page.locator('.pa-suggestions [role="log"] > :not(article)')).toHaveCount(0)
     await cards.first().getByRole('button',{name:vi?'Xem ví dụ':'Show example'}).click()
     await expect(cards.first().locator('td')).toHaveText(vi?['Máy in','Đang chờ báo giá','Lan']:['Printer','Awaiting quote','Lan'])

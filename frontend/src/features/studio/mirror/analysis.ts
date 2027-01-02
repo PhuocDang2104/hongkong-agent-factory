@@ -8,6 +8,8 @@ export type Suggestion = {
   evidence: string[]; decision: 'create' | 'wait'; title: string; reason: string; human: string; prompt: string
   action?: 'extract' | 'tracker' | 'wait'
   offer?: string
+  // Factory matches the original reviewed description independently of the card title.
+  reviewTitle?: string
   // A built-in example can illustrate the expected row without reading a user's message.
   exampleRow?: { columns: string[]; values: string[] }
   // Factory found no reason to refuse, but Pip has to settle something with the person before building.
@@ -19,9 +21,7 @@ export type Suggestion = {
 export type Analysis = { source: 'ai' | 'rules'; model: string | null; suggestions: Suggestion[] }
 
 export function scopeNote(item: Suggestion, t: (vi: string, en: string) => string) {
-  if (item.continuous) return t(
-    'Yêu cầu này cần theo dõi nền. Factory hiện chỉ chạy từng lượt. Bạn có thể xem đề bài và trao đổi với Pip.',
-    'This request needs background monitoring. Factory currently runs one pass at a time. Review the request and discuss it with Pip.')
+  if (!item.ask || item.continuous) return null
   return t('Pip sẽ hỏi bạn thêm vài chi tiết trước khi tạo agent.', 'Pip will ask you for a few details before building this agent.')
 }
 

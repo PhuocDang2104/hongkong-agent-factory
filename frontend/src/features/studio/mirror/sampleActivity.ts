@@ -185,7 +185,8 @@ function oneRunExample(vi: boolean): Suggestion {
     `The example log shows ${switches} switches between Zalo and Excel. On ${repeats} occasions, the user copied from chat, pasted into a spreadsheet and saved.`)
   return {
     evidence: ['S1', 'P1'], decision: 'create', action: 'extract',
-    title: t('Bảng mua sắm · Chạy một lượt', 'Procurement table · One run'),
+    title: t('Bảng mua sắm', 'Procurement table'),
+    reviewTitle: t('Bảng mua sắm · Chạy một lượt', 'Procurement table · One run'),
     reason, offer, exampleRow:{columns, values},
     human: t('Dán một tin nhắn để Pip tách mặt hàng, trạng thái và người phụ trách. Bạn duyệt rồi tự cập nhật bảng gốc.',
       'Paste one message for Pip to extract the item, status and owner. You review the row and update the original spreadsheet yourself.'),

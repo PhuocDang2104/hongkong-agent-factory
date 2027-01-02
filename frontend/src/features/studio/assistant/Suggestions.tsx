@@ -51,6 +51,7 @@ function Message({ item, review, sample, example, illustrative, busy, automate }
     automate(prompt)
   }
   const id = useId()
+  const note = scopeNote(item, t)
   const [activity, offer] = tourExample ? [item.reason,item.human]
     : (sample && sampleMessage(item, report, vi)) || [example ? item.offer ?? item.reason : item.reason, item.human]
   return <article className="pa-incoming" aria-labelledby={id + '-title'}>
@@ -60,7 +61,7 @@ function Message({ item, review, sample, example, illustrative, busy, automate }
       <p>{activity.split(/(\d+ (?:lần|lượt|times|switches|occasions)|[\w-]+\.(?:xlsx|pdf))/g).map((part, i) =>
         i % 2 ? <strong key={i}>{part}</strong> : part)}</p>
       <p>{offer}</p>
-      {item.ask && <p className="pa-ask">{scopeNote(item, t)}</p>}
+      {note && <p className="pa-ask">{note}</p>}
       <div className="pa-suggestion-actions">
         <button className="pa-automate" disabled={busy || filling} onClick={() => void start()}>
           {sample || item.continuous ? t('Xem yêu cầu', 'Review prompt') : t('Tự động hóa việc này', 'Automate this task')}<ArrowRight aria-hidden />

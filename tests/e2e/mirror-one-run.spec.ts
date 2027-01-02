@@ -6,7 +6,7 @@ test.use({ storageState: { cookies: [], origins: [] } })
 
 const cards = (page: Page) => page.locator('.pa-suggestions').getByRole('article')
 const monitor = { supported: false, ask: true, reason: 'continuous' }
-const title = 'Procurement table · One run'
+const title = 'Procurement table'
 
 async function enter(page: Page) {
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -22,6 +22,7 @@ test('HK-04 starts with reviewed sample text and leaves monitoring as two explic
   await page.route('**/api/pa/learn/recommendation', route => {
     const data = route.request().postDataJSON()
     expect(data.input_reports).toBe(true)
+    if (!checks.length) expect(data.description).toMatch(/^Procurement table · One run Printer /)
     expect(data).not.toHaveProperty('device')
     expect(data).not.toHaveProperty('recipes')
     checks.push(data.brief)
@@ -45,8 +46,7 @@ test('HK-04 starts with reviewed sample text and leaves monitoring as two explic
   await expect(cards(page).nth(1)).toHaveAccessibleName('Procurement progress')
   await expect(cards(page).last()).toHaveAccessibleName('Invoices to payment sheet')
   await expect(page.getByText('Advanced · Background monitoring', { exact: true })).toHaveCount(0)
-  for (const card of [cards(page).nth(1), cards(page).last()])
-    await expect(card).toContainText('This request needs background monitoring.')
+  await expect(cards(page).locator('.pa-ask')).toHaveCount(0)
   await shot(page, 'hk04-suggestions')
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)

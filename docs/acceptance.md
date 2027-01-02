@@ -1,5 +1,10 @@
 # Nghiệm thu ATOMS
 
+## Thẻ gợi ý mua sắm của Pip và Mirror · 02/01/2027
+
+- Tên hiển thị là **Procurement table** hoặc **Bảng mua sắm**. Bỏ đoạn chữ xám về theo dõi nền khỏi thẻ. Giữ nguyên nút xem yêu cầu và lời nhắc khi Pip cần hỏi thêm thông tin.
+- Dùng dữ liệu giả để kiểm tra trên Chrome ở 1280 px và 390 px. Cả ba thẻ đều hiển thị đúng, bản nháp mở được và nội dung gửi đi để kiểm tra khả năng thực hiện khớp với mẫu đã duyệt. TypeScript, ESLint, 93 kiểm thử frontend và 4 ca Chrome đều đạt, gồm tour ở 320 px và 1280 px.
+
 ## Ghi DOM cùng video trong Skill Recorder · Production · 02/01/2027
 
 Bản production `7c3d038` phục vụ cây `b5872d28a8db21d3a725bfbd573a43522ed1dd5f`, có phần Recorder từ `00c9a19`. Pipeline trên phuoc-web-vm đã xác nhận bản này. ZIP extension `2.5.0` tải từ production khớp source và giới hạn quyền truy cập theo tên miền tải xuống.

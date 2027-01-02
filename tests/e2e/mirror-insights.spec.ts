@@ -138,7 +138,7 @@ test('Built-in suggestions wait for each server check without probing the browse
     expect(body.brief).toContain('Step 6. Save')
     release()
     const card = inbox(page).getByRole('article', { name: title, exact: true })
-    await expect(card).toContainText('This request needs background monitoring.')
+    await expect(card.locator('.pa-ask')).toHaveCount(0)
     await expect(card.getByRole('button', { name: 'Review prompt' })).toBeEnabled()
   }
   await expect(cards).toHaveCount(2)

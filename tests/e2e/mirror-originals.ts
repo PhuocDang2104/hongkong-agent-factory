@@ -34,7 +34,7 @@ export async function submitOriginal(page: Page, example: Example, label: string
     await expect(retry).toHaveCount(0)
     await expect(cards).toHaveCount(2)
     const selected = cards.filter({ has: page.getByRole('heading', { name: title }) })
-    await expect(selected).toContainText('theo dõi nền')
+    await expect(selected.locator('.pa-ask')).toHaveCount(0)
     await shot(page, label + '-offers')
     await selected.getByRole('button', { name: 'Xem yêu cầu' }).click()
     const brief = await box.inputValue()

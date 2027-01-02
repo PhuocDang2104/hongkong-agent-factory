@@ -87,7 +87,8 @@ export async function checkOffers(analysis:Analysis,language:'vi'|'en',signal:Ab
       if(item.decision==='wait')accepted.push(item)
       continue
     }
-    const description=[item.title,item.reason,item.offer,item.human].filter(Boolean).join(' ')
+    const title = context === 'example' ? item.reviewTitle ?? item.title : item.title
+    const description=[title,item.reason,item.offer,item.human].filter(Boolean).join(' ')
     const verdict=await assess(item.prompt,description,language,signal,context)
     if(verdict==='refused')continue
     accepted.push({...item,ask:verdict!=='ready',continuous:verdict==='continuous'})
