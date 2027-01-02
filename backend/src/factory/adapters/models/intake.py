@@ -50,9 +50,10 @@ all other requirements. Return a complete corrected brief for an answered questi
 RESULTS = """Distinguish the requested result from its presentation. When the user specifies a result
 such as sorting, calculating or classifying records, cite their actual result verb for output.
 The output can share a citation with logic. Do not invent a separate delivery decision.
-Use capabilities.row_boundaries for the selected operation. Unrequested display choices and built-in
-handling of incomplete or duplicate rows are implementation defaults, not user assumptions. For those
-defaults use app evidence or irrelevant for an optional field. If the user asks for different handling,
+For the chosen operation, capabilities.operating_defaults lists server-confirmed policies by ID.
+If no different behavior was requested, cite an applicable policy with status app and copy its
+ID exactly as detail (or quote when assessing). Do not mark it assumed or ask for confirmation.
+Mark optional fields irrelevant when they have no effect. If the user asks for different handling,
 timing, format or delivery, preserve it and clarify any genuine gap. Ready requires grounded core
 fields and no missing, assumed or conflicting decisions. Otherwise ask the specific question."""
 

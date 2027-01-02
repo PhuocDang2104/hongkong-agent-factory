@@ -11,7 +11,7 @@ from factory.application.ports.planning_errors import Busy, PlanningTimeout, Una
 from factory.application.telemetry import observe
 from factory.domain.links import hide
 from factory.domain.projects import BRIEF_LIMIT
-from factory.domain.requirements import Audit, Decision, Evaluation, evaluate, normalize
+from factory.domain.requirements import FIELDS, Audit, Decision, Evaluation, evaluate, normalize
 from factory.domain.sheets import ensure
 from factory.domain.training_graph import MEANINGS
 from factory.domain.workflow import digest
@@ -44,6 +44,18 @@ def reference_key(data):
     return digest([data.get("references", []), data["language"], data["capabilities"]["feasibility"],
                    data["capabilities"].get("approved", []), data.get("library_revision"),
                    data["workspace"].get("demo_role")])
+
+
+def _bind_defaults(report, defaults):
+    """Resolve references per field. An app default cannot establish consent or create a goal."""
+    for name in FIELDS:
+        decision = getattr(report.decisions, name)
+        policy = defaults.get(decision.quote) if decision.status == "app" else None
+        if policy:
+            if policy["field"] == name:
+                decision.detail = decision.quote = policy["text"]
+            else:
+                decision.quote = ""
 
 
 def _uncertain_fields(report, facts, data, intake):
@@ -186,6 +198,8 @@ class Assessments:
         with observe("pip.assess", "evaluator", combined=inline is not None) as check:
             # Free-text intent recovery and older tool adapters can lack a combined report.
             report = inline or learning.provider(lambda: Evaluation.model_validate(self.model.assess(data, proposed)))
+            defaults = data["capabilities"].get("operating_defaults", {})
+            _bind_defaults(report, defaults)
             # A validated, parameter-only reply does not replace the task or grant
             # permission. DecisionCheck has checked session, thread, history, file
             # digests and the pending question before exposing a previous goal.
@@ -222,6 +236,7 @@ class Assessments:
             with observe("pip.recheck_evidence", "evaluator"):
                 fixed = learning.provider(lambda: Evaluation.model_validate(
                     self.model.assess(data | retry, proposed)))
+            _bind_defaults(fixed, defaults)
             _repair_gaps(report, fixed, pending, evidence)
             for name in missing_quotes:
                 previous = getattr(report.decisions, name)

@@ -86,6 +86,32 @@ def combined(interview, monkeypatch):
     return browser, body, answer, seen
 
 
+@pytest.mark.parametrize("mode,field,ref,expected", [
+    ("1", "trigger", "register_rows.trigger", "Run on demand"),
+    ("1", "exceptions", "register_rows.duplicates", "Keep duplicate rows"),
+    ("1", "exceptions", "register_rows.missing", "Separate incomplete rows"),
+    ("1", "exceptions", "register_rows.trigger", None),
+    ("1", "output", "register_rows.duplicates", None),
+    ("1", "approval", "register_rows.missing", None),
+    ("0", "exceptions", "register_rows.missing", None),
+])
+def test_operating_policy_must_match_live_capability_and_field(combined, mode, field, ref, expected, monkeypatch):
+    browser, body, answer, _ = combined
+    monkeypatch.setenv("ATOMS_FACTORY_CONTRACT_V2", mode)
+    answer["decisions"][field] = {"status": "app", "detail": ref}
+    if not expected:
+        monkeypatch.setattr(assessments.model, "assess", lambda *_: dict(
+            creating=True, question="", choices=[], brief="unchanged",
+            decisions={k: decision("app", ref) for k in FIELDS}))
+    reply = browser.post(BASE + "chat", json=body).json()
+    facts = reply["assessment"]
+    if expected:
+        assert facts["decisions"][field] == {"status": "app", "detail": expected}
+        assert not facts["blockers"]
+    else:
+        assert field in facts["blockers"] and "id" not in facts
+
+
 def test_scoped_summary_after_single_intake_and_real_precheck(combined, monkeypatch):
     client, body, answer, seen = combined
 

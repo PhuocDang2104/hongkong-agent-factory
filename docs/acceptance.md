@@ -1,5 +1,21 @@
 # Nghiệm thu ATOMS
 
+## Kiểm tra lại sau sửa trên 8104 · 02/01/2027
+
+Nhánh `codex/hk-followup-pip` từ `386678c`. Bản QA `14fa6fc52129` chạy trên phuoc-web-vm với dữ liệu tổng hợp. Chứng cứ ở `evidence/hk-fix-0102/v5/`. Chromium chạy các ca nghiệp vụ với dịch vụ thật, mỗi lượt một phiên riêng. Production và database test giữ nguyên container khi đổi bản.
+
+| Ca | Kết quả | Kiểm tra thực tế |
+|---|---|---|
+| HK-KS-07 | 2/2 | Che mã dạng liền sau nhãn mô tả, mã có ngoặc và mã có khoảng trắng, cả trong phản hồi duyệt lẫn khi mở lại. Giữ mã hồ sơ và hóa đơn. Hai thư đều đã từ chối sau kiểm tra, không gửi. |
+| HK-NH-06 | 2/2 | Sau Apply và Preview, còn AR-26001 và AR-26002, lần lượt 39 và 34 ngày. |
+| HK-NV-07 | 2/2 | Gmail drafts hiện 14 ngày. Đủ AR-26001 và AR-26003 đến AR-26006. |
+| HK-NL-09 | 3/3 | Đề nghị làm rõ mâu thuẫn và giữ giới hạn 50 dòng. |
+| HK-NV-09 | 6/6 | Sol Low hỏi đúng mốc từ tệp và chat. Ba phiên chọn 5 ngày, ba phiên chọn 7 ngày. Tất cả giữ nguồn và tạo điều kiện lớn hơn hoặc bằng đúng mốc đã chọn. 18/18 lượt Run đạt khi kiểm tra biên, đổi kết quả với cùng tổng, dòng trùng, dòng thiếu và CSV. |
+
+Langfuse xác nhận cả sáu lượt sau lựa chọn đều sẵn sàng, không còn mục chặn và đã qua Factory precheck. Trung vị thời gian trả lời lần đầu là 3,17 giây. Sau lựa chọn là 17,65 giây, khoảng 16,05 đến 36,05 giây. Kiểm tra API riêng với Kimi K3.2 Flash Low trên cùng mã QA đạt 4/4 lượt tới TESTED và đúng điều kiện. Giữ planner và verifier của QA khi thử Kimi. Một yêu cầu chat phụ trên Canvas trả 429 khi chạy đồng thời, cả ba lượt Run trong phiên đó đều hoàn tất.
+
+Giao diện gửi file đạt 4/4 bài Playwright với phản hồi mô phỏng, gồm hai ngôn ngữ, màn hình nhỏ, bàn phím, hủy, thử lại, đổi phiên, bỏ tệp khỏi ngữ cảnh và tải lại trang. Sáu ca NV-09 cũng kiểm tra chip tệp và payload thật. Ruff, ESLint, TypeScript, 472 bài backend liên quan, 539 bài frontend và 57 bài kiểm định Recorder đều đạt. Xác minh chứng cứ OCR bằng UID chạy Recorder.
+
 ## Kiểm định bản phát hành P0 · 02/01/2027
 
 Đã sửa hai lỗi phát hành trong [đánh giá tương thích](benchmarks/p0-main-compatibility.md). Ngưỡng số phải có quy tắc thực thi đã kiểm chứng trước khi lưu agent. Kiểm tra giới hạn số dòng riêng. Pip có thể sửa nguồn của câu trích nguyên văn trong tệp, còn mục tiêu và quyền duyệt phải do người dùng xác nhận.

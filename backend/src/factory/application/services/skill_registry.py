@@ -142,10 +142,26 @@ def execution_catalog(device=None):
     }
 
 
+def operating_defaults(boundaries):
+    """Expose citable facts only for policies the active runtime actually declares."""
+    vocabulary = {
+        ("trigger", "manual"): ("trigger", "Run on demand"),
+        ("missing", "separate"): ("exceptions", "Separate incomplete rows"),
+        ("duplicates", "keep"): ("exceptions", "Keep duplicate rows"),
+    }
+    result = {}
+    for mode, spec in boundaries.items():
+        for (key, policy), (field, text) in vocabulary.items():
+            if spec.get(key) == policy:
+                result[f"{mode}.{key}"] = {"field": field, "text": text}
+    return result
+
+
 def capabilities(catalog, input_reports=False, device=None):
     """Only descriptions for the conversation. Planner instructions stay inside Factory."""
     skills = registry(catalog, input_reports, device)
     return {"modes": skills["modes"], "row_boundaries": skills["row_boundaries"],
+            "operating_defaults": operating_defaults(skills["row_boundaries"]),
             "effects": manifests(dag_skills(input_reports)),
             "document_tools": skills["execution"]["documents"],
             "tasks": [book["description"] for book in skills["business"].values()],
