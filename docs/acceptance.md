@@ -1,5 +1,13 @@
 # Nghiệm thu ATOMS
 
+## Ghi DOM cùng video trong Skill Recorder · Production · 02/01/2027
+
+Bản production `7c3d038` phục vụ cây `b5872d28a8db21d3a725bfbd573a43522ed1dd5f`, có phần Recorder từ `00c9a19`. Pipeline trên phuoc-web-vm đã xác nhận bản này. ZIP extension `2.5.0` tải từ production khớp source và giới hạn quyền truy cập theo tên miền tải xuống.
+
+- Chrome 159 đạt ba ca trên chính domain public. Tab HTTPS mẫu ghi video cùng hai lần nhập `47` và `31` rồi một lần bấm. Bản xem lại và payload phân tích có cùng thứ tự. Thao tác ở tab khác, lúc tạm dừng và OTP mẫu đều vắng trong payload. Tab diễn tập ATOMS tự kết nối. Chrome không cài extension vẫn quay, xem lại và gửi được các khung hình đã chọn. Ca Chrome giả lập phản hồi AI và hai kiểm thử backend đạt trong image production.
+- Trong lúc chuyển bản, 84 lượt GET `/login` và 84 lượt GET `/api/v1/office` đều trả HTTP 200. Docker đối chiếu đúng image với mã cây đang chạy. Kiểm tra sau phát hành xác nhận cổng 8104, console nội bộ, Atomix và database production giữ cùng định danh.
+- Lượt build đầu dừng ở ngưỡng 3 GiB. Sau khi VM có lại dung lượng, pipeline chạy lại cùng commit. Commit `7c3d038` lên `main` trước khi chuyển dịch vụ và chứa nguyên phần Recorder đã duyệt, nên bản đó tiếp tục qua pipeline. Log Chrome, hai ảnh xem lại, ZIP đã đối chiếu và biên nhận chuyển bản nằm ở `evidence/recorder-prod/00c9a19c9df0c68a562cd7c3e5183cf87d724de3` trên phuoc-web-vm. Log Chrome ở `browser.FBbqK8/run.log`.
+
 ## Lịch sử chạy trong Activity · 02/01/2027
 
 - Activity và Archive nhóm các lượt chạy theo ngày tại máy người xem. Lượt thành công hiển thị kết quả và giờ chạy. Với Apify, dòng dưới cho biết cách kích hoạt và nguồn dữ liệu Live hoặc Cached. Mở từng lượt để xem trạng thái, phiên bản và tác vụ. Đổi agent trên Canvas giữ nguyên tab đang xem và cập nhật đường dẫn đến agent đã chọn.
