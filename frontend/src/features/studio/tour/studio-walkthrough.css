@@ -23,7 +23,7 @@
 .studio-guide .sg-outline { pointer-events:none }
 .sg-shade { position:absolute; inset:0; background:var(--sg-shade) }
 .studio-guide[data-stop=library] .sg-shade { background:rgb(16 23 43 / 32%) }
-.studio-guide[data-cue] .sg-shade { background:rgb(16 23 43 / 35%) }
+
 .sg-outline {
   position:absolute; border-radius:16px; box-sizing:border-box;
   box-shadow:0 0 0 2px #fff,0 0 0 5px #3267ff,0 5px 24px #13377d21;
@@ -39,27 +39,11 @@
 @media(max-width:440px) {
   .sg-panel .cp-demo { padding-inline:8px }
 }
-.studio-guide[data-cue] .sg-anchor { width:max-content; max-width:calc(100% - 24px); border-radius:17px }
-.studio .sg-waypoint {
-  position:relative; display:flex; align-items:center; background:var(--sg-paper); border-radius:inherit;
-  padding:6px 8px; box-sizing:border-box; overflow:hidden;
-}
-.studio .sg-waypoint button {
-  display:inline-flex; align-items:center; border:0; border-radius:12px; gap:7px; background:none;
-  min-height:40px; min-width:0; padding:0 6px; font:570 16px/1.25 'Inter Variable',sans-serif;
-  color:var(--sg-ink); letter-spacing:-.02em; white-space:normal; text-align:left; cursor:pointer; box-shadow:none
-}
-.studio .sg-waypoint button:hover { background:var(--sg-soft) }
-.studio .sg-waypoint button:focus-visible { outline:2px solid var(--sg-link); outline-offset:-1px }
-.studio .sg-waypoint button svg { width:16px; height:16px; flex:none; color:var(--sg-copy) }
-.studio .sg-waypoint .wk-pip { width:30px; height:30px }
-.studio .sg-waypoint .sg-close { width:34px; flex:none; justify-content:center; margin-left:4px }
-.studio .sg-waypoint .sg-close:before { content:''; position:absolute; width:1px; height:17px; margin-right:38px; background:var(--sg-soft) }
-.sg-pointer { position:absolute; width:14px; height:14px; background:var(--sg-paper); transform:rotate(45deg) }
-.sg-pointer[data-side=top] { top:-6px; margin-left:-7px }
-.sg-pointer[data-side=bottom] { bottom:-6px; margin-left:-7px }
-.sg-pointer[data-side=left] { left:-6px; margin-top:-7px }
-.sg-pointer[data-side=right] { right:-6px; margin-top:-7px }
+.studio .sg-pointer { position:absolute; width:16px; height:16px; border-radius:2px; background:var(--sg-paper); transform:rotate(45deg) }
+.sg-pointer[data-side=top] { top:-6px; margin-left:-8px }
+.sg-pointer[data-side=bottom] { bottom:-6px; margin-left:-8px }
+.sg-pointer[data-side=left] { left:-6px; margin-top:-8px }
+.sg-pointer[data-side=right] { right:-6px; margin-top:-8px }
 .studio .sg-panel {
   position:relative; display:block; max-height:calc(100dvh - 24px); box-sizing:border-box; overflow:auto;
   padding:18px 24px 22px; border-radius:inherit; text-align:left; background:var(--sg-paper);
@@ -98,15 +82,9 @@
 .studio .sg-panel button:focus-visible { outline:3px solid #88afff; outline-offset:2px }
 
 @media (prefers-reduced-motion:no-preference) {
-  .studio:not(.still) .sg-shade { transition:clip-path .4s cubic-bezier(.45,0,.23,1),background-color .32s }
-  .studio:not(.still) .sg-outline { transition-property:top,left,width,height; transition-duration:.4s; transition-timing-function:cubic-bezier(.45,0,.23,1) }
-  .studio:not(.still) .sg-anchor[data-ready=true] { animation:sg-arrive .22s ease-out .27s both }
-  .studio:not(.still) [data-cue] .sg-anchor[data-ready=true] { animation-delay:.15s }
-  .studio:not(.still) [data-phase=point] .sg-outline:after {
-    content:''; position:absolute; inset:-4px; border-radius:inherit; border:3px solid #a3c4ff;
-    animation:sg-focus .55s ease-out .46s both;
-  }
-  @keyframes sg-focus { from { opacity:.9 } to { opacity:0; transform:scale(1.13) } }
+  .studio:not(.still) .sg-shade { transition:clip-path .24s cubic-bezier(.45,0,.23,1),background-color .32s }
+  .studio:not(.still) .sg-outline { transition-property:top,left,width,height; transition-duration:.24s; transition-timing-function:cubic-bezier(.45,0,.23,1) }
+  .studio:not(.still) .sg-anchor[data-ready=true] { animation:sg-arrive .21s ease-out both }
   @keyframes sg-arrive { from { opacity:0; transform:translateY(4px) } to { opacity:1; transform:translateY(0) } }
 }
 @media (max-width:399px), (max-height:710px), (max-width:900px) and (max-height:820px) {
@@ -136,8 +114,8 @@
 .sg-typing span { color:var(--ink) }
 .studio-guide .sg-panel .cp-sr { margin:0; padding:0; white-space:nowrap; inset:0 auto auto 0 }
 .sg-typing i { display:inline; border-left:2px solid #285fff; margin-right:-2px }
-.sg-apps,.sg-apps span,.sg-agent,.sg-agent>span { display:flex; align-items:center; gap:9px }
-.sg-apps,.sg-agent {
+.sg-apps,.sg-apps span { display:flex; align-items:center; gap:9px }
+.sg-apps {
   background:var(--sg-soft); padding:11px 14px; border-radius:15px; margin-top:14px;
   color:var(--sg-link); font-size:14px; font-weight:570;
 }
@@ -147,13 +125,6 @@
 .sg-apps .wk-pip { width:34px; height:34px }
 .sg-apps>svg:not(.wk-pip) { width:18px; color:var(--sg-link) }
 .studio .sg-apps .cp-control { margin-left:auto; min-height:32px; width:32px; padding:0; background:var(--sg-paper) }
-.sg-agent i { display:grid; place-items:center; width:36px; height:36px; border-radius:12px; flex:none; color:white; background:linear-gradient(145deg,#4689ff,#1142ca); box-shadow:0 5px 12px #285be936 }
-.sg-agent b { font-weight:630; color:var(--sg-ink) }
-.sg-agent small { display:block; margin-top:4px; color:var(--sg-copy) }
-.sg-agent small:before { content:''; display:inline-block; margin-right:5px; background:#10a87b; border-radius:50%; width:7px; height:7px }
-.sg-agent>svg { margin-left:auto; width:17px; flex:none }
-.sg-agent>span { border-radius:24px; background:var(--sg-paper); padding:7px 10px; gap:4px; font-size:13px }
-.sg-agent>span svg { width:14px; height:14px }
 .studio [data-stop=ideas] .sg-next { min-height:45px; padding-inline:20px; position:relative; overflow:hidden; background:linear-gradient(116deg,#286aff,#1541ce) }
 @media(prefers-reduced-motion:no-preference) {
   .studio:not(.still) .sg-typing i { animation:sg-caret .86s steps(2) infinite }
@@ -162,19 +133,17 @@
     content:''; position:absolute; inset:0; background:linear-gradient(105deg,transparent 30%,#ffffff4a,transparent 70%);
     animation:sg-glint 3.1s ease-in-out infinite;
   }
-  .studio:not(.still):has(.studio-guide[data-cue="2D view"]) .agent-card { animation:sg-return .48s ease-out backwards }
-  .studio:not(.still):has(.studio-guide[data-cue="2D view"]) .agent-card:nth-child(even) { animation-delay:.09s }
+  .studio:not(.still):has(.studio-guide[data-stop=library]) .agent-card { animation:sg-return .24s ease-out backwards }
+
   @keyframes sg-caret { 50% { opacity:0 } }
   @keyframes sg-glint { 0%,60% { transform:translateX(-100%) } 100% { transform:translateX(100%) } }
   @keyframes sg-invite { 0%,100% { box-shadow:0 3px 12px #2156ff24,0 0 0 0 #3769ff4a } 75% { box-shadow:0 4px 16px #2156ff33,0 0 0 9px #3769ff00 } }
-  @keyframes sg-return { from { opacity:0; transform:translateY(19px) scale(.96) } }
+  @keyframes sg-return { from { opacity:.3 } }
 }
 @media(max-width:460px),(max-height:700px) {
-  .sg-apps,.sg-agent { margin-top:8px; padding:7px 9px; gap:5px; font-size:13px }
+  .sg-apps { margin-top:8px; padding:7px 9px; gap:5px; font-size:13px }
   .sg-apps span svg { width:21px; height:21px }
   .sg-apps .wk-pip { width:28px }
-  .sg-agent>svg { display:none }
-  .sg-agent>span { margin-left:auto }
 }
 @media(max-width:360px) {
   .studio [data-stop=ideas] .sg-next { padding-inline:12px; font-size:15px }
@@ -195,4 +164,36 @@
 }
 @media(max-height:600px) {
   .studio-guide:is([data-stop=show],[data-stop=ideas]) .sg-panel > footer { position:sticky; bottom:-12px; background:var(--sg-paper); padding:6px 0; z-index:4 }
+}
+.studio:not(:has(.studio-guide[data-stop=library])) .sg-sample,
+.studio:has(.studio-guide[data-stop=library]) .tool-grid:has(.sg-sample) > .muted { display:none }
+.sg-sample .agent-controls small { font-size:12px; color:var(--quiet) }
+@media (min-width:1080px) {
+  .studio:has(.studio-guide[data-stop=library]) .library:not(.compact) .tool-grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
+}
+@media (max-height:690px) {
+  .studio:has(.studio-guide[data-stop=library]) .library .agent-card { --banner-height:clamp(56px,calc(100dvh - 565px),92px) }
+}
+@media (max-height:570px) {
+  .studio:has(.studio-guide[data-stop=library]) .page-agents .work-tools,
+  .studio:has(.studio-guide[data-stop=library]) .agent-card .agent-description { display:none }
+  .studio:has(.studio-guide[data-stop=library]) .agent-card .agent-controls { padding-block:5px }
+}
+@media (max-height:460px) {
+  .studio:has(.studio-guide[data-stop=library]) .library .agent-card { --banner-height:0px }
+  .studio:has(.studio-guide[data-stop=library]) .agent-card .card-flow { display:none }
+}
+.studio-guide[data-stop=library] .sg-outline { border-radius:26px }
+.studio-guide[data-stop=library] .sg-anchor { width:min(422px,calc(100% - 24px)); border-radius:20px }
+.studio [data-stop=library] .sg-panel { max-height:var(--sg-room,calc(100dvh - 24px)); padding:18px 20px 14px }
+.studio [data-stop=library] .sg-panel>.sg-skip { position:absolute; top:11px; right:18px; width:30px; min-height:30px }
+.studio [data-stop=library] .sg-panel h2 { margin:0 34px 6px 0; font-size:21px }
+.studio [data-stop=library] .sg-panel p { font-size:15px; line-height:1.4 }
+.studio [data-stop=library] .sg-panel footer { margin-top:14px }
+.studio [data-stop=library] .sg-panel .sg-own { margin-top:5px; font-size:14px }
+@media(max-height:680px),(max-width:480px) {
+  .studio [data-stop=library] .sg-panel { padding:13px 14px 10px }
+  .studio [data-stop=library] .sg-panel h2 { font-size:18px }
+  .studio [data-stop=library] .sg-panel footer { margin-top:8px }
+  .studio [data-stop=library] .sg-panel .sg-own { min-height:30px; margin-top:3px }
 }

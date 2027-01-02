@@ -1,5 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Check, Copy, Download, MousePointer2, Play, Puzzle, ScanSearch, X } from 'lucide-react'
+import { Check, Copy, Download, Play, Puzzle, X } from 'lucide-react'
+import { Pip } from '../recorder/workspace/Pip'
+import { useLanguage } from '../language'
+import mirrorArt from '../assistant/invoice-demo.svg'
+import recorderArt from '../assistant/skill-recorder.svg'
 import { CopyDemo, type Tool } from './CopyDemo'
 import { files } from '../mirror/bridge'
 import { studioOrigin } from '../origins'
@@ -13,8 +17,8 @@ const extensions = 'chrome://extensions'
 // Production packages are specific to the requesting Studio origin.
 const hk = guidePreview ? studioOrigin : ''
 const tools={
-  mirror:{name:'Mirror',label:'Find repeated tasks',icon:ScanSearch,url:hk+files.chrome},
-  recorder:{name:'Skill Recorder',label:'Record steps to replay',icon:MousePointer2,url:hk+'/downloads/atoms-recorder.zip'},
+  mirror:{name:'Mirror',art:mirrorArt,url:hk+files.chrome},
+  recorder:{name:'Skill Recorder',art:recorderArt,url:hk+'/downloads/atoms-recorder.zip'},
 }
 export type ExtensionPanel=Tool|'both'
 function InstallSteps({tool,close}:{
@@ -84,12 +88,14 @@ function InstallSteps({tool,close}:{
 }
 
 export function Extensions({entry,close}:{entry:ExtensionPanel;close:()=>void}){
+  const {t}=useLanguage()
   const dialog=useRef<HTMLDialogElement>(null)
   const [instructions,install]=useState<Tool>()
   const [watch,preview]=useState<Tool|undefined>(entry==='both'?undefined:entry)
   useLayoutEffect(()=>{
     const modal=dialog.current!
     modal.showModal()
+    modal.querySelector('h2')?.focus({preventScroll:true})
     return ()=>modal.close()
   },[])
   useLayoutEffect(()=>{
@@ -97,28 +103,31 @@ export function Extensions({entry,close}:{entry:ExtensionPanel;close:()=>void}){
   },[watch,instructions])
   return <dialog className="tour-card tour-files" ref={dialog} aria-labelledby="tc-files-title"
     onKeyDown={e=>e.stopPropagation()} onCancel={e=>{e.preventDefault();close()}}>
-    <h2 id="tc-files-title">Chrome extensions</h2>
-    <p>Optional tools for ATOMS Hong Kong.</p>
-    <button className="tc-close" onClick={close} aria-label="Close extensions"><X/></button>
+    <Pip motion="idle"/>
+    <h2 id="tc-files-title" tabIndex={-1}>{t('Tiện ích Chrome','Chrome extensions')}</h2>
+    <p>{t('Chọn tiện ích để Pip học cách bạn làm việc trên Chrome.','Choose one or both tools to help Pip learn from your work.')}</p>
+    <button className="tc-close" onClick={close} aria-label={t('Đóng tiện ích','Close extensions')}><X/></button>
     {(['mirror','recorder'] as const).map(id=>{
-      const {name,label,icon:Icon,url}=tools[id]
-      return <div className="tc-item" key={id}>
+      const {name,art,url}=tools[id]
+      const label=id==='mirror' ? t('Nhận gợi ý từ thao tác lặp lại trên các tab.','Spot repeated steps across tabs and get suggestions from Pip.')
+        :t('Làm mẫu một lần để Pip học và lặp lại các bước.','Show Pip a task once and turn the steps into a reusable workflow.')
+      return <div className="tc-item" key={id} data-tool={id}>
         <div className="tc-line">
-          <Icon aria-hidden="true"/>
-          <div><b>{name}</b><span>{label}</span></div>
-          <a className="tc-download" aria-label={'Download '+name} href={url} download>
-            <Download/><span>Download</span>
+          <img src={art} alt="" width="156" height="108"/>
+          <div className="tc-copy"><b>{name}</b><span>{label}</span></div>
+          <a className="tc-download" aria-label={t('Tải ','Download ')+name} href={url} download>
+            <Download/><span>{t('Tải về','Download')}</span>
           </a>
-        </div>
-        <div className="tc-options">
-          <button aria-label={(watch===id?'Hide ':'Watch ')+name+' example'} aria-expanded={watch===id}
-            onClick={()=>preview(watch===id?undefined:id)}><Play/>{watch===id?'Hide example':'Watch example'}</button>
-          <button aria-label={'How to install '+name} onClick={()=>install(id)}>How to install</button>
+          <div className="tc-options">
+            <button aria-label={t((watch===id?'Ẩn':'Xem')+' ví dụ '+name,(watch===id?'Hide ':'Watch ')+name+' example')} aria-expanded={watch===id}
+              onClick={()=>preview(watch===id?undefined:id)}><Play/>{watch===id?t('Ẩn ví dụ','Hide example'):t('Xem ví dụ','Watch example')}</button>
+            <button aria-label={t('Cách cài ','How to install ')+name} onClick={()=>install(id)}>{t('Cách cài đặt','How to install')}</button>
+          </div>
         </div>
         {watch===id && !instructions && <CopyDemo tool={id}/>}
       </div>
     })}
-    <button className="tc-blue" onClick={close}>Done</button>
+    <button className="tc-blue" onClick={close}>{t('Xong','Done')}</button>
     {instructions && <InstallSteps tool={instructions} close={()=>install(undefined)}/>}
   </dialog>
 }

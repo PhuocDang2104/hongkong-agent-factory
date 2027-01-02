@@ -34,16 +34,21 @@ import { defaults, supplierId, type Config, type Tracker } from './supplier/type
 import { supplierBlocks, supplierLayout } from './supplier/flow'
 import { account } from './shared'
 
-function identity(session: Session, record: RecordState | undefined, vi: boolean) {
-  if (session.id === supplierId) return { from: Database, to: Table2, hue: 222, description: vi
+function presetIdentity(id:string,vi:boolean) {
+  if (id === supplierId) return { from: Database, to: Table2, hue: 222, description: vi
     ? 'Đối chiếu hợp đồng, rủi ro và nhà cung cấp. Duyệt từng thư nhắc việc.'
     : 'Check supplier contracts and review reminders.' }
-  if (session.id === 'acb-tenders') return {from: Rss, to: Newspaper, hue: 171, description: vi
+  if (id === 'acb-tenders') return {from: Rss, to: Newspaper, hue: 171, description: vi
     ? 'Xếp hạng nhà cung cấp từ bài đăng trên X, Facebook và LinkedIn. Mở từng nguồn để kiểm tra.'
     : 'Rank suppliers by social media sentiment.'}
-  if (session.id === 'acb-calls') return {from: AudioLines, to: ListChecks, hue: 262, description: vi
+  if (id === 'acb-calls') return {from: AudioLines, to: ListChecks, hue: 262, description: vi
     ? 'Nghe lại cuộc gọi của bạn, xem điểm từng tiêu chí và luyện cách chốt bước tiếp theo.'
     : 'Score calls and review closing techniques.'}
+}
+
+function identity(session: Session, record: RecordState | undefined, vi: boolean) {
+  const preset = presetIdentity(session.id,vi)
+  if (preset) return preset
   const table=session.versions.at(-1)?.factory?.table
   if(table)return {from:ReceiptText,to:Table2,hue:164,description:session.versions.at(-1)!.request}
   const plan=session.versions.at(-1)?.policy
@@ -140,6 +145,34 @@ function DeleteAgent({name,id,stop,actions,close}:{name:string;id:string;stop:bo
       <button disabled={waiting||stop||failed} onClick={()=>void remove()}><Trash2 size={15}/>{t('Xóa agent','Delete agent')}</button>
     </footer>
   </dialog>,document.body)
+}
+
+function CardFlow({from:Input,to:Output,hue}:{from:typeof Database;to:typeof Database;hue:number}) {
+  return <span className="card-flow" aria-hidden="true">
+    <span className="agent-port"><Input /></span>
+    <span className="agent-link"><ChevronRight /></span>
+    <span className="agent-bot" data-style={hue % 5}><i /><b /><i /></span>
+    <span className="agent-link"><ChevronRight /></span>
+    <span className="agent-port"><Output /></span>
+  </span>
+}
+
+// A guest may have fewer than three agents. These illustrations never enter
+// the directory, schedule a run or create a project in the visitor's account.
+function TourCard({id,name}:{id:string;name:string}) {
+  const {t,vi}=useLanguage()
+  const info=presetIdentity(id,vi)!
+  return <article className="tool-card agent-card sg-sample" inert style={{'--hue':info.hue} as CSSProperties}>
+    <div className="tool-info">
+      <CardFlow {...info}/>
+      <span className="agent-title"><strong>{name}</strong></span>
+      <span className="agent-description">{info.description}</span>
+    </div>
+    <div className="agent-controls">
+      <small>{t('Ví dụ','Sample')}</small>
+      <button className="agent-cta" tabIndex={-1}><Play/>{t('Chạy','Run')}</button>
+    </div>
+  </article>
 }
 
 function AgentCard({ session, now, actions, table }: { table?: boolean; session: Session; now: number; actions: Actions }) {
@@ -240,13 +273,7 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
     <article className="tool-card agent-card" style={style}>
       <button className="tool-info" onClick={() => canvas(id)} aria-label={t('Mở workflow của ', 'Open workflow for ') + title}
         aria-describedby={detailsId + ' ' + detailsId + '-status'}>
-        <span className="card-flow" aria-hidden="true">
-          <span className="agent-port"><Input /></span>
-          <span className="agent-link"><ChevronRight /></span>
-          <span className="agent-bot" data-style={hue % 5}><i /><b /><i /></span>
-          <span className="agent-link"><ChevronRight /></span>
-          <span className="agent-port"><Output /></span>
-        </span>
+        <CardFlow from={Input} to={Output} hue={hue}/>
         <span className="agent-title">
           <strong>{title}</strong>
           <span id={detailsId + '-status'}>{badge}</span>
@@ -356,7 +383,7 @@ export function LocalAgentGraph({ actions, filter }: { actions: Actions; filter:
   return <BrowserGraph page={page}/>
 }
 
-export function Library({ filter = '', compact, table, ...actions }: Actions & { filter?: string; compact?: boolean; table?: boolean }) {
+export function Library({ filter = '', compact, table, tour, ...actions }: Actions & { filter?: string; compact?: boolean; table?: boolean; tour?: boolean }) {
   const { t } = useLanguage()
   const [practice, refresh] = useState(() => guidePreview && !compact ? savedExamples() : [])
   const samples = practice.filter(agent => clean(tasks[agent.task].name).includes(clean(filter.trim())))
@@ -370,6 +397,11 @@ export function Library({ filter = '', compact, table, ...actions }: Actions & {
   const server = useServer()
   const agents = visible.map(session =>
     <AgentCard key={session.id} session={session} now={now} actions={actions} table={table} />)
+  const fillers = tour && !table ? [
+    {id:supplierId,name:'Supplier Status Tracker'},
+    {id:'acb-tenders',name:'Supplier Pulse'},
+    {id:'acb-calls',name:'Call Review'},
+  ].filter(card=>!visible.some(s=>s.id===card.id)).slice(0,Math.max(0,3-agents.length-samples.length)) : []
   if (table && (visible.length || samples.length)) return <table className="agent-table" aria-label={t('Danh sách agent', 'Agents')}>
     <thead><tr>
       <th scope="col">Agent</th><th scope="col">{t('Lịch chạy', 'Schedule')}</th><th scope="col">{t('Trạng thái', 'Status')}</th>
@@ -383,6 +415,7 @@ export function Library({ filter = '', compact, table, ...actions }: Actions & {
       <div className="tool-grid">
         {samples}
         {agents}
+        {fillers.map(card=><TourCard key={card.id} {...card}/>)}
         {!visible.length && !samples.length && <p className="muted">{entries.length ? t('Không tìm thấy agent.', 'No matching agents.') : t('Chọn Tạo agent để bắt đầu.', 'Select New Agent to get started.')}</p>}
         {!compact && !table && !filter.trim() && !server.busy && (
           <button className="create-agent-tile" onClick={() => actions.work.create()}>

@@ -1,12 +1,11 @@
 import { createPortal } from 'react-dom'
-import { ArrowRight, Bot, Ellipsis, Play } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useLanguage } from '../language'
 import { Pip } from '../recorder/workspace/Pip'
 import { ExcelMark, TeamsMark } from './RequestApps'
 import { chatPrompt } from './requests'
 import { useDemoClock } from './useDemoClock'
 import { DemoControl } from './DemoControl'
-import { tasks } from './exampleAgent'
 
 // A sibling of the textarea, never a value or an input event on the real form.
 export function PromptDemo({form}:{form:HTMLElement|null}) {
@@ -26,13 +25,4 @@ export function PromptDemo({form}:{form:HTMLElement|null}) {
       {!clock.still && <DemoControl {...clock}/>}
     </div>
   </>
-}
-
-export function AgentDemo() {
-  const {t} = useLanguage()
-  return <div className="sg-agent" aria-hidden>
-    <i><Bot/></i>
-    <div><b>{tasks.contracts.name}</b><small>{t('Sẵn sàng','Ready')}</small></div>
-    <Ellipsis/><span><Play/>{t('Chạy','Run')}</span>
-  </div>
 }

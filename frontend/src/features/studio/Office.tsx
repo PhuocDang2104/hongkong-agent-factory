@@ -1060,7 +1060,7 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
               quality={quality} setQuality={setQuality} startTour={productTourEnabled ? () => walk(true) : tourEnabled ? () => setTour(true) : undefined} />
           ) : (
             !sceneVisible && page !== 'Office' && <DirectoryPage key={page} {...actions} page={page} filter={agentFilter}
-              view={listView} index={archiveView} />
+              view={listView} index={archiveView} tour={walking} />
           )}
           {!paQueryEnabled && <button
             className="assistant-float"

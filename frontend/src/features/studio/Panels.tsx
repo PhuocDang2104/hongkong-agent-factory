@@ -232,8 +232,8 @@ export function ArchiveTabs({index, change}: {index:ArchiveView; change:(view:Ar
   </div>
 }
 
-export function DirectoryPage({ page, filter, view, index, ...actions }: Actions & {
-  page:'Agents'|'Archive'; filter:string; view:AgentView; index:ArchiveView
+export function DirectoryPage({ page, filter, view, index, tour, ...actions }: Actions & {
+  page:'Agents'|'Archive'; filter:string; view:AgentView; index:ArchiveView; tour?:boolean
 }) {
   const { vi, t } = useLanguage()
   const server = useServer()
@@ -254,7 +254,7 @@ export function DirectoryPage({ page, filter, view, index, ...actions }: Actions
           <>
             {!server.active&&<ExecutionLibrary filter={filter}/>}
             {server.active && <EnterpriseDesks filter={filter} inline/>}
-            <Library {...actions} filter={filter} table={view === 'Table'} />
+            <Library {...actions} filter={filter} tour={tour} table={view === 'Table'} />
           </>
         ) : index === 'Activity' ? (
           <RunHistory {...actions} />

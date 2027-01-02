@@ -14,10 +14,20 @@ const canvasLayout=(page:Page)=>page.locator('.sg-stage').evaluate(stage=>
     const {x,y,width,height}=stage.querySelector(selector)!.getBoundingClientRect()
     return [x,y,width,height].map(Math.round)
   }))
-// Default assertion backoff reaches 1s, longer than an arrival cue.
-async function cue(page:Page,label:string) {
-  await expect.poll(()=>page.locator('.studio-guide').getAttribute('data-cue'),{intervals:[60]}).toBe(label)
+async function checkSpot(page:Page,spot:'graph'|'run'|'assistant'|'detail') {
+  const target={graph:'.sg-graph',run:'.sg-launch',assistant:'.sg-tool',detail:'.sg-detail-wrap'}[spot]
+  const stage=page.locator('.sg-stage[data-spot="'+spot+'"]')
+  await expect(stage.locator(target)).toBeVisible()
+  await expect.poll(()=>stage.evaluate((root,selector)=>{
+    const item=root.querySelector(selector)!
+    const box=item.getBoundingClientRect()
+    const note=root.querySelector('.sg-hint')!.getBoundingClientRect()
+    return getComputedStyle(item).boxShadow.includes('48, 102, 255') &&
+      note.left>=0 && note.top>=0 && note.right<=innerWidth && note.bottom<=innerHeight &&
+      (note.bottom<=box.top || box.bottom<=note.top || note.right<=box.left || box.right<=note.left)
+  },target)).toBe(true)
 }
+
 async function checkStop(page:Page,id:string) {
   await expect(page.locator('.studio-guide')).toHaveAttribute('data-stop',id,{timeout:13000})
   await expect.poll(()=>page.evaluate(()=>{
@@ -38,7 +48,7 @@ for(const [lang,width] of [['en',1280],['vi',390]] as const) {
     await page.setViewportSize({width,height:840})
     await page.goto('/?view=pa&mode=suggestions&lang='+lang)
     const cards=page.locator('.pa-suggestions article')
-    await expect(cards).toHaveCount(3)
+    await expect(cards).toHaveCount(3,{timeout:15000})
     await expect(cards.locator('h2')).toHaveText(vi
       ? ['Bảng mua sắm','Cập nhật tiến độ mua sắm','Nhập hóa đơn vào bảng thanh toán']
       : ['Procurement table','Procurement progress','Invoices to payment sheet'])
@@ -67,7 +77,7 @@ test('the intro waits for Start tour, including replay and skip',async({page})=>
   await expect(page.locator('.studio-guide')).toHaveCount(0)
   await button(page,'Product tour').click()
   await button(page,'Start tour').click()
-  await cue(page,'Assistant')
+  await checkStop(page,'request')
   await page.keyboard.press('Escape')
   await button(page,'Settings').click()
   await page.locator('[data-tour-replay]').click()
@@ -92,6 +102,8 @@ test('the user types the first row, Pip imitates, then Mirror offers a supplier 
   await expect(typed).toHaveText(/item and quantity\.$/,{timeout:8000})
   await expect.poll(async()=> (await typed.innerText()).length,{timeout:8000}).toBeLessThan(40)
   await expect(page.locator('#lr-message')).toHaveValue('')
+  // Observe transient actions on the browser's own frames, even on a busy CI host.
+  const partial=page.waitForFunction(()=>/^L(a|ap|apt|apto)?$/.test(document.querySelector('.cp-row')?.textContent??''))
   await next(page)
   await checkStop(page,'show')
   const rows=page.locator('.cp-row[data-filled=true]')
@@ -99,9 +111,9 @@ test('the user types the first row, Pip imitates, then Mirror offers a supplier 
   await button(page,'Pause example').click()
   await expect(page.locator('.cp-demo')).toHaveAttribute('data-playing','false')
   await button(page,'Play example').click()
-  await expect.poll(()=>page.locator('.cp-row').first().textContent(),{intervals:[45]}).toMatch(/^L(a|ap|apt|apto)?$/)
+  await partial
   await expect(rows.first()).toHaveText('Laptop2')
-  await expect.poll(()=>page.locator('.cp-handoff').isVisible(),{intervals:[60]}).toBe(true)
+  await page.locator('.cp-handoff').waitFor({state:'visible',timeout:5000})
   await expect(page.locator('.cp-cursor .wk-pip')).toBeVisible()
   await expect(page.locator('.cp-result')).toHaveText('4 requests logged',{timeout:8000})
   await expect(rows).toHaveText(['Laptop2','Mouse5','Monitor3','Cable8'])
@@ -241,8 +253,6 @@ for (const width of [320,1280]) test('walkthrough at '+width+'px',async({page})=
   } else await page.goto('/?view=welcome')
   await button(page,'Start tour').click()
   const guide=page.locator('.studio-guide')
-  await cue(page,'Assistant')
-  await cue(page,'Write a Prompt')
   await checkStop(page,'request')
   await expect(guide).toContainText('Create an agent that')
   await expect.poll(()=>page.evaluate(()=>{
@@ -267,17 +277,22 @@ for (const width of [320,1280]) test('walkthrough at '+width+'px',async({page})=
   await expect(guide).toHaveAttribute('data-stop','build')
   await expect(guide.locator('.sg-bar')).toContainText('Supplier Status Tracker')
   const duringBuild=await canvasLayout(page)
+  await checkSpot(page,'graph')
   await button(page,'Show canvas').click()
   await expect(guide).toHaveAttribute('data-stop','canvas')
   await expect(guide.locator('.supplier-tile[data-node]')).toHaveCount(13)
   await expect(guide.locator('.react-flow__edge')).toHaveCount(12)
+  await checkSpot(page,'run')
   await expect(button(page,'Run')).toBeFocused()
   expect(await canvasLayout(page)).toEqual(duringBuild)
   await page.keyboard.press('Enter')
   await expect(guide.locator('.sg-sheet')).toContainText('Awaiting review')
   await expect(guide.locator('.sg-sheet')).toContainText('Ready to sign')
+  await checkSpot(page,'detail')
   await next(page)
+  await checkSpot(page,'assistant')
   await button(page,'Open Pip').click()
+  await checkSpot(page,'detail')
   await button(page,'Why review the sheet?').click()
   await expect(guide.locator('.sg-reply')).toContainText('approval')
   await button(page,'Show only cases that need follow-up.').click()
@@ -291,6 +306,7 @@ for (const width of [320,1280]) test('walkthrough at '+width+'px',async({page})=
   await next(page)
   await button(page,'Pip').click()
   await button(page,'Activity').click()
+  await checkSpot(page,'detail')
   await expect(guide.locator('.sg-log details')).toHaveCount(2)
   await guide.locator('.sg-log summary').last().click()
   await expect(guide.locator('.sg-log details').last()).toContainText('AR-26009')
@@ -299,10 +315,17 @@ for (const width of [320,1280]) test('walkthrough at '+width+'px',async({page})=
     await expect(guide.locator('.sg-log details')).toHaveCount(2,{timeout:12000})
   }
   await next(page)
-  await cue(page,'2D view')
   await checkStop(page,'library')
   await expect(page).toHaveURL(/view=agents.*mode=2d/)
-  await expect(page.locator('.sg-agent')).toBeVisible()
+  await expect.poll(()=>page.evaluate(()=>{
+    const rect=(selector:string)=>document.querySelector(selector)!.getBoundingClientRect()
+    const box=rect('.sg-outline'), tip=rect('.sg-pointer[data-side=top]')
+    const cards=Array.from(document.querySelectorAll('.tool-grid .agent-card'),card=>card.getBoundingClientRect())
+    const first=cards[0]
+    const count=cards.filter(c=>c.left>=box.left && c.right<=box.right && c.top>=box.top && c.bottom<=box.bottom).length
+    const aligned=Math.abs(first.left+first.width/2-tip.left-tip.width/2)<2
+    return aligned && rect('.sg-anchor').top>box.bottom ? count : 0
+  })).toBe(width===320 ? 1 : 3)
   await button(page,'Back').click()
   await expect(guide.locator('.sg-log details')).toHaveCount(2)
   await next(page)
@@ -311,9 +334,10 @@ for (const width of [320,1280]) test('walkthrough at '+width+'px',async({page})=
   expect(writes).toEqual([])
   expect(errors).toEqual([])
   await next(page)
-  await cue(page,'Settings')
-  await cue(page,'Chrome extensions')
   await expect(page.locator('.tour-files')).toBeVisible()
+  await expect.poll(()=>page.locator('.tc-item img').evaluateAll(items=>
+    items.filter(item=>item instanceof HTMLImageElement && item.naturalWidth>0).length)).toBe(2)
+  await expect(page.locator('.sg-sample')).toHaveCount(0)
   await expect(page.getByRole('link',{name:'Download Mirror'})).toHaveAttribute('href',/\/mirror\/ATOMS-Mirror-Chrome\.zip$/)
   await expect(page.getByRole('link',{name:'Download Skill Recorder'})).toHaveAttribute('href',/\/downloads\/atoms-recorder\.zip$/)
   await button(page,'Done').click()

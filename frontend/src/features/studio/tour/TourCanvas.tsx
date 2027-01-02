@@ -132,24 +132,26 @@ export default function TourCanvas({step,count,back,dismiss,forward,runs,record}
   const chat=step==='pip' && editing
   const latest=runs[0]
   const result=testing && latest && !running && latest.edit===tool
-  const sidebar=chat || history || result
+  const sidebar=!!(chat || history || result)
+  const spotlight = building || running ? 'graph' : sidebar ? 'detail' : testing ? 'run' : 'assistant'
+  const launch = building || spotlight==='run'
   const config:Config=tool ? {...defaults,tools:[tool]} : defaults
   const state:Tracker=result?{...initial,phase:'review',config}:initial
   const labels=supplierBlocks(config,t)
   const part=order[visible]
   const runTip = t('Nhấn Chạy để kiểm tra hai hợp đồng mẫu. Không gửi email.','Click Run to check two sample contracts. No email will be sent.')
   const heading = building ? t('Đang tạo agent','Building your agent')
-    : history ? t('Xem lại từng lần chạy','Revisit any run in Activity')
+    : history ? t('Xem lại từng lần chạy','Review past runs')
     : chat ? t('Chỉnh quy trình cùng Pip','Edit the workflow with Pip')
     : !testing ? t('Hỏi Pip ngay trên Canvas','Ask Pip about this workflow')
     : running ? t('Đang ghép hồ sơ…','Matching supplier records…')
     : result ? t('Bảng đã sẵn sàng để kiểm tra','Your sheet is ready for review')
-    : t('Chạy thử agent','Try your new agent')
+    : t('Chạy thử agent','Run your agent')
   const tip = building ? part ? labels[part].title+' · '+labels[part].subtitle : t('Đã kết nối các bước.','All modules connected.')
-    : history ? t('Mở bản ghi để xem kết quả. Trong Studio, vào Kho lưu trữ › Hoạt động.','Expand a run to inspect its output. In Studio, go to Archive › Activity.')
+    : history ? t('Mở bản ghi để xem kết quả. Trong Studio, vào Kho lưu trữ › Hoạt động.','Open a run to see its results. Find past runs in Archive › Activity.')
     : chat ? tool ? t('Bản mẫu đã thay đổi. Quay lại để chạy thử.','The sample graph changed. Go back to run it again.')
       : t('Thử thêm một bước rồi xem thay đổi trên sơ đồ.','Try adding a step and watch the graph change.')
-    : !testing ? t('Mở Pip để hỏi về một bước hoặc thay đổi cách lọc.','Open Pip to explain a step, add a filter or change the sort order.')
+    : !testing ? t('Mở Pip để hỏi về một bước hoặc thay đổi cách lọc.','Ask Pip to explain a step or change how the agent works.')
     : running ? t('Đang tạo bảng từ hai hợp đồng mẫu.','Preparing a sheet from two sample contracts.')
     : result ? t('Agent dừng để bạn kiểm tra trước khi soạn thư.','The agent pauses for your review before drafting reminders.')
     : runTip
@@ -194,7 +196,7 @@ export default function TourCanvas({step,count,back,dismiss,forward,runs,record}
     else forward()
   }
 
-  return <div className="sg-stage" data-building={building} data-side={!!sidebar} ref={root}>
+  return <div className="sg-stage" data-building={building} data-spot={spotlight} data-launch={launch} ref={root}>
     <div className="sg-bar">
       <Layers/><b>{name}</b><small>{t('Bản mẫu','Sample')}</small>
       {step==='pip' && <button className="sg-tool" aria-expanded={chat} onClick={()=>edit(!editing)}><Pip motion="idle"/>Pip</button>}
@@ -209,30 +211,34 @@ export default function TourCanvas({step,count,back,dismiss,forward,runs,record}
           onCommand={empty} addSkill={empty} closeSkills={empty} onTask={empty}/>
         {building && part && <Placer node={part}/>}
       </div>
-      {sidebar && <div className="sg-detail" key={step}>
+      {sidebar && <div className="sg-detail-wrap" key={step}><div className="sg-detail">
         {history ? <ActivityLog runs={runs}/> : chat ? <PipEditor applied={tool} apply={apply}/> : <Sheet edit={latest.edit}/>}
-      </div>}
+      </div></div>}
     </div>
-    <section className="sg-panel sg-dock" data-launch={building || (testing && !result)}>
-      {count}
-      <div className="sg-coach" aria-live="polite">
-        <div className="sg-instruction" key={step}>
-          <h2 id="studio-guide-title">{heading}</h2>
-          <p>{tip}</p>
-          {building && <Assembly reveal={reveal} finish={forward}/>}
+    <div className="sg-hint" key={launch?'launch':step+spotlight}>
+      <section className="sg-panel sg-dock">
+        <div className="sg-coach" aria-live="polite">
+          <div className="sg-instruction" key={step}>
+            <h2 id="studio-guide-title">{heading}</h2>
+            <p>{tip}</p>
+          </div>
+          {/* Reserve the wrapped Run hint before the graph is fitted to the available height. */}
+          {building && <p className="sg-run-space" aria-hidden>{runTip}</p>}
         </div>
-        {/* Reserve the wrapped Run hint before the graph is fitted to the available height. */}
-        {building && <p className="sg-run-space" aria-hidden>{runTip}</p>}
-      </div>
-      <div className="sg-buttons">
-        {back}
-        {result && <button onClick={()=>run(true)} aria-label={t('Chạy lại','Run again')}><RotateCcw/></button>}
-        <button className="sg-next" disabled={running} onClick={advance}>
-          {testing && !result ? running ? <LoaderCircle className="supplier-spinner"/> : <CirclePlay/> :
-            step==='pip'&&!chat ? <Pip motion="idle"/> : chat ? <Activity/> : null}
-          {cta}{(building||history||result)&&<ArrowRight/>}
-        </button>
-      </div>
-    </section>
+        <div className="sg-buttons">
+          {count}
+          {building && <Assembly reveal={reveal} finish={forward}/>}
+          {back}
+          {result && <button onClick={()=>run(true)} aria-label={t('Chạy lại','Run again')}><RotateCcw/></button>}
+          {!launch && <button className="sg-next" disabled={running} onClick={advance}>
+            {running ? <LoaderCircle className="supplier-spinner"/> :
+              step==='pip'&&!chat ? <Pip motion="idle"/> : chat ? <Activity/> : null}
+            {cta}{(history||result)&&<ArrowRight/>}
+          </button>}
+        </div>
+      </section>
+    </div>
+    {launch && <button className="sg-next sg-launch" onClick={advance}
+      aria-describedby="studio-guide-title">{building ? <>{cta}<ArrowRight/></> : <><CirclePlay/>{cta}</>}</button>}
   </div>
 }

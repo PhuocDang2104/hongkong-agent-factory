@@ -1,20 +1,20 @@
 import { lazy, Suspense, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, ChevronRight, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react'
 import { Pip } from '../recorder/workspace/Pip'
 import { useLanguage } from '../language'
 import { cutout, outline, place, type Box, type Size } from './place'
-import { walkPath, type WalkPage as Page } from './walkPath'
+import type { WalkPage as Page } from './walkPath'
 import { TourCover } from './TourCover'
 import { CopyDemo } from './CopyDemo'
 import { MirrorDemo } from './MirrorDemo'
-import { AgentDemo, PromptDemo } from './TourIllustrations'
+import { PromptDemo } from './TourIllustrations'
 import type { SampleRun } from './TourCanvas'
 import './studio-walkthrough.css'
 
-const TourCanvas = lazy(() => import('./TourCanvas'))
+const loadCanvas = () => import('./TourCanvas')
+const TourCanvas = lazy(loadCanvas)
 type Action = 'skip' | 'own' | 'downloads'
 type Props = { navigate: (page: Page) => void; close: (action: Action) => void }
-type Journey = { index:number; cues:ReturnType<typeof walkPath>; exit?:Exclude<Action,'skip'> }
 type Lesson = {
   id:'request'|'show'|'ideas'|'library'
   page:Exclude<Page,'canvas'>
@@ -53,11 +53,11 @@ function lessons(t:ReturnType<typeof useLanguage>['t']):Stop[] {
     {id:'pip',page:'canvas'},
     {id:'history',page:'canvas'},
     {
-      id:'library', page:'agents', area:t('Agent › Chế độ 2D','Agents › 2D workspace'),
-      target:'.agent-card', compact:'.agent-dimensions button[aria-pressed="true"]',
-      title:t('Quản lý agent của bạn','Manage your agents'),
-      text:t('Mở thẻ để chỉnh sửa quy trình, xem trạng thái hoặc chạy lại agent đã lưu.',
-        'Open a card to edit its workflow, check its status or run a saved agent again.'),
+      id:'library', page:'agents', area:'',
+      target:'.tool-grid .agent-card', compact:'.agent-dimensions button[aria-pressed="true"]',
+      title:t('Quản lý tất cả agent','Manage all your agents'),
+      text:t('Mở thẻ để chỉnh sửa quy trình. Chọn Chạy để chạy lại agent.',
+        'Open a card to edit its workflow, or select Run to start it again.'),
       next:t('Tiện ích','Extensions'),
     },
   ]
@@ -115,11 +115,10 @@ export function StudioWalkthrough(props:Props) {
 function TourSteps({navigate,close}:Props) {
   const {t} = useLanguage()
   const [stops] = useState(()=>lessons(t))
-  const [{index,cues,exit},setJourney] = useState<Journey>(()=>{
+  const [index,setIndex] = useState(()=>{
     const resume=stops.findIndex(s=>s.id===history.state?.studioWalkthrough)
-    return {index:Math.max(0,resume),cues:resume<0 ? walkPath(undefined,'assistant') : []}
+    return Math.max(0,resume)
   })
-  const cue=cues[0]
   const step = stops[index]
   const last = index===stops.length-1
   const modal = useRef<HTMLDialogElement>(null)
@@ -142,16 +141,12 @@ function TourSteps({navigate,close}:Props) {
   }
   function go(to:number) {
     if(to<0 || to>=stops.length)return
-    setJourney({index:to,cues:walkPath(step.page,stops[to].page)})
+    setIndex(to)
   }
-  function finish(action:Exclude<Action,'skip'>){
-    setJourney({index,cues:walkPath(step.page,action==='downloads'?'settings':'assistant'),exit:action})
+  function finish(action:Exclude<Action,'skip'>) {
+    navigate(action==='downloads'?'settings':'assistant')
+    leave(action)
   }
-  function proceed() {
-    if(exit && cues.length===1) return leave(exit)
-    setJourney(current=>current.cues[0]===cue ? {...current,cues:current.cues.slice(1)} : current)
-  }
-  const nextCue=useEffectEvent(proceed)
   function forward() {
     if(last) finish('downloads')
     else go(index+1)
@@ -163,7 +158,8 @@ function TourSteps({navigate,close}:Props) {
   },[])
 
   useLayoutEffect(()=>{
-    const page=cue ? cue.open : step.page
+    const page=step.page
+    if(step.id==='show'||step.id==='ideas') void loadCanvas()
     if(page && currentPage.current!==page) {
       currentPage.current=page
       visit(page)
@@ -174,12 +170,15 @@ function TourSteps({navigate,close}:Props) {
         history.replaceState({...history.state,studioWalkthrough:step.id,studioRuns:runs},'')
     }
     remember()
-    if(!cue && step.page==='canvas')return
+    if(step.page==='canvas') {
+      setFrame(undefined)
+      setForm(null)
+      return
+    }
     const card=panel.current!
     card.scrollTop=0
     next.current?.focus({preventScroll:true})
     let raf=0, previous='', scrolled:HTMLElement | undefined
-    let visibleFor=0, tick=performance.now()
     const start=performance.now()
     const measure=()=>{
       if(!dialog.open) return
@@ -188,14 +187,13 @@ function TourSteps({navigate,close}:Props) {
       const view:Size={width:dialog.clientWidth,height:dialog.clientHeight}
       const size:Size={width:card.offsetWidth,height:card.offsetHeight}
       const find=(selector:string)=>document.querySelector<HTMLElement>(selector)
-      const lesson=step.page==='canvas'?undefined:step
-      const node=cue ? find(cue.target) : lesson && find(lesson.target)
-      const pad=!cue && step.id==='request'?9:5
-      if(!cue && step.id==='request') setForm(node??null)
+      const node=find(step.target)
+      const pad=step.id==='request'||step.id==='library'?9:5
+      if(step.id==='request' && node!==scrolled)setForm(node)
       let target=node
       let lit=node && outline(node.getBoundingClientRect(),view,pad)
-      if(!cue && lesson?.compact && (!lit || !layout(lit,size,view).side)) {
-        target=find(lesson.compact)??node
+      if(step.compact && (!node || step.id!=='library' && (!lit || !layout(lit,size,view).side))) {
+        target=find(step.compact)??node
         if(step.id==='show' && target && !layout(outline(target.getBoundingClientRect(),view,pad),size,view).side)
           target=find('.pa-modes button[aria-pressed=true]')??target
       }
@@ -204,13 +202,26 @@ function TourSteps({navigate,close}:Props) {
         scrolled=target
       }
       lit=target && outline(target.getBoundingClientRect(),view,pad)
-      if (cue) {
-        const now=performance.now()
-        if (!document.hidden && (lit || now-start>=320)) visibleFor+=Math.min(now-tick,200)
-        tick=now
-        if (visibleFor>=cue.hold) { nextCue(); return }
+      // Highlight only cards that actually share the first row. The pointer
+      // stays centred on the first agent, including after responsive reflow.
+      if(step.id==='library' && node && lit) {
+        const first=node.getBoundingClientRect()
+        const row=Array.from(document.querySelectorAll(step.target)).slice(0,3)
+          .map(item=>item.getBoundingClientRect()).filter(rect=>Math.abs(rect.top-first.top)<2)
+        const right=Math.max(...row.map(rect=>rect.right))
+        const bottom=Math.max(...row.map(rect=>rect.bottom))
+        lit=outline({left:first.left,top:first.top,width:right-first.left,height:bottom-first.top},view,pad)
       }
       const measured=layout(lit??undefined,size,view)
+      if(step.id==='library' && lit && node) {
+        const first=node.getBoundingClientRect()
+        const center=first.left+first.width/2
+        const left=Math.max(12,Math.min(center-size.width/2,view.width-size.width-12))
+        const top=lit.top+lit.height+16
+        measured.card={left,top}
+        measured.side='top'
+        measured.offset=center-left
+      }
       const value=JSON.stringify(measured)
       if(previous===value || !lit && performance.now()-start<220) return
       previous=value
@@ -218,8 +229,11 @@ function TourSteps({navigate,close}:Props) {
     }
     measure()
     return ()=>cancelAnimationFrame(raf)
-  },[step,cue,runs])
+  },[step,runs])
 
+  const anchor=frame && {...frame.card,...(last && {
+    '--sg-room':`max(120px,calc(100dvh - ${frame.card.top+9}px))`,
+  })}
   const side=frame?.side
   const pointer=side==='top'||side==='bottom'?{left:frame?.offset}:{top:frame?.offset}
   const count=<span className="sg-count" aria-label={t('Bước ','Step ')+(index+1)+t(' trên ',' of ')+stops.length}>
@@ -229,17 +243,12 @@ function TourSteps({navigate,close}:Props) {
     <ArrowLeft aria-hidden/><span>{t('Quay lại','Back')}</span>
   </button>
   const dismiss=<button className="sg-skip" aria-label={skip} title={skip} onClick={()=>leave('skip')}><X/></button>
-  return <dialog ref={modal} className="studio-guide" data-stop={cue?undefined:step.id}
-    data-cue={cue?.label} data-phase={cue ? cue.open?'arrive':'point' : 'explain'}
+  return <dialog ref={modal} className="studio-guide" data-stop={step.id}
     aria-labelledby="studio-guide-title"
     onCancel={e=>{e.preventDefault();leave('skip')}}
     onKeyDown={e=>{
       e.stopPropagation()
       if(e.ctrlKey||e.altKey||e.metaKey||e.repeat) return
-      if(cue) {
-        if(e.key==='ArrowRight') { e.preventDefault();proceed() }
-        return
-      }
       if(e.key==='ArrowLeft' && index>0) { e.preventDefault();go(index-1) }
       if(e.key==='ArrowRight' && !last) {
         e.preventDefault()
@@ -248,29 +257,21 @@ function TourSteps({navigate,close}:Props) {
         else forward()
       }
     }}>
-    {!cue && step.page==='canvas' ?
+    {step.page==='canvas' ?
       <Suspense fallback={<div className="sg-loading" id="studio-guide-title" role="status"><Pip motion="working"/>Canvas…{dismiss}</div>}>
         <TourCanvas step={step.id} count={count} back={back} dismiss={dismiss} forward={forward} runs={runs} record={record}/>
       </Suspense> : <>
       <div className="sg-shade" style={frame?.lit ? {clipPath:cutout(frame.view,frame.lit)} : undefined}/>
       {frame?.lit && <div className="sg-outline" style={frame.lit}/>}
-      <div className="sg-anchor" key={cue ? cue.label : step.id} style={frame?.card} data-ready={!!frame}>
+      <div className="sg-anchor" key={step.id} style={anchor} data-ready={!!frame}>
         {side && <i className="sg-pointer" data-side={side} style={pointer}/>}
-        {cue ? <section className="sg-waypoint" ref={panel}>
-          <button ref={next} onClick={proceed} aria-label={'Continue to '+cue.label}>
-            <Pip motion="idle"/>
-            <span id="studio-guide-title" role="status">{cue.label}</span>
-            <ChevronRight aria-hidden/>
-          </button>
-          <button className="sg-close" aria-label={skip} title={skip} onClick={()=>leave('skip')}><X/></button>
-        </section> : step.page!=='canvas' && <section className="sg-panel" ref={panel}>
-          <header><span className="sg-path">{step.area}</span>{dismiss}</header>
+        <section className="sg-panel" ref={panel}>
+          {step.area ? <header><span className="sg-path">{step.area}</span>{dismiss}</header> : dismiss}
           <h2 id="studio-guide-title">{step.title}</h2>
           <p id="studio-guide-description" className={step.id==='show'||step.id==='ideas'?'cp-sr':undefined}>{step.text}</p>
           {step.id==='request' && <PromptDemo form={form}/>}
           {step.id==='show' && <CopyDemo tool="recorder"/>}
           {step.id==='ideas' && <MirrorDemo askToBuild/>}
-          {step.id==='library' && <AgentDemo/>}
           <footer>
             {count}
             {index>0 && back}
@@ -279,7 +280,7 @@ function TourSteps({navigate,close}:Props) {
             </button>
           </footer>
           {last && <button className="sg-own" onClick={()=>finish('own')}>{t('Bắt đầu với việc của tôi','Start with my own task')}</button>}
-        </section>}
+        </section>
       </div>
     </>}
   </dialog>

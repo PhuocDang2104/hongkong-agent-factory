@@ -1,5 +1,13 @@
 # Nghiệm thu ATOMS
 
+## Khung hướng dẫn Product Tour và tiện ích Chrome · 02/01/2027
+
+- Tour chuyển thẳng đến màn hình cần thao tác. Mỗi bước trên Canvas có khung và chú thích riêng cho sơ đồ, nút Run, kết quả, Pip và lịch sử. Khi chuyển từ lắp ghép sang Run, sơ đồ và nút chính giữ nguyên vị trí.
+- Trong Agents 2D, khung bao ba thẻ đầu trên desktop. Trên màn hình hẹp, khung theo số thẻ vừa hàng đầu. Chú thích nằm dưới hàng và trỏ vào tâm thẻ thứ nhất. Nếu thiếu agent, tour bổ sung thẻ mẫu tạm thời. Các thẻ này không ghi dữ liệu hay chạy tác vụ.
+- Màn hình cuối hiển thị riêng Mirror và Skill Recorder, mỗi tiện ích có hình minh họa, ví dụ, hướng dẫn cài và liên kết tải.
+- Trên máy chủ dự án, TypeScript, ESLint, 558 kiểm thử frontend và 10 ca Playwright đều đạt với dữ liệu mẫu. Đã kiểm tra phím tắt, giảm chuyển động, quay lại, chạy lại sau khi chỉnh bộ lọc, hai bản ghi lịch sử và bảo toàn bản nháp cũ.
+- Đã đo 11 trạng thái ở 8 kích thước từ 320 × 640 đến 1920 × 900 px cho tiếng Anh nền sáng và tiếng Việt nền tối. Cả 176 lượt kiểm tra đều đạt. Chú thích nằm trong màn hình và không che vùng được đánh dấu.
+
 ## Lời mời của Pip và thanh điều khiển Product Tour · 02/01/2027
 
 - Khi Mirror đề xuất quy trình, Pip hỏi người dùng có muốn tự động hóa các bước đó hay không. Người dùng vẫn chọn **Approve build** để tạo bản mẫu. Phần xem trước trong hướng dẫn cài tiện ích giữ nguyên lời giải thích.
