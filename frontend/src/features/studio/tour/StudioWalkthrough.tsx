@@ -1,7 +1,7 @@
 import { useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, ChevronRight, Play, X } from 'lucide-react'
 import { Pip } from '../recorder/workspace/Pip'
-import { guidePreview } from '../deployment'
+import { productTourEnabled } from '../deployment'
 import { cutout, outline, place, type Box, type Size } from './place'
 import { requestButton, requestCard, walkPath, type WalkPage as Page } from './walkPath'
 import { chatId, chatName, chatPrompt } from './requests'
@@ -202,7 +202,7 @@ function TourSteps({navigate,close,hasAgent}:Props) {
       const view:Size={width:dialog.clientWidth,height:dialog.clientHeight}
       const size:Size={width:card.offsetWidth,height:card.offsetHeight}
       const find=(selector?:string)=>selector?document.querySelector<HTMLElement>(selector):null
-      const sample = guidePreview && canvas && new URLSearchParams(location.search).get('project')===chatId
+      const sample = productTourEnabled && canvas && new URLSearchParams(location.search).get('project')===chatId
       const output=sample ? find('.workflow-editor .canvas-artifact') : null
       const node=cue ? find(cue.target) : output ?? find(step.target)
       let target=node
@@ -280,7 +280,7 @@ function TourSteps({navigate,close,hasAgent}:Props) {
   const canRun=frame?.action==='run'
   const running=frame?.action==='running'
   function runSample(){
-    if (!canRun || !guidePreview || new URLSearchParams(location.search).get('project')!==chatId) return
+    if (!canRun || !productTourEnabled || new URLSearchParams(location.search).get('project')!==chatId) return
     document.querySelector<HTMLButtonElement>('.workflow-editor .flow-run:enabled')?.click()
   }
   function openSheet(){

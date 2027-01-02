@@ -39,14 +39,15 @@ export function routeRequest(request: string, skills: Choice[] = []) {
 }
 export type Workspace = { sessions: Session[]; current: string; version: number }
 export const storageKey = scoped('atomix.workspace.v1')
-export const starter: Session = guidePreview ? {
+export const chatExample: Session = {
   id:chatId, deskSince:0, messages:[],
   versions:[{
     spec:{...template('requests'), title:chatName, fields:[{name:'Item',type:'text'},{name:'Quantity',type:'number'}],
       layout:'Table',csv:true,summary:false,accent:'green'},
     request:chatPrompt,started:0,checkpoints:[],
   }],
-} : {
+}
+export const starter: Session = guidePreview ? chatExample : {
   id: 'industry-radar',
   deskSince: 0,
   versions: [

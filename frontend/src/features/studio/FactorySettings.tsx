@@ -112,14 +112,23 @@ export function FactorySettings({ evening, night, motion, animate, quality, setQ
               </div>
               <SharedSettings />
               {!privateWorkspace && <ModelProfiles />}
-              {!privateWorkspace && <div className="settings-row">
+              {openExtensions && <div className="settings-row">
                 <Puzzle aria-hidden />
                 <div>
-                  {guidePreview ? 'Chrome extensions' : t('Hướng dẫn cài Mirror', 'Mirror setup guide')}
-                  <small>{guidePreview ? 'Learn when to use Mirror or Skill Recorder and how to set them up.' : t('Mở lại trang giới thiệu để cài hoặc quản lý ca ghi', 'Reopen the welcome page to install it or manage a session')}</small>
+                  {t('Tiện ích Chrome', 'Chrome extensions')}
+                  <small>{t('Xem ví dụ và cách cài Mirror hoặc Skill Recorder.', 'Learn when to use Mirror or Skill Recorder and how to set them up.')}</small>
                 </div>
-                <button className="settings-account" data-open-extensions={guidePreview || undefined}
-                  onClick={openExtensions ?? (()=>location.assign('/?view=mirror-setup&from=settings'))}>
+                <button className="settings-account" data-open-extensions onClick={openExtensions}>
+                  {t('Mở', 'Open')}
+                </button>
+              </div>}
+              {!privateWorkspace && !guidePreview && <div className="settings-row">
+                <Puzzle aria-hidden />
+                <div>
+                  {t('Hướng dẫn cài Mirror', 'Mirror setup guide')}
+                  <small>{t('Mở lại trang giới thiệu để cài hoặc quản lý ca ghi', 'Reopen the welcome page to install it or manage a session')}</small>
+                </div>
+                <button className="settings-account" onClick={()=>location.assign('/?view=mirror-setup&from=settings')}>
                   {t('Mở', 'Open')}
                 </button>
               </div>}

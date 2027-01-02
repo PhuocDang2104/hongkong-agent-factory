@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom'
 import { removeProjectChat } from './conversation'
-import { guidePreview, paQueryEnabled } from './deployment'
+import { guidePreview, paQueryEnabled, productTourEnabled } from './deployment'
 import { chatId } from './tour/requests'
 import { PracticeCard, PracticeTip } from './tour/PracticeCard'
 import { describeView } from './agentGuide'
@@ -76,7 +76,7 @@ function identity(session: Session, record: RecordState | undefined, vi: boolean
   const spec = session.versions.at(-1)!.spec
   const skills = session.skills ?? []
   const text = clean([spec.title, ...skills.map(skill => pickName(skill)), ...(record?.workflow?.nodes.map(n => n.data.skill) ?? [])].join(' '))
-  if (guidePreview && session.id===chatId)
+  if (productTourEnabled && session.id===chatId)
     return {from:MessageSquare,to:Table2,hue:215,description:'Puts each item and quantity in a new row.'}
   if (action === 'radar' || action === 'digest')
     return { from: Rss, to: Newspaper, hue: 215, description: action === 'radar'
@@ -158,7 +158,7 @@ function AgentCard({ session, now, actions, table }: { table?: boolean; session:
   const detailsId = useId()
   const last = record?.history[0]
   const running = ops.working === id
-  const guide = guidePreview && desk && !table && !tracker && desk.version>0
+  const guide = (guidePreview || (productTourEnabled && id===chatId)) && desk && !table && !tracker && desk.version>0
   const detail = guide && help && desk ? describeView({ desk, record }, vi) : undefined
   const pending = building(rev) && id !== starter.id
   const status = running ? 'Running' : !desk ? 'Paused' : pending ? 'Building' : rev.error || record?.pendingReview || (current && ['checkpoint','review','drafts'].includes(current.phase)) ? 'Review' : 'Ready'

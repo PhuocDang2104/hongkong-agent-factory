@@ -40,7 +40,7 @@ import { FactorySettings } from './FactorySettings'
 import { pressFeedback, usePresence } from './factoryMotion'
 import { PersonalAssistant } from './PersonalAssistant'
 import { CanvasAssistant } from './SharedAssistant'
-import { guidePreview, paQueryEnabled, privateWorkspace, recorderEnabled, recorderWorkspaceEnabled } from './deployment'
+import { guidePreview, productTourEnabled, paQueryEnabled, privateWorkspace, recorderEnabled, recorderWorkspaceEnabled } from './deployment'
 import { FirstAgent, QuickStartLink } from './tour/FirstAgent'
 import { StudioWalkthrough } from './tour/StudioWalkthrough'
 import { Extensions, type ExtensionPanel } from './tour/Extensions'
@@ -238,8 +238,8 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
   const backLabel = t('Về Agent của tôi', 'Back to My agents')
   // Each Home press requests a fresh arrival, even when Agents is already open.
   const [arrival, setArrival] = useState(entry === 'agents' && params.get('intro') === '1' && params.get('mode') !== '2d' ? 1 : 0)
-  const [tour, setTour] = useState(() => !guidePreview && tourEnabled && tourPending(location.search, history.state?.factoryTour))
-  const [walking, walk] = useState(() => guidePreview && !guide && (params.get('walk')==='1' || !!history.state?.studioWalkthrough))
+  const [tour, setTour] = useState(() => !productTourEnabled && tourEnabled && tourPending(location.search, history.state?.factoryTour))
+  const [walking, walk] = useState(() => productTourEnabled && !guide && (params.get('walk')==='1' || !!history.state?.studioWalkthrough))
   const [previewSheet,previewResult]=useState(()=>{
     if(!guidePreview || params.get('example')!=='result') return
     const messages=chatInput.split('\n')
@@ -247,7 +247,7 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
   })
   const [extensionPanel,openExtensions] = useState<ExtensionPanel | undefined>(()=>{
     const ext=params.get('extension')
-    return guidePreview && (ext==='mirror'||ext==='recorder') ? ext : undefined
+    return productTourEnabled && (ext==='mirror'||ext==='recorder') ? ext : undefined
   })
   function dismissExtensions(){
     const url=new URL(location.href)
@@ -282,7 +282,7 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
   const inAssistant = page === 'Assistant' || page === 'Recorder'
   const mirror = useMirror(page, language)
   const [suggestions, setSuggestions] = useState(params.get('mode') === 'suggestions' && params.get('new') !== '1')
-  const inbox = useSuggestionInbox(mirror, paQueryEnabled && !recorderWorkspaceEnabled, page === 'Assistant' && suggestions)
+  const inbox = useSuggestionInbox(mirror, paQueryEnabled && !recorderWorkspaceEnabled, page === 'Assistant' && suggestions, walking)
   const suggestionHint = inbox.notice?.unread ? t('Có gợi ý mới', 'New suggestions') : undefined
   const pageChatShortcut = !inAssistant && !recorderWorkspaceEnabled
   const [assistant, openAssistant] = useState(false)
@@ -632,7 +632,7 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
     setTour(false)
     if (startTask) void visitPip(false).then(() => requestAnimationFrame(() => document.getElementById('lr-message')?.focus()))
   }
-  const demoDesk = guidePreview && ops.desks.find(d=>d.id===chatId && d.version>0 && !ops.records[d.id]?.pendingReview)
+  const demoDesk = productTourEnabled && !data.bank && ops.desks.find(d=>d.id===chatId && d.version===1 && !ops.records[d.id]?.pendingReview)
   function showSection(section:WalkPage) {
     if(section==='assistant' || section==='suggestions') {
       void visitPip(section==='assistant', section==='suggestions')
@@ -752,7 +752,7 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
   }, [page, flat, editor, view, arrival, lobby, focus, evening, motion, quality, occupants, links, mode.activity, currentBay, labelKey])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (guidePreview && document.querySelector('.tour-card:modal,.studio-guide:modal')) return
+      if (productTourEnabled && document.querySelector('.tour-card:modal,.studio-guide:modal')) return
       if (e.key === 'Escape' && !assistant && !e.defaultPrevented) {
         if (side === 'QuerySkills') show('Query')
         else if (side || selected) show('')
@@ -792,7 +792,7 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
             : page === 'Agents' && flat ? t('Tìm agent', 'Search agents') : t('Tìm kiếm trong Factory', 'Search workspace')}
           onFilter={page === 'Skills/Tools' ? filterSkills : filterAgents} />
         <span className="flex" />
-        {guidePreview && !guide && !walking && <QuickStartLink open={()=>walk(true)}/>}
+        {productTourEnabled && !guide && !walking && <QuickStartLink open={()=>walk(true)}/>}
         {!connected && <span role="status">{t('Ngoại tuyến', 'Offline')}</span>}
         <Notifications work={work} ops={ops} inspect={openDesk} activity={() => show('Activity')}
           pip={inbox.notice && { ...inbox.notice, open: () => void visitPip(false, true) }} />
@@ -1048,8 +1048,8 @@ function StudioView({ data, now, connected, initial: workshop }: ReadyProps & {i
             </Suspense>
           ) : page === 'Settings' ? (
             <FactorySettings evening={evening} night={night} motion={motion} animate={animate}
-              openExtensions={guidePreview ? ()=>openExtensions('both') : undefined}
-              quality={quality} setQuality={setQuality} startTour={guidePreview ? () => walk(true) : tourEnabled ? () => setTour(true) : undefined} />
+              openExtensions={productTourEnabled ? ()=>openExtensions('both') : undefined}
+              quality={quality} setQuality={setQuality} startTour={productTourEnabled ? () => walk(true) : tourEnabled ? () => setTour(true) : undefined} />
           ) : (
             !sceneVisible && page !== 'Office' && <DirectoryPage key={page} {...actions} page={page} filter={agentFilter}
               view={listView} index={archiveView} />

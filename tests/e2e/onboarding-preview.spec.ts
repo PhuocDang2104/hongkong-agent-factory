@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 
 const origin = new URL(process.env.ATOMS_FACTORY_PUBLIC_URL ?? 'http://localhost:8080')
-test.skip(process.env.VITE_GUIDE_PREVIEW !== 'true' || !['127.0.0.1','localhost'].includes(origin.hostname),
-  'Opt-in local onboarding preview only')
+const hosted = process.env.ATOMS_TEST_PUBLIC_TOUR === '1' && origin.protocol==='https:'
+const preview = process.env.VITE_GUIDE_PREVIEW === 'true' && ['127.0.0.1','localhost'].includes(origin.hostname)
+test.skip(!hosted && !preview,'Opt in to the local preview or public Studio walkthrough')
 test.use({storageState:{cookies:[],origins:[]}, reducedMotion:'reduce', channel:process.env.ATOMS_PREVIEW_CHANNEL})
 
 const button=(page:Page,name:string)=>page.getByRole('button',{name,exact:true})
@@ -21,6 +22,8 @@ async function checkStop(page:Page,id:string) {
   })).toBe(true)
 }
 
+test.describe('Standalone preview routes',()=>{
+test.skip(!preview, 'Local fixture links only')
 test('the intro waits for Start tour, including replay and skip',async({page})=>{
   await page.goto('/')
   await expect(page.getByRole('heading',{name:'Welcome to ATOMS'})).toBeVisible()
@@ -146,6 +149,8 @@ test('Teams and Excel highlight matching rows automatically, then follow user se
   await expect(result).toHaveCount(0)
 })
 
+})
+
 async function seedOldDraft(page:Page) {
   const draftKey='atomix.flow.v1.desk:chat-to-excel'
   const previous=JSON.stringify({graph:{
@@ -161,6 +166,7 @@ async function seedOldDraft(page:Page) {
 }
 
 test('the previous local template runs on Canvas with or without the guide',async({page})=>{
+  test.skip(!preview, 'Local fixture links only')
   const {draftKey,previous}=await seedOldDraft(page)
   await page.goto('/?view=canvas&project=chat-to-excel')
   await expect(page.locator('.workflow-editor')).toContainText('Item and quantity')
@@ -187,7 +193,12 @@ for (const width of [320,1280]) test('walkthrough at '+width+'px',async({page})=
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.setViewportSize({width,height:width===320?640:800})
   const {draftKey,previous}=await seedOldDraft(page)
-  await page.goto('/?view=welcome')
+  if(hosted){
+    await page.goto('/?view=agents&mode=2d')
+    await expect(page.locator('.tour-intro,.studio-guide')).toHaveCount(0)
+    await button(page,'Product tour').click()
+    await expect(page.getByRole('heading',{name:'Welcome to ATOMS'})).toBeVisible()
+  } else await page.goto('/?view=welcome')
   await button(page,'Start tour').click()
   const guide=page.locator('.studio-guide')
   await cue(page,'Assistant')
@@ -258,9 +269,17 @@ for (const width of [320,1280]) test('walkthrough at '+width+'px',async({page})=
   await cue(page,'Settings')
   await cue(page,'Chrome extensions')
   await expect(page.locator('.tour-files')).toBeVisible()
-  await expect(page.getByRole('link',{name:'Download Mirror'})).toHaveAttribute('href','https://atoms-hongkong.duckdns.org/mirror/ATOMS-Mirror-Chrome.zip')
-  await expect(page.getByRole('link',{name:'Download Skill Recorder'})).toHaveAttribute('href','https://atoms-hongkong.duckdns.org/downloads/atoms-recorder.zip')
+  await expect(page.getByRole('link',{name:'Download Mirror'})).toHaveAttribute('href',/\/mirror\/ATOMS-Mirror-Chrome\.zip$/)
+  await expect(page.getByRole('link',{name:'Download Skill Recorder'})).toHaveAttribute('href',/\/downloads\/atoms-recorder\.zip$/)
   await button(page,'Done').click()
   await expect(page).toHaveURL(/view=settings/)
   await expect(page.locator('.studio-guide,.tour-files')).toHaveCount(0)
+  if(hosted && width===1280) {
+    await page.goto('/?view=canvas&project=chat-to-excel')
+    await expect(page.locator('.studio-guide,.tour-intro')).toHaveCount(0)
+    await page.locator('.workflow-editor .flow-run').click()
+    await expect(page.locator('.canvas-artifact')).toContainText('Sheet · 4')
+    await page.locator('.canvas-artifact').click()
+    await expect(page.locator('.request-sheet tbody tr')).toHaveText(['Laptop2','Mouse5','Monitor3','Cable8'])
+  }
 })

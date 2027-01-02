@@ -15,6 +15,9 @@ export const guidePreview = import.meta.env.DEV && import.meta.env.MODE === 'sta
   import.meta.env.VITE_GUIDE_PREVIEW === 'true' && !privateWorkspace && !enterpriseEnabled &&
   typeof location !== 'undefined' && ['127.0.0.1', 'localhost'].includes(location.hostname)
 export const paQueryEnabled = recorderEnabled || guidePreview
+// Public Studio gets the walkthrough, never the preview's mock routes or recorder.
+export const hostedTour = publicStudio && recorderEnabled
+export const productTourEnabled = hostedTour || guidePreview
 // Only the synthetic sheet is also public on the test origin.
 export const sampleSheetEnabled = recorderEnabled || (publicStudio &&
   location.origin === sheetOrigin)

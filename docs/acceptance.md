@@ -31,6 +31,13 @@ Ruff và 847 bài backend trong bộ đã chọn, 57 bài Recorder và 545 bài 
 
 Giới hạn hiện tại gồm bộ nhận diện có thể bỏ sót hoặc che dư, âm thanh gốc khi bật dịch vụ thoại, phần hình ảnh nhỏ có thể bị lược bỏ và quyền đọc ô gốc chỉ mở cho lookup đã ràng buộc. Kết quả tổng hợp không thay thế phép tính theo bộ lọc. Chỉ dùng dữ liệu tổng hợp.
 
+## Product tour trên Studio công khai · 02/01/2027
+
+- Tại `/?view=agents&mode=2d`, bấm **Product tour** rồi **Start tour**. Liên kết `/?view=agents&mode=2d&walk=1` mở thẳng màn chào. Trang chủ, đăng nhập và các công cụ ghi thực vẫn dùng đường dẫn của Studio.
+- Trong phiên khách, **Log requests in Excel** là agent mẫu riêng, giữ nguyên Industry Radar. Kiểm tra bốn dòng kết quả trong tour và tại `/?view=canvas&project=chat-to-excel`. Không cấp agent mẫu cho tài khoản dùng chung. Nếu thiếu agent mẫu, tour giới thiệu cách tạo agent và bỏ qua thao tác chạy.
+- Từ Settings, kiểm tra **Chrome extensions** và trang quản lý Mirror. Hai gói cài lấy từ chính máy chủ đang mở. Khi thử local đặt `VITE_ATOMS_STUDIO_HOST` thành tên miền Studio trong cấu hình riêng.
+- Kiểm tra trước khi gộp đạt TypeScript, ESLint và 72 ca Vitest trong 7 tệp, gồm phạm vi tên miền, chạy mẫu và mở lại Canvas. Để kiểm tra bản công khai, đặt `ATOMS_FACTORY_PUBLIC_URL` thành HTTPS origin của Studio, `ATOMS_TEST_PUBLIC_TOUR=1` và chạy `playwright test onboarding-preview.spec.ts -g walkthrough` trong phiên khách mới.
+
 ## Xem trước onboarding trên máy · 02/01/2027
 
 Kiểm tra riêng phần hiển thị kết quả trên Chrome local sau khi chỉnh viền. Cả ba ca đã chạy đều đạt, gồm rê chuột và dùng bàn phím, đối chiếu dòng trên màn nhỏ và chạy mẫu cũ trong lẫn ngoài tour. Khi cửa sổ nhận tiêu điểm, viền đen ngoài cùng không còn xuất hiện. Rê chuột qua ô Laptop giữ màu xanh lá của dòng đang chọn. Phím Tab vẫn chỉ rõ ô có tiêu điểm.

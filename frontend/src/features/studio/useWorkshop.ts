@@ -5,7 +5,7 @@ import { directEdit, compileEdits, mentionsReview, type Canvas, type ChangeSet }
 import { quickPlan, verbalConfirmation } from './collaboration/commands'
 import type { Tracker, NodePositions } from './supplier/types'
 import { scoped } from './employee'
-import { paQueryEnabled } from './deployment'
+import { hostedTour, paQueryEnabled } from './deployment'
 import { finishTransfer, resolveCanvasRoute, type QueryProject, type PipRequest } from './assistant/queryProject'
 import {readRecipes} from './assistant/recipeLibrary'
 import { buildPipProject, projectAnswer } from './assistant/pipProject'
@@ -33,6 +33,7 @@ import { agentGuide, canvasOutline, type AgentView } from './agentGuide'
 import { duties, type Extra } from './bfsi'
 import {
   advance,
+  chatExample,
   count,
   building,
   loadWorkspace,
@@ -90,8 +91,9 @@ export function withLegacyChat(s: Session): Session {
   }
 }
 const exampleKey = storageKey + (starter.id==='industry-radar'?'.radar':'.'+starter.id)
-function exampleRemoved(){
-  try { return localStorage.getItem(exampleKey+'.removed')==='1' } catch { return false }
+const chatKey = storageKey+'.'+chatExample.id
+function exampleRemoved(key=exampleKey){
+  try { return localStorage.getItem(key+'.removed')==='1' } catch { return false }
 }
 function readExample() {
   const saved = readItems<Message>(exampleKey, m => !!m && ['Query','You'].includes(m.role) && typeof m.text === 'string')
@@ -129,6 +131,12 @@ export function openWorkshop(data: Studio) {
   const startBlank = new URLSearchParams(location.search).get('view') === 'canvas'
   const sessions = account ? loadWorkspace().sessions : loadWorkspace().sessions.map(withLegacyChat)
   if (data.bank) provision(sessions, duties(data.bank))
+  // Leave Industry Radar and its existing schedules intact. The extra example
+  // is a completed guest agent and never provisions a shared account.
+  if (hostedTour && !account && !data.bank && !exampleRemoved(chatKey) && !sessions.some(s=>s.id===chatExample.id)) {
+    sessions.push({...chatExample, kind:'agent', deskSince:1,
+      versions:chatExample.versions.map(v=>({...v,checkpoints:Array(count).fill(v.started)}))})
+  }
   const hideDemo = !account && exampleRemoved()
   const ids = sessions.map(s => s.id)
   if (!data.bank && !hideDemo) ids.push(starter.id)
@@ -909,6 +917,9 @@ export function useWorkshop(data: Studio, now: number, initial: NonNullable<Retu
     restoreDesk,
     forgetLocalAgent(id:string) {
       if(account)return
+      if(hostedTour && id===chatExample.id){
+        try { localStorage.setItem(chatKey+'.removed','1') } catch { persist(false) }
+      }
       if(id===starter.id){
         try {
           localStorage.setItem(exampleKey+'.removed','1')

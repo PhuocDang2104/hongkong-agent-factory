@@ -18,7 +18,7 @@ export type PipNotice = {
   markRead: () => void
 }
 
-export function useSuggestionInbox({ review, sample }: MirrorState, enabled: boolean, viewing: boolean) {
+export function useSuggestionInbox({ review, sample }: MirrorState, enabled: boolean, viewing: boolean, walking = false) {
   const { vi,language,t } = useLanguage()
   const [attempt, retry] = useState(0)
   const account = employeeSession()
@@ -28,8 +28,10 @@ export function useSuggestionInbox({ review, sample }: MirrorState, enabled: boo
     return review ? { ...review, analysis: withSampleContext(review.analysis, vi) } : sampleReview(vi, !!account)
   }, [enabled, review, sample, vi, account])
   const [verified,show]=useState<{source:Analysis;account:typeof account;checked:Analysis;pending?:boolean;failed?:boolean}>()
+  // Keep the synthetic example out of live Mirror sessions and normal proposal checks.
+  const illustrative = (guidePreview || walking) && sample && !review && !!current
   useEffect(()=>{
-    if(!enabled||!viewing||!current||(guidePreview && sample && !review))return
+    if(!enabled||!viewing||!current||illustrative)return
     const abort=new AbortController()
     const source=current.analysis
     const example = sample && !review
@@ -67,11 +69,8 @@ export function useSuggestionInbox({ review, sample }: MirrorState, enabled: boo
       if (!abort.signal.aborted) show({source, account, checked, failed: true})
     })
     return ()=>abort.abort()
-  },[current,enabled,viewing,language,attempt,account,sample,review])
+  },[current,enabled,viewing,language,attempt,account,sample,review,illustrative])
   const gate=verified?.account===account && verified?.source===current?.analysis?verified:undefined
-  // The local tour illustrates the bundled example only. It makes no claim about
-  // whether a proposal has passed the live Factory checks.
-  const illustrative = guidePreview && sample && !review && !!current
   const tasks=illustrative ? current.analysis.suggestions.filter(canAutomate).slice(0,1).map(item=>({
     ...item,title:chatName,reason:'You copied three Teams requests into Excel.',
     human:'I can put each item and quantity in a new row.',
@@ -91,6 +90,7 @@ export function useSuggestionInbox({ review, sample }: MirrorState, enabled: boo
   const at = review?.receivedAt ?? (savedBatch === batch ? Number(savedAt) || arrival : arrival)
   const unread = review ? seenReview !== review.receivedAt : savedBatch !== batch || read !== 'read'
   const markRead = useCallback(() => {
+    if (illustrative) return
     if (review) {
       setSeenReview(review.receivedAt)
     } else if (batch) {
@@ -98,24 +98,24 @@ export function useSuggestionInbox({ review, sample }: MirrorState, enabled: boo
       setSaved(value)
       savePreference(key, value)
     }
-  }, [review, batch, at, key])
+  }, [review, batch, at, key, illustrative])
 
   useEffect(() => {
-    if (!batch) return
+    if (!batch || illustrative) return
     if (viewing && unread) markRead()
     else if (!review && savedBatch !== batch) {
       const value = `${batch}:${at}:unread`
       setSaved(value)
       savePreference(key, value)
     }
-  }, [batch, viewing, unread, markRead, review, savedBatch, at, key])
+  }, [batch, viewing, unread, markRead, review, savedBatch, at, key, illustrative])
 
   const notice: PipNotice | undefined = incoming.length ? {
     at, count: incoming.length, unread: unread && !viewing, markRead,
     summary: gate&&!gate.pending?tasks.map(item => item.title).join(' · '):
       t('Xem các việc lặp lại để kiểm tra khả năng tự động hóa.', 'Review repeated tasks with Factory.'),
   } : undefined
-  return { notice, feed: { review: current, tasks, sample, example: !review,
+  return { notice, feed: { review: current, tasks, sample, example: !review, illustrative,
     checking: !illustrative && !!(current&&(!gate||gate.pending)),
     retry: gate?.failed ? () => { show(undefined);retry(n=>n+1) } : undefined,
   } }

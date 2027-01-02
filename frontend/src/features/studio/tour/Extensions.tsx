@@ -2,15 +2,16 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { Check, Copy, Download, MousePointer2, Play, Puzzle, ScanSearch, X } from 'lucide-react'
 import { CopyDemo, type Tool } from './CopyDemo'
 import { files } from '../mirror/bridge'
+import { studioOrigin } from '../origins'
+import { guidePreview } from '../deployment'
 import developer from '../recorder/learn/chrome/developer-mode-en.png'
 import unpacked from '../recorder/learn/chrome/load-unpacked-en.png'
 import './extensions.css'
 
 const extensions = 'chrome://extensions'
 
-// Use the HK packages. Local Vite has no recorder ZIP, and the development
-// Mirror manifest only contains placeholder origins.
-const hk='https://atoms-hongkong.duckdns.org'
+// Production packages are specific to the requesting Studio origin.
+const hk = guidePreview ? studioOrigin : ''
 const tools={
   mirror:{name:'Mirror',label:'Find repeated tasks',icon:ScanSearch,url:hk+files.chrome},
   recorder:{name:'Skill Recorder',label:'Record steps to replay',icon:MousePointer2,url:hk+'/downloads/atoms-recorder.zip'},

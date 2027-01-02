@@ -1,5 +1,5 @@
 import { CanvasWindow } from './RankSheet'
-import { guidePreview } from './deployment'
+import { productTourEnabled } from './deployment'
 import { chatFields, chatId, chatOutput } from './tour/requests'
 import { platform, platforms, readRank } from './ranking'
 import { Assembly } from './Assembly'
@@ -100,8 +100,8 @@ function SkillNode({ data, selected, sourcePosition, targetPosition }: NodeProps
     : (text === '@posts' || text === '@calls') && ['conversationSummary', 'documentSummary'].includes(skill)
       ? t('Tóm tắt', 'AI Summary') : undefined
   const name = fixed ?? (label ? builtInLabel(label, vi && !data.recipe) : skill === 'hitl' ? 'HITL' : skillName(skill, vi))
-  const hint = guidePreview && text===chatOutput ? 'One row per request'
-    : guidePreview && text===chatFields ? 'Split into columns'
+  const hint = productTourEnabled && text===chatOutput ? 'One row per request'
+    : productTourEnabled && text===chatFields ? 'Split into columns'
     : skill === 'hitl' ? data.reviewLabel ?? t('Phê duyệt thủ công','Human approval')
     : feed ? platforms[feed] : text==='@library'?t('Kho âm thanh','Audio database')
     :text==='@calls'&&skill==='sentiment'?t('Lời thoại → Cảm xúc','Transcript → Tone')
@@ -380,7 +380,7 @@ function Editor({
     if (tourSample || beforeDrag.current) return
     // Render the upgraded template without overwriting the previous local
     // draft on open. Start persisting only after a deliberate edit.
-    if (guidePreview && desk.id===chatId && initial!==loaded && equal(snapshot(graph),snapshot(initial))) return
+    if (productTourEnabled && desk.id===chatId && initial!==loaded && equal(snapshot(graph),snapshot(initial))) return
     if (account) {
       const next = snapshot(graph)
       if (equal(previousGraph.current,next)) return
@@ -514,7 +514,7 @@ function Editor({
     select('')
     advance(document.querySelector('.studio.still') ? output.order.length : 0)
     toggle(false)
-    view(outcome.receipt.sheet && !(guidePreview && desk.id===chatId)?'output':'')
+    view(outcome.receipt.sheet && !(productTourEnabled && desk.id===chatId)?'output':'')
   }
   async function decide(approve:boolean) {
     if (!review || ops.working) return
@@ -556,7 +556,7 @@ function Editor({
       measured: vertical ? portraitSize : {width:skill === 'analyze' ? 185 : size, height:size},
       sourcePosition:vertical ? Position.Bottom : skill==='model' ? Position.Top : Position.Right,
       targetPosition:vertical ? Position.Top : Position.Left,
-      data:{...n.data,ports:wiring.ports(n),reviewLabel,sheet:skill==='output'&&(!!readRank(result?.lines[0]??'')||(guidePreview && n.data.text===chatOutput)),
+      data:{...n.data,ports:wiring.ports(n),reviewLabel,sheet:skill==='output'&&(!!readRank(result?.lines[0]??'')||(productTourEnabled && n.data.text===chatOutput)),
         artifact:skill==='output'&&result&&!running&&!result.waiting?
           (readRank(result.lines[0])||documentRun?.table||documentRun?.sheet?t('Bảng','Sheet'):t('Tài liệu','Document'))+' · '+result.lines.length:undefined},
       selected: n.id === selected,

@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import { ArrowRight, ChevronDown } from 'lucide-react'
 import { useLanguage } from '../language'
-import { guidePreview } from '../deployment'
 import { Pip } from '../recorder/workspace/Pip'
 import { sampleMessage } from '../mirror/message'
 import { capital, field, placeName, step } from '../mirror/labels'
@@ -11,7 +10,7 @@ import { withContext } from '../mirror/prompt'
 import type { Review } from '../mirror/useMirror'
 import './suggestions.css'
 
-export type SuggestionProps = { review?: Review; tasks: Suggestion[]; sample: boolean; example: boolean; checking?: boolean; retry?: () => void }
+export type SuggestionProps = { review?: Review; tasks: Suggestion[]; sample: boolean; example: boolean; illustrative?: boolean; checking?: boolean; retry?: () => void }
 type Actions = { busy: boolean; automate: (prompt: string) => void }
 
 // What was counted, in the order it happened. The message above already says why it matters.
@@ -32,12 +31,12 @@ function Observed({ item, report }: { item: Suggestion; report: Report }) {
   })
 }
 
-function Message({ item, review, sample, example, busy, automate }: Actions & {
-  item: Suggestion; review: Review; sample: boolean; example: boolean
+function Message({ item, review, sample, example, illustrative, busy, automate }: Actions & {
+  item: Suggestion; review: Review; sample: boolean; example: boolean; illustrative?: boolean
 }) {
   const { vi, t } = useLanguage()
   const { analysis, report } = review
-  const tourExample=guidePreview && sample && example
+  const tourExample=illustrative && sample && example
   const [expanded, setExpanded] = useState(false)
   const [filling, setFilling] = useState(false)
   const shown = useRef(false)
@@ -84,18 +83,18 @@ function Message({ item, review, sample, example, busy, automate }: Actions & {
   </article>
 }
 
-export function Suggestions({ review, tasks, sample, example, busy, automate, checking, retry }:
+export function Suggestions({ review, tasks, sample, example, illustrative, busy, automate, checking, retry }:
   SuggestionProps & Actions) {
   const { t } = useLanguage()
   const label = t('Gợi ý chủ động', 'Proactive Suggestions')
   return <section className="pa-suggestions" aria-label={label}>
     <div role="log" aria-label={t('Tin nhắn từ Pip', 'Messages from Pip')}>
-      {guidePreview && sample && example && <p className="pa-advanced">Sample activity · No browser activity was collected</p>}
+      {illustrative && sample && example && <p className="pa-advanced">Sample activity · No browser activity was collected</p>}
       {review && tasks.map((item, index) =>
         <Fragment key={item.evidence.join()}>
           {example && item.continuous && !tasks[index - 1]?.continuous &&
             <p className="pa-advanced">{t('Nâng cao · Theo dõi nền', 'Advanced · Background monitoring')}</p>}
-          <Message item={item} review={review} sample={sample} example={example}
+          <Message item={item} review={review} sample={sample} example={example} illustrative={illustrative}
             busy={busy} automate={automate} />
         </Fragment>)}
       {checking && <p>{t('Đang kiểm tra các cách thực hiện…', 'Checking available workflows…')}</p>}

@@ -1,4 +1,4 @@
-import { guidePreview } from '../deployment'
+import { guidePreview, hostedTour } from '../deployment'
 
 // First visits to Factory on desktop Chrome start with the Mirror guide. It is shown until the
 // person skips it or starts a session, and never where the extension cannot be installed.
@@ -28,6 +28,7 @@ export function mirrorWelcome() {
 // Sign-in and the landing buttons share this, so staying signed in does not skip the guide.
 export function factoryEntry() {
   if (guidePreview) return previewEntry()
+  if (hostedTour) return '/?view=agents&intro=1'
   return mirrorWelcome() ? '/?view=mirror-setup&welcome=1' : '/?view=agents&intro=1'
 }
 export function finishWelcome() {
