@@ -86,13 +86,20 @@ function paint(video:HTMLVideoElement,canvas:HTMLCanvasElement,maxWidth:number,m
   return context
 }
 
-export async function snapshot(video:HTMLVideoElement,signal:AbortSignal,scanner:PrivacyScanner,
+export type FrameReview='automatic'|'manual-demo'
+export function frameScanner(review:FrameReview){
+  return review==='manual-demo'?'manual-demo' as const:new PrivacyScanner()
+}
+
+export async function snapshot(video:HTMLVideoElement,signal:AbortSignal,scanner:ReturnType<typeof frameScanner>,
   ms=Math.round(video.currentTime*1000)):Promise<ImageFrame>{
+  signal.throwIfAborted()
   const canvas=document.createElement('canvas')
   paint(video,canvas,1440,1000)
-  const safe=await scanner.protect(canvas,signal)
+  const output=scanner==='manual-demo'?canvas:await scanner.protect(canvas,signal)
+  signal.throwIfAborted()
   for(const quality of [.86,.73,.56,.38]) {
-    const jpeg=safe.toDataURL('image/jpeg',quality).split(',')[1]
+    const jpeg=output.toDataURL('image/jpeg',quality).split(',')[1]
     if (jpeg && jpeg.length<=420000) return {ms,jpeg}
   }
   throw Error('FRAME_TOO_LARGE')
@@ -114,14 +121,14 @@ export function keyframes(samples:Sample[],maximum=MAX_FRAMES) {
   return picked.map(item=>item.ms).sort((a,b)=>a-b)
 }
 
-export async function decode(url:string,signal:AbortSignal,progress:(fraction:number)=>void) {
+export async function decode(url:string,signal:AbortSignal,progress:(fraction:number)=>void,review:FrameReview='automatic') {
   const video=document.createElement('video')
   video.muted=true
   video.playsInline=true
   video.preload='auto'
   video.src=url
   const thumb=document.createElement('canvas')
-  const scanner=new PrivacyScanner()
+  const scanner=frameScanner(review)
   async function seek(ms:number) {
     if (signal.aborted) throw Error('ABORT')
     const wait=until(video,'seeked',signal)
@@ -162,7 +169,7 @@ export async function decode(url:string,signal:AbortSignal,progress:(fraction:nu
     if(!frames.length)throw Error('PRIVATE_FRAME')
     return {frames,length}
   } finally {
-    scanner.close()
+    if(scanner!=='manual-demo')scanner.close()
     video.removeAttribute('src')
     video.load()
   }

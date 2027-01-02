@@ -1,14 +1,34 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { mismatchedThreshold } from '../src/features/studio/recorder/learn/liveChecks'
 import { VoiceLink, type VoiceEvent } from '../src/features/studio/recorder/learn/voiceLink'
 import { changed, shareable } from '../src/features/studio/recorder/learn/screenSampler'
-import { keyframes } from '../src/features/studio/recorder/learn/media'
+import { frameScanner, keyframes, snapshot } from '../src/features/studio/recorder/learn/media'
 import { guidance } from '../src/features/studio/recorder/learn/workbook'
 import { remember,patterns,type Episode,type Journal } from '../src/features/studio/recorder/learn/journal'
 import { compareNoteNumbers, describe } from '../src/features/studio/recorder/learn/contracts'
 import { captionText, sheetContext } from '../src/features/studio/recorder/learn/useDialogue'
 
 const en=(_:string,english:string)=>english
+
+it('never falls back to unmasked frames on scan failure and resets after a manual demo',async()=>{
+  const video={videoWidth:640,videoHeight:360,currentTime:1} as HTMLVideoElement
+  const canvas={getContext:()=>({drawImage:vi.fn()}),toDataURL:vi.fn(()=>'data:image/jpeg;base64,dGVzdA==')}
+  vi.stubGlobal('document',{createElement:()=>canvas})
+  const controller=new AbortController()
+  try{
+    const automatic=frameScanner('automatic')
+    if(automatic==='manual-demo')throw Error('Expected a privacy scanner')
+    vi.spyOn(automatic,'protect').mockRejectedValue(Error('PRIVACY_SCAN'))
+    await expect(snapshot(video,controller.signal,automatic)).rejects.toThrow('PRIVACY_SCAN')
+    expect(canvas.toDataURL).not.toHaveBeenCalled()
+    const manual=frameScanner('manual-demo')
+    await expect(snapshot(video,controller.signal,manual)).resolves.toEqual({ms:1000,jpeg:'dGVzdA=='})
+    controller.abort()
+    await expect(snapshot(video,controller.signal,manual)).rejects.toThrow()
+    expect(canvas.toDataURL).toHaveBeenCalledTimes(1)
+    expect(frameScanner('automatic')).not.toBe(manual)
+  }finally{vi.unstubAllGlobals();vi.restoreAllMocks()}
+})
 
 it('only corrects a complete conflicting spoken threshold on the active screen',()=>{
   const read={type:'observation' as const,seq:2,ms:3000,text:'',question:'',table:'',skill:'filter',

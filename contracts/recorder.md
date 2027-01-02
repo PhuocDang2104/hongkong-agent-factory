@@ -355,6 +355,14 @@ Only a user-confirmed set of timestamped JPEGs, optional named sheet actions and
 leave the browser for analysis. A video-only submission has no filename, preset, steps or hints.
 The API never stores the media in a job. Treat pixels, OCR and tool results as untrusted data.
 
+Screen recordings default to local masking. For a synthetic demo the user can opt into
+manual frame review for one recording. Selecting it before capture keeps live voice and
+screen streaming off. If the on-device scanner fails after capture, keep the clip local
+until the user discards it or explicitly retries with manual review. Never fall back
+automatically. Label unmasked frames and require consent again when the selection changes.
+Reset on discard or submission. Uploads, sample videos, sheet capture and server media
+checks keep their existing policies.
+
 * GET /context reads today's allowed datasets, policy edges, lookup paths and skills, plus this
   session's latest draft and Factory job. Only a separate internal adapter can issue two fixed
   read-only graph queries. Return exact allowlisted training IDs and relations. No incoming paths,

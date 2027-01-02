@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { createCapture, decode, MAX_FRAMES, MAX_MS, shutdown, snapshot, startDisplay } from './media'
+import { createCapture, decode, frameScanner, MAX_FRAMES, MAX_MS, shutdown, snapshot, startDisplay, type FrameReview } from './media'
 import type { ImageFrame } from './contracts'
-import {PrivacyScanner} from '../../privateMedia'
 import {watchLiveDom,type DomSample,type DomStatus} from './domTimeline'
 
 type Phase='idle'|'choosing'|'recording'|'paused'|'finishing'|'decoding'|'ready'|'error'
@@ -9,6 +8,7 @@ type Source='tab'|'sheet'|'upload'|'sample'
 export function useCapture() {
   const [phase,setPhase]=useState<Phase>('idle')
   const [source,setSource]=useState<Source>('tab')
+  const [review,setReview]=useState<FrameReview>('automatic')
   const [elapsed,time]=useState(0)
   const [stream,connect]=useState<MediaStream>()
   const [url,setUrl]=useState('')
@@ -50,6 +50,7 @@ export function useCapture() {
   }
   function clear() {
     release()
+    setReview('automatic')
     setPhase('idle');time(0);fail('');setScanning(false);report(0);connect(undefined)
     setUrl('');update([]);exclude([])
     setDom([]);setDomStatus('off')
@@ -66,27 +67,42 @@ export function useCapture() {
     setPhase('error')
     fail(reason)
   }
-  async function processVideo(file:Blob,token:number) {
+  function processVideo(file:Blob,token:number,screenReview?:FrameReview) {
     if(token!==current.current)return
     stopDom()
     if(file.size>50_000_000 || !file.type.startsWith('video/')) {abort('FORMAT');return}
     active.current=undefined
     connect(undefined)
-    setPhase('decoding')
     local.current=URL.createObjectURL(file)
     format(file.type.includes('mp4')?'mp4':'webm')
+    return extract(token,screenReview)
+  }
+  async function extract(token:number,screenReview?:FrameReview) {
+    setPhase('decoding');fail('');report(0)
     const controller=new AbortController()
     task.current=controller
     try {
-      const result=await decode(local.current,controller.signal,report)
+      const result=await decode(local.current,controller.signal,report,screenReview)
       if(token!==current.current)return
       setUrl(local.current)
       update(result.frames)
       time(result.length)
       setPhase('ready')
     } catch(reason) {
-      if(current.current===token) abort((reason as Error).message)
+      if(current.current!==token)return
+      const code=(reason as Error).message
+      // Keep just this screen recording in memory until explicit retry or discard.
+      if(screenReview==='automatic'&&code==='PRIVACY_SCAN'){
+        setPhase('error');fail(code)
+      }else abort(code)
     }
+  }
+  const canRetry=phase==='error'&&source==='tab'&&error==='PRIVACY_SCAN'&&review==='automatic'
+  function retryManually(){
+    if(!canRetry||!local.current)return
+    task.current?.abort()
+    setReview('manual-demo')
+    void extract(++current.current,'manual-demo')
   }
   function upload(file:File) {
     clear()
@@ -139,6 +155,8 @@ export function useCapture() {
 
   async function start(kind:'sheet'|'tab',withVideo:boolean) {
     clear()
+    const screenReview=kind==='tab'?review:undefined
+    if(screenReview)setReview(screenReview)
     setSource(kind)
     const token=current.current
     let media:MediaStream|undefined
@@ -147,7 +165,7 @@ export function useCapture() {
       try {
         media=await startDisplay(kind==='sheet')
         if(token!==current.current) {shutdown(media);return}
-        active.current=createCapture(media,'video',blob=>void processVideo(blob,token),
+        active.current=createCapture(media,'video',blob=>void processVideo(blob,token,screenReview),
           ()=>{if(token===current.current)abort('CAPTURE')})
         connect(media)
       } catch (reason) {
@@ -177,7 +195,7 @@ export function useCapture() {
   async function addFrame(video:HTMLVideoElement) {
     if(scanLock.current||included.length>=MAX_FRAMES||frames.length>=30||!task.current)return
     const {signal}=task.current
-    const scanner=new PrivacyScanner()
+    const scanner=frameScanner(review)
     scanLock.current=signal
     fail('');setScanning(true)
     try{
@@ -188,12 +206,12 @@ export function useCapture() {
       }else update(list=>[...list,frame].sort((a,b)=>a.ms-b.ms))
     }catch{if(!signal.aborted)fail('PRIVATE_FRAME')}
     finally{
-      scanner.close()
+      if(scanner!=='manual-demo')scanner.close()
       if(scanLock.current===signal){scanLock.current=undefined;setScanning(false)}
     }
   }
   const startFailed=phase==='error'&&(error==='PERMISSION'||error==='DISPLAY')
   return {phase,source,elapsed,stream,url,extension,frames,included,progress,error,live,omitted,startFailed,dom,domStatus,
-    start,upload,sample,stop,clear,pause,toggle,addFrame,scanning}
+    start,upload,sample,stop,clear,pause,toggle,addFrame,scanning,review,setReview,canRetry,retryManually}
 }
 export type Capture=ReturnType<typeof useCapture>

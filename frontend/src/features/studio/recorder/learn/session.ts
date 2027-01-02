@@ -64,7 +64,7 @@ export function useTeaching(initial:Context) {
   }
   function go(next:Mode) {
     if(task.current||recording||chatBusy)return
-    if(capture.startFailed&&next!=='record')capture.clear()
+    if(next!=='record'&&(capture.startFailed||capture.review==='manual-demo'))capture.clear()
     if(next!=='record')voice.clear()
     if(mode==='journal'&&log.active)log.status('paused')
     if(next==='journal'||mode==='journal')book.reset()
@@ -76,7 +76,7 @@ export function useTeaching(initial:Context) {
     if(busy||recording||task.current)return
     book.reset()
     go('record')
-    voice.screen.combine(kind==='tab'&&voice.screen.available)
+    voice.screen.combine(kind==='tab'&&capture.review==='automatic'&&voice.screen.available)
     void capture.start(kind,withVideo)
   }
   function discard() {

@@ -73,8 +73,15 @@ export function Home({studio}:{studio:Teaching}) {
       </div>
       <input type="file" hidden ref={input} accept="video/webm,video/mp4,.mp4,.webm" onChange={e=>file(e.target.files?.[0])}/>
     </div>
-    <p className="lr-privacy" id="lr-share-notice">{t('Chỉ dùng dữ liệu giả lập.','Use synthetic data only.')}{' '}
+    {!upload&&supported&&<label className="lr-manual-review">
+      <input type="checkbox" disabled={disabled} checked={capture.review==='manual-demo'}
+        onChange={e=>capture.setReview(e.target.checked?'manual-demo':'automatic')}/>
+      {t('Bỏ quét trên máy cho lần ghi này (chỉ dữ liệu mẫu)','Skip on-device scan for this recording (synthetic data only)')}
+    </label>}
+    <p className="lr-privacy" id="lr-share-notice" aria-live="polite">{t('Chỉ dùng dữ liệu giả lập.','Use synthetic data only.')}{' '}
       {upload?t('Bạn chọn khung hình trước khi gửi bản ghi để phân tích.','Choose frames before submitting the recording for analysis.'):
+        capture.review==='manual-demo'?t('Mic và chia sẻ trực tiếp sẽ tắt. Hãy kiểm tra các khung hình chưa che trước khi gửi.',
+          'Mic and live sharing will stay off. Review the unmasked frames before sending.'):
         !supported?t('Không thể ghi màn hình trên trình duyệt này. Hãy tải video lên.','Screen capture unavailable. Upload a video instead.'):
         voice.screen.available?<><SharingNotice/> {t('Toàn màn hình chỉ ghi trên máy.','Entire screen recordings stay on this device.')}</>:
         t('Trình duyệt này chỉ hỗ trợ ghi trên máy.','This browser supports local recording only.')}</p>
@@ -155,10 +162,17 @@ export function Recording({capture,book,catalog,voice,discard,children}:{capture
   }
   if(phase==='error')return <div className="lr-empty"><h2>{t('Chưa đọc được bản ghi','Could not read this clip')}</h2>
     <p role="alert">{errors[capture.error]??t('Kiểm tra định dạng video hoặc thử ghi lại.','Check the video format or try recording again.')}</p>
+    {capture.canRetry&&<>
+      <p>{t('Nếu chỉ ghi dữ liệu mẫu, bạn có thể tự kiểm tra các khung hình chưa che trước khi gửi.',
+        'For synthetic data only, you can review the unmasked frames before sending.')}</p>
+      <button className="lr-primary" onClick={capture.retryManually}>{t('Xem lại không quét','Review without scanning')}</button>
+    </>}
     <button onClick={discard}>{t('Quay lại','Go back')}</button></div>
   if(!capture.live)return <div className="lr-empty" role="status"><LoaderCircle className="lr-spin"/>
     <h2>{phase==='choosing'?t('Chọn nguồn trong cửa sổ chia sẻ','Choose what to share'):
-      phase==='finishing'?t('Đang kết thúc bản ghi…','Finishing recording…'):t('Đang chọn khung hình và che dữ liệu riêng tư…','Selecting frames and masking private data on device…')}</h2>
+      phase==='finishing'?t('Đang kết thúc bản ghi…','Finishing recording…'):
+        capture.review==='manual-demo'?t('Đang chọn khung hình để bạn kiểm tra…','Selecting frames for your review…'):
+          t('Đang chọn khung hình và che dữ liệu riêng tư…','Selecting frames and masking private data on device…')}</h2>
     {phase==='decoding'&&<progress value={capture.progress} max={1}/>}
     <p>{t('Video vẫn ở trên thiết bị của bạn.','The video is still on your device.')}</p>
     <button onClick={discard}><X/>{t('Hủy','Cancel')}</button></div>
@@ -172,7 +186,10 @@ export function Recording({capture,book,catalog,voice,discard,children}:{capture
         :capture.domStatus==='limit'?t('Đã ghi tối đa 80 thao tác DOM.','The DOM capture reached its 80-action limit.')
         :t('Thao tác DOM đã ghi: ','DOM actions recorded: ')+capture.dom.length}
     </p>}
-    <VoiceControl voice={voice} paused={paused} onSheet={onSheet}/>
+    {capture.review==='manual-demo'?<p role="status" className="lr-small">
+      {t('Đang ghi trên máy. Đã tắt quét, mic và chia sẻ trực tiếp cho lần này.',
+        'Recording locally. Scan, mic and live sharing are off for this recording.')}
+    </p>:<VoiceControl voice={voice} paused={paused} onSheet={onSheet}/>}
     <VoiceIssue voice={voice}/>
     {children}
     {onSheet?<><h1>{t('Thực hiện công việc trên bảng','Demonstrate a sheet task')}</h1>
@@ -221,6 +238,8 @@ export function Evidence({capture,actions,note,send,discard,busy,voice,children}
       <button className="lr-subtle" disabled={busy} onClick={discard}><Trash2/>{t('Bỏ bản ghi','Discard recording')}</button>
     </div>
     <SharedReminder voice={voice}/>
+    {capture.review==='manual-demo'&&<p role="status">{t('Khung hình chưa được che. Bỏ chọn mọi khung chứa dữ liệu thật trước khi gửi.',
+      'These frames are unmasked. Deselect any frames containing real data before sending.')}</p>}
     {url && <>
       <video ref={video} controls playsInline muted src={url} onPlay={()=>current(undefined)}/>
       <div className="lr-bar lr-evidence-bar">
@@ -229,7 +248,7 @@ export function Evidence({capture,actions,note,send,discard,busy,voice,children}
           onClick={()=>{if(video.current){capture.addFrame(video.current);allow(false)}}}><ImagePlus/>{t('Thêm khung hiện tại','Add current frame')}</button>
         <a download={'demo.'+capture.extension} href={url}><Download/>{t('Lưu video','Save video')}</a>
       </div>
-      {capture.scanning&&<p role="status">{t('Đang che dữ liệu riêng tư…','Masking private data…')}</p>}
+      {capture.scanning&&capture.review==='automatic'&&<p role="status">{t('Đang che dữ liệu riêng tư…','Masking private data…')}</p>}
       {capture.error&&<p role="alert">{t('Chưa thêm khung hình. Hãy chọn khung rõ chữ hơn.','Frame skipped. Select one with clearer text.')}</p>}
       <div className="lr-film" aria-label={t('Chọn hình gửi đi','Select frames to share')}>
         {frames.map(f=><div key={f.ms} className={(omitted.includes(f.ms)?'off ':'')+(focus===f.ms?'focused':'')}>
@@ -304,7 +323,9 @@ export function Evidence({capture,actions,note,send,discard,busy,voice,children}
     </div>}
     <div className="lr-consent">
       <label><input type="checkbox" checked={consent} disabled={busy||capture.scanning} onChange={e=>allow(e.target.checked)}/>
-        <span>{t('Đây là dữ liệu giả lập. Cho phép gửi cho nhà cung cấp AI.',
+        <span>{capture.review==='manual-demo'?t('Tôi đã kiểm tra các khung hình chưa che. Chỉ có dữ liệu mẫu. Tôi đồng ý gửi cho nhà cung cấp AI.',
+          'I reviewed the unmasked frames. Only synthetic data is included. I agree to share it with the AI provider.'):
+          t('Đây là dữ liệu giả lập. Cho phép gửi cho nhà cung cấp AI.',
           'This is synthetic data. Allow sharing with the configured AI provider.')}
         <small>{[url?included.length+t(' khung hình',' frames'):'',
           liveDraft?t('Kèm nháp','Includes draft'):'',

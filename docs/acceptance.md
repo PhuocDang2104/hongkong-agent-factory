@@ -14,6 +14,13 @@
 - Trong Chrome ở 1536 × 818 px, thanh điều khiển từng giảm từ 112 xuống 82 px, khiến Canvas tự phóng lại khi chuyển bước 4 sang 5. Sau khi sửa, thanh giữ chiều cao 82 px, nút giữ chiều rộng 158 px và vị trí các khối không đổi. Trên hai màn hình rộng 320 và 390 px, thanh giữ chiều cao 138 px khi tự chuyển bước.
 - Khi giảm chuyển động, kiểm tra **Show canvas** trên 16 kích thước cho mỗi ngôn ngữ Anh và Việt. Khi bật chuyển động, đo lại lúc tự chuyển bước. Kiểm tra cả bố cục ở 320 × 640 px và thao tác chạy bằng bàn phím. TypeScript, ESLint, 93 kiểm thử frontend và 10 ca Chrome với dữ liệu mẫu trên máy đều đạt.
 
+## Skill Recorder · Tự kiểm tra một bản ghi mẫu · 02/01/2027
+
+- Trên phuoc-web-vm, bản web public build thành công. ESLint và 17 test trong `recorder-learning` và `privacy` đều đạt.
+- Chrome trên VM đã chia sẻ một tab hàng tồn kho giả lập bằng bộ chọn tab tự động. Trên bản build cô lập, chọn bỏ quét rồi bấm Record mở được 7 khung hình. Không có yêu cầu OCR, WebSocket hay POST tới PA trước khi duyệt. Đổi khung hủy xác nhận. Bỏ bản ghi bật lại quét.
+- Kiểm tra độc lập với worker OCR bị chặn trên bản cô lập. Start recording mặc định dừng ở thông báo lỗi. Chọn **Review without scanning** mở được 7 khung từ chính bản ghi này. Đã kiểm tra bàn phím và giao diện tiếng Anh 1280 × 720, tiếng Việt từ Pip 390 × 844. Không gửi ảnh đến model trong bài này.
+- Bỏ quét trước khi ghi sẽ tắt mic và chia sẻ trực tiếp cho lượt đó. Giữ nguyên kiểm tra media phía server, tệp tải lên và các luồng ngoài ghi màn hình.
+
 ## Nền Canvas trong Product Tour · 02/01/2027
 
 - Product Tour dùng chung màu nền và màu chấm với Canvas chỉnh sửa. Nền sáng là `#f6f7fa`, chấm `#d1d6e1`. Nền tối là `#121317`, chấm `#343741`. Giữ nguyên cách lưới thay đổi theo mức thu phóng.
