@@ -1,4 +1,4 @@
-import { Radio } from 'lucide-react'
+import { Images, Radio } from 'lucide-react'
 import { useLanguage } from '../../language'
 import { clock, describe, nameOf } from './contracts'
 import { MAX_LIVE_FRAMES } from './screenSampler'
@@ -29,17 +29,18 @@ export function ScreenStatus({voice:v}:{voice:Dialogue}){
   const {seen,sent,visionError,correction}=v.screen
   const pending=sent>(seen?.seq??0)
   return <section className="lr-watch-panel lr-combined" data-direct={v.connected?'active':'connecting'}>
-    <header><Radio/><b>{v.connected?t('Đang truyền màn hình và mic','Sharing screen and mic'):
-      t('Đang kết nối…','Connecting…')}</b></header>
-    <p data-observation={seen?.seq} role="status">{visionError?
-      t('Chưa đọc được ảnh mới. Kiểm tra lại số trước khi gửi.','Couldn’t verify this edit. Check the values before sending.'):
-      pending?t('Đang kiểm tra thay đổi…','Checking the edit…'):
-      seen?.text||t('Bạn cứ làm mẫu. Bản nháp sẽ cập nhật theo thao tác của bạn.','Keep demonstrating. Your draft will update as you work.')}</p>
+    <div className="lr-observation">
+      <p data-observation={seen?.seq} role="status">{visionError?
+        t('Chưa đọc được ảnh mới. Kiểm tra lại số trước khi gửi.','Couldn’t verify this edit. Check the values before sending.'):
+        pending?t('Đang kiểm tra thay đổi…','Checking the edit…'):
+        seen?.text||t('Bản nháp sẽ cập nhật khi bạn làm mẫu.','Your workflow draft updates as you work.')}</p>
+      <span className="lr-images"><Images aria-hidden="true"/>{sent>=MAX_LIVE_FRAMES?
+        t('Đã hết lượt ảnh. Video vẫn đang được chia sẻ.','Image limit reached. Video sharing is still on.'):
+        t(`Đã gửi ${sent}/${MAX_LIVE_FRAMES} ảnh`,`${sent}/${MAX_LIVE_FRAMES} images shared`)}</span>
+      {seen&&<time>{clock(seen.ms)}</time>}
+    </div>
     {correction&&<p className="lr-fix" role="status">{correction}</p>}
     <ProgressSteps voice={v}/>
-    <footer><span>{sent>=MAX_LIVE_FRAMES?t('Đã hết lượt ảnh. Video vẫn đang được chia sẻ.','Image limit reached. Video sharing is still on.'):
-      t('Đã gửi','Shared')+' · '+sent+'/'+MAX_LIVE_FRAMES+' '+t('ảnh','images')}</span>
-      {seen&&<time>{clock(seen.ms)}</time>}</footer>
   </section>
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, AudioLines, ChevronLeft, CircleDot, Database, FileStack, LoaderCircle, NotebookPen, Play, Puzzle, RefreshCcw, Repeat2, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, AudioLines, ChevronLeft, CircleDot, Database, FileStack, LoaderCircle, LockKeyhole, NotebookPen, Play, Puzzle, RefreshCcw, Repeat2, Trash2 } from 'lucide-react'
 import { Wordmark } from '../../Brand'
 import { recorderWorkspaceEnabled } from '../../deployment'
 import { draftCanvas,home,reviewDraft } from '../../assistant/agents'
@@ -23,6 +23,7 @@ import { useExtension } from './browserBridge'
 import './studio.css'
 import './work.css'
 import './embedded.css'
+import './recording.css'
 
 type EntryProps = {onBack?: () => void}
 
@@ -148,7 +149,9 @@ function Studio({context,onBack}:EntryProps & {context:Context}) {
           <ArrowLeft aria-hidden="true"/></button>
         Skill Recorder
       </div>
-      <div className="lr-tabs" role="navigation" aria-label={t('Công cụ ghi thao tác','Recorder tools')}>{tools}</div>
+      {s.capture.live && s.capture.stream
+        ? <span className="lr-local-video"><LockKeyhole aria-hidden="true"/>{t('Video gốc chỉ lưu trên máy bạn','Original video stays on this device')}</span>
+        : <div className="lr-tabs" role="navigation" aria-label={t('Công cụ ghi thao tác','Recorder tools')}>{tools}</div>}
     </div>:<header className="lr-header">
       <div>
         <a href={recording?undefined:back} className="lr-brand"><Wordmark/></a>

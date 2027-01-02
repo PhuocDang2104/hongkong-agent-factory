@@ -1,6 +1,6 @@
-import { AudioLines, Mic, MicOff, Volume2 } from 'lucide-react'
+import { AudioLines, LoaderCircle, Mic, MicOff, Volume2 } from 'lucide-react'
 import { useLanguage } from '../../language'
-import { SharingNotice } from './ScreenView'
+import { ScreenStatus, SharingNotice } from './ScreenView'
 import type { Dialogue } from './useDialogue'
 
 function Disclosure(){
@@ -40,16 +40,24 @@ export function VoiceControl({voice:v,paused,onSheet}:{voice:Dialogue;paused:boo
     talking:t('PA đang nói','Assistant speaking'),finishing:t('Mic tắt · Đang chép lời…','Mic off · Finishing…'),
   }
   const on=v.enabled&&!paused
-  const Icon=v.phase==='talking'?Volume2:v.phase==='speech'?AudioLines:Mic
+  const hybrid=on&&!onSheet&&v.screen.hybrid
+  const connecting=on&&!v.connected&&!v.finishing&&v.phase!=='opening'
+  const Icon=!on?MicOff:v.phase==='talking'?Volume2:hybrid||v.phase==='speech'?AudioLines:Mic
   return <div className="lr-voice" data-phase={v.phase}>
+    <span className="lr-live-icon"><Icon aria-hidden="true"/></span>
     <div className="lr-voice-state" role="status">
-      {on?<Icon/>:<MicOff/>}
-      <div><b>{status[v.phase]}</b>
-        {on?<small>{t('Bạn có thể ngắt lời PA','Speak to interrupt')}</small>:
-          !paused&&!v.finishing?(onSheet?<Disclosure/>:<small><SharingNotice/></small>):null}</div>
+      <div className="lr-voice-label">
+        <b>{t('Trợ lý trực tiếp','Live assistant')}</b>
+        <span>{connecting&&<LoaderCircle className="lr-spin" aria-hidden="true"/>}
+          {connecting?status.connecting:status[v.phase]}</span>
+      </div>
+      {on&&v.connected&&<small>{v.screen.watching&&t('Đang chia sẻ màn hình và mic. ','Sharing screen and mic. ')}
+        {t('Bạn có thể ngắt lời PA.','Speak to interrupt.')}</small>}
+      {!on&&!paused&&!v.finishing&&(onSheet?<Disclosure/>:<small><SharingNotice/></small>)}
     </div>
     {!paused&&<button type="button" aria-pressed={on} disabled={v.finishing} onClick={()=>onSheet?v.arm(!on):v.screen.combine(!on)}>
       {on?<MicOff/>:<AudioLines/>}{on?(v.screen.watching?t('Tắt xem và thoại','End live sharing'):t('Tắt hội thoại','End voice')):onSheet?t('Bật hội thoại','Start voice'):t('Bật trợ lý','Enable assistant')}</button>}
+    {hybrid&&<ScreenStatus voice={v}/>}
   </div>
 }
 

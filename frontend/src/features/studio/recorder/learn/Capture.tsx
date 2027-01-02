@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Check, ChevronLeft, ChevronRight, CloudUpload, Download, FileSpreadsheet, FileVideo, ImagePlus, LoaderCircle, MonitorPlay, MousePointer2, Pause, Play, Plus, ScanLine, Square, Trash2, Video, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, CloudUpload, Download, Eye, FileSpreadsheet, FileVideo, ImagePlus, LoaderCircle, MonitorPlay, MousePointer2, Pause, Play, Plus, ScanLine, Square, Trash2, Video, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useLanguage } from '../../language'
 import { recorderWorkspaceEnabled } from '../../deployment'
 import { clock, compareNoteNumbers, describe, nameOf, stamp, type Catalog, type Program, type Proof } from './contracts'
-import { canShare, MAX_FRAMES } from './media'
+import { canShare, MAX_FRAMES, MAX_MS } from './media'
 import type { Capture } from './useCapture'
 import type { Teaching } from './session'
 import { WorkbookView } from './WorkbookView'
 import type { Workbook } from './workbook'
 import type { Dialogue } from './useDialogue'
 import { VoiceControl, VoiceIssue } from './DialogueView'
-import { ProgressSteps, ScreenStatus, SharedReminder, SharingNotice } from './ScreenView'
+import { ProgressSteps, SharedReminder, SharingNotice } from './ScreenView'
 
 const examples = [
   {id:'one',title:['Sự cố chậm phản hồi','Late incident responses'],icon:MonitorPlay},
@@ -98,11 +98,44 @@ function Monitor({stream}:{stream:MediaStream}) {
     return ()=>{el.srcObject=null}
   },[stream])
   return <div className="lr-monitor" data-surface={surface}>
-    <div className="lr-surface"><MonitorPlay/><b>{label}</b> · {t('Chỉ quay hình','Video only')}</div>
-    <p>{t('Làm mẫu trên nguồn đã chọn. Dùng nút Dừng chia sẻ của trình duyệt hoặc quay lại đây bấm Dừng ghi.',
-      'Work on the shared surface. Use the browser’s Stop sharing control or return here and select Stop recording.')}</p>
-    <details><summary>{t('Xem trước màn hình đang chia sẻ','Preview shared surface')}</summary>
-      <video muted autoPlay playsInline ref={video}/></details>
+    <details>
+      <summary aria-label={t('Xem trước màn hình đang chia sẻ','Preview shared surface')} aria-describedby="lr-source-info">
+        <span className="lr-live-icon"><MonitorPlay aria-hidden="true"/></span>
+        <span className="lr-surface" id="lr-source-info">
+          <b>{label}</b> · {t('Chỉ quay hình','Video only')}
+          <small>{t('Bạn cũng có thể bấm Dừng chia sẻ trên trình duyệt để kết thúc.',
+            'You can also use Stop sharing in your browser to finish.')}</small>
+        </span>
+        <span className="lr-preview-toggle"><Eye aria-hidden="true"/>{t('Xem trước','Preview')}<ChevronDown aria-hidden="true"/></span>
+      </summary>
+      <video muted autoPlay playsInline ref={video} aria-label={label}/>
+    </details>
+  </div>
+}
+
+function RecordingBar({capture,stopDisabled,discard}:{capture:Capture;stopDisabled:boolean;discard:()=>void}) {
+  const {t}=useLanguage()
+  const paused=capture.phase==='paused'
+  const elapsed=Math.min(capture.elapsed,MAX_MS)
+  const discardLabel=t('Bỏ bản ghi','Discard recording')
+  return <div className={'lr-dock'+(paused?' paused':'')}>
+    <div className="lr-recordbar">
+      <div className="lr-elapsed">
+        <span role="status"><i/>{paused?t('Tạm dừng','Paused'):capture.stream?t('Đang quay','Recording video'):t('Đang ghi thao tác','Logging steps')}</span>
+        <time role="timer">{clock(elapsed)} <small>/ {clock(MAX_MS)}</small></time>
+      </div>
+      <div className="lr-transport">
+        <button type="button" onClick={capture.pause}>
+          {paused?<Play/>:<Pause/>}{paused?t('Tiếp tục','Resume'):t('Tạm dừng','Pause')}</button>
+        <button type="button" className="lr-stop" disabled={stopDisabled} onClick={capture.stop}>
+          <Square/>{t('Dừng ghi','Stop recording')}</button>
+        <button type="button" className="lr-icon" aria-label={discardLabel} title={discardLabel} onClick={discard}><Trash2/></button>
+      </div>
+    </div>
+    <div className="lr-ruler" aria-hidden="true">
+      <div className="lr-track"><div style={{width:100*elapsed/MAX_MS+'%'}}/></div>
+      <div className="lr-timestamps">{[0,1,2,3,4].map(i=><span key={i}>{clock(MAX_MS*i/4)}</span>)}</div>
+    </div>
   </div>
 }
 
@@ -129,20 +162,10 @@ export function Recording({capture,book,catalog,voice,discard,children}:{capture
     {phase==='decoding'&&<progress value={capture.progress} max={1}/>}
     <p>{t('Video vẫn ở trên thiết bị của bạn.','The video is still on your device.')}</p>
     <button onClick={discard}><X/>{t('Hủy','Cancel')}</button></div>
-  return <div>
-    <div className="lr-dock">
-    <div className={'lr-recordbar'+(paused?' paused':'')}>
-      <span><i/>{paused?t('Tạm dừng','Paused'):stream?t('Đang quay','Recording video'):t('Đang ghi thao tác','Logging steps')}</span>
-      <time>{clock(capture.elapsed)} / 02:00</time>
-      <button onClick={capture.pause}>{paused?<Play/>:<Pause/>}{paused?t('Tiếp tục','Resume'):t('Tạm dừng','Pause')}</button>
-      <button className="lr-stop" disabled={book.busy||(!stream&&!book.program.steps.length)} onClick={capture.stop}>
-        <Square/>{t('Dừng ghi','Stop recording')}</button>
-      <button className="lr-icon" aria-label={t('Bỏ bản ghi','Discard recording')} onClick={discard}><Trash2/></button>
-    </div>
+  return <div className="lr-live">
+    <RecordingBar capture={capture} stopDisabled={book.busy||(!stream&&!book.program.steps.length)} discard={discard}/>
     <VoiceControl voice={voice} paused={paused} onSheet={onSheet}/>
-    </div>
     <VoiceIssue voice={voice}/>
-    {!onSheet&&!paused&&voice.screen.hybrid&&<ScreenStatus voice={voice}/>}
     {children}
     {onSheet?<><h1>{t('Thực hiện công việc trên bảng','Demonstrate a sheet task')}</h1>
       <p>{t('Chọn bảng, áp dụng từng thao tác rồi dừng ghi. Chỉ những bước đã áp dụng mới được lưu.',

@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Skill Recorder khi đang quay · 02/01/2027
+
+- Đổi bố cục bộ đếm và các nút điều khiển. Thước thời gian dùng cùng `elapsed` và `MAX_MS` với bộ ghi. Trạng thái thoại, ảnh đã chia sẻ và bản nháp nằm chung một hàng. Mục xem trước vẫn dùng video từ luồng đang ghi.
+- Đã kiểm tra bản mô phỏng độc lập bằng tiếng Anh và tiếng Việt ở chiều rộng 320, 375, 600, 690, 860 và 1280 px. Không thấy tràn ngang khi mở xem trước, tắt chia sẻ, tạm dừng, tiếp tục và dừng. Bản mô phỏng dùng dữ liệu giả, không truy cập mic hay màn hình thật.
+- Đã bổ sung ca bàn phím, bộ đếm và màn hình nhỏ vào `tests/e2e/public-office.spec.ts`. Trước khi đẩy lên `main`, chưa chạy được Playwright trên VM vì tên máy SSH chưa phân giải được. Xem kết quả build và triển khai theo mã commit trong ATOMS cloud deployment.
+
 ## Kiểm tra trước khi gộp privacy-runtime · 02/01/2027
 
 Đối chiếu với `main` tại `83e90f7`. [Báo cáo review](privacy-merge-review.md) ghi các chỗ Git gộp được nhưng hành vi có thể thay đổi. Snapshot VM `ab97856c8bd4` có SHA-256 bản vá `3046397a9f14d3d47e4b676874870cf29ce907d29699a808db2a598566a85009` trùng với mã đã stage. Nhật ký tại `evidence/privacy-0102/logs` trên phuoc-web-vm. Không đổi DB hay phiên đang chạy của 8104.

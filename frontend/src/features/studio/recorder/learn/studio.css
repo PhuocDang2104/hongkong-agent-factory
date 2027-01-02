@@ -89,7 +89,7 @@ body:has(#root>.lr-app){margin:0;background:#f4f6fa}
 .lr-cursor svg{width:32px;height:32px;stroke:white;fill:#2054c9;stroke-width:1.35;filter:drop-shadow(0 2px 2px #153e9140)}
 .lr-rec-badge{position:absolute;right:0;top:0;background:#fff;border-radius:7px;border:1px solid #f1d6d8;
   display:flex;align-items:center;gap:5px;font:11px var(--mono);padding:5px 9px;color:#ac343b;box-shadow:0 2px 8px #733b4015}
-.lr-rec-badge span,.lr-recordbar i{display:block;width:8px;height:8px;border-radius:50%;background:#df454c}
+.lr-rec-badge span{display:block;width:8px;height:8px;border-radius:50%;background:#df454c}
 .lr-app .lr-privacy{font-size:12px;line-height:1.55}
 .lr-exhead{display:flex;align-items:baseline;justify-content:space-between;margin:26px 0 12px;gap:5px}
 .lr-examples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
