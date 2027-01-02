@@ -6,6 +6,7 @@ import { cutout, outline, place, type Box, type Size } from './place'
 import { walkPath, type WalkPage as Page } from './walkPath'
 import { TourCover } from './TourCover'
 import { CopyDemo } from './CopyDemo'
+import { MirrorDemo } from './MirrorDemo'
 import { AgentDemo, PromptDemo } from './TourIllustrations'
 import type { SampleRun } from './TourCanvas'
 import './studio-walkthrough.css'
@@ -267,7 +268,8 @@ function TourSteps({navigate,close}:Props) {
           <h2 id="studio-guide-title">{step.title}</h2>
           <p id="studio-guide-description" className={step.id==='show'||step.id==='ideas'?'cp-sr':undefined}>{step.text}</p>
           {step.id==='request' && <PromptDemo form={form}/>}
-          {(step.id==='show'||step.id==='ideas') && <CopyDemo tool={step.id==='show'?'recorder':'mirror'}/>}
+          {step.id==='show' && <CopyDemo tool="recorder"/>}
+          {step.id==='ideas' && <MirrorDemo askToBuild/>}
           {step.id==='library' && <AgentDemo/>}
           <footer>
             {count}

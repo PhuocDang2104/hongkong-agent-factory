@@ -40,18 +40,34 @@
 }
 .sg-dock .sg-count { margin:0; padding-right:16px; border-right:1px solid var(--edge); font-size:14px }
 .sg-dock .sg-count b { color:var(--sg-link) }
-.sg-coach { flex:1; min-width:0 }
+.sg-coach { flex:1; min-width:0; display:grid; grid-template-columns:minmax(0,1fr); align-content:center }
+.sg-instruction { display:contents }
+.sg-instruction h2 { grid-area:1/1 }
+.sg-instruction p { grid-area:2/1 }
+.sg-run-space { grid-area:2/1/3/-1; visibility:hidden }
+.sg-stage[data-building=true] .sg-coach {
+  grid-template-columns:minmax(0,1fr) clamp(80px,100% - 264px,260px); column-gap:10px;
+}
 .studio .sg-dock h2 { font-size:19px; line-height:1.25; margin:0 0 4px; letter-spacing:-.032em }
 .studio .sg-dock p { font-size:14px; text-wrap:pretty; line-height:1.45; margin:0 }
 .sg-buttons { flex:none; gap:5px }
 .studio .sg-buttons .sg-next { min-width:112px; min-height:44px; box-shadow:0 5px 12px #1853ec27 }
+.studio .sg-dock[data-launch=true] .sg-next { min-width:158px }
 .studio .sg-buttons .sg-next:disabled { cursor:progress; opacity:.88 }
 .studio .sg-buttons .sg-next .wk-pip { width:24px; height:24px; stroke:none; filter:drop-shadow(0 0 1px white) }
-.sg-progress { gap:12px; margin:3px 0 -5px; font-size:12px; color:var(--sg-copy); font-variant-numeric:tabular-nums }
-.sg-progress progress { width:min(230px,65%); height:5px; border:0; border-radius:4px; overflow:hidden; accent-color:#3265ff }
+.sg-progress {
+  grid-area:1/2/3/3; position:relative; container:assembly/inline-size;
+  gap:7px; font-size:13px; color:var(--sg-copy); font-variant-numeric:tabular-nums;
+}
+.sg-progress progress { flex:1; min-width:0; height:5px; border:0; border-radius:4px; overflow:hidden; accent-color:#3265ff }
+.sg-progress span { min-width:5ch; text-align:right }
 .sg-progress progress::-webkit-progress-bar { background:var(--sg-soft) }
 .sg-progress progress::-webkit-progress-value { background:#3265ff; transition:width .26s }
-.studio .sg-progress .cp-control { min-height:32px; width:32px; padding:0 }
+.studio .sg-progress .cp-control { flex:none; min-height:32px; width:32px; padding:0 }
+@container assembly (max-width:144px) {
+  .sg-progress progress { position:absolute; top:calc(50% + 10px); left:0; width:calc(100% - 39px); height:3px }
+  .sg-progress span { flex:1; min-width:0; padding-bottom:5px; text-align:center }
+}
 .sg-detail {
   flex:none; width:clamp(305px,30%,390px); overflow:auto; padding:18px; font-size:14px; line-height:1.44;
   background:var(--sg-paper); border-left:1px solid var(--edge); box-shadow:-5px 0 20px #19346808;
@@ -92,11 +108,15 @@
   .studio:not(.still) .sg-stage .supplier-tile:is([data-node=waiting],[data-node=oldest]) {
     animation:sg-assemble .39s cubic-bezier(.18,.84,.31,1.18) both;
   }
-  .studio:not(.still) .sg-stage[data-building=true] .react-flow__edge-path { animation:sg-connect .43s ease-out both }
+  .studio:not(.still) .sg-stage[data-building=true] .react-flow__edge-path { animation:sg-connect .43s ease-out backwards }
+  .studio:not(.still) .sg-progress[data-complete=true] { animation:sg-settle .24s .56s ease-out forwards }
+  .studio:not(.still) [data-stop=canvas] .sg-instruction > :is(h2,p) { animation:sg-ready .24s ease-out both }
   .studio:not(.still) .sg-detail,.studio:not(.still) .sg-reply { animation:sg-reveal .33s ease-out both }
   .studio:not(.still) .sg-tool[aria-expanded=false],.studio:not(.still) [data-stop=canvas] .sg-next:enabled { animation:sg-invite 1.7s ease-out infinite }
   @keyframes sg-assemble { 0% { opacity:0; transform:translate(26px,-28px) scale(.68) } 70%{box-shadow:0 0 0 8px #3265fc24} }
   @keyframes sg-connect { from { stroke-dasharray:800; stroke-dashoffset:800 } to { stroke-dasharray:800; stroke-dashoffset:0 } }
+  @keyframes sg-ready { from { opacity:0; translate:0 3px } }
+  @keyframes sg-settle { to { opacity:0 } }
   @keyframes sg-reveal { from { opacity:0; translate:18px 0 } }
   @keyframes sg-expand { from { opacity:.25; clip-path:inset(8% 14% round 34px) } to { clip-path:inset(0 round 0) } }
 }
@@ -119,6 +139,7 @@
   .studio .sg-dock h2 { font-size:17px; margin-bottom:3px }
   .studio .sg-dock p { font-size:13px }
   .studio .sg-buttons .sg-next { min-height:40px; min-width:0; font-size:15px }
+  .studio .sg-dock[data-launch=true] .sg-next { min-width:152px }
   .studio .sg-buttons .sg-back { width:32px; padding:0 }
   .sg-stage .sg-detail p { font-size:13px; margin-bottom:6px }
   .sg-sheet>div { padding:7px 0; gap:4px }

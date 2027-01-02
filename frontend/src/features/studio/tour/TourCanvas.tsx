@@ -85,14 +85,16 @@ function ActivityLog({runs}:{runs:SampleRun[]}) {
 // This clock only publishes a new module when the cursor reaches it.
 // The live graph does not need to re-render on animation frames.
 function Assembly({reveal,finish}:{reveal:(count:number)=>void;finish:()=>void}) {
+  const {t} = useLanguage()
   const clock = useDemoClock(order.length*515+850)
   const visible = Math.min(order.length,Math.floor(clock.time/515))
   useEffect(()=>{reveal(visible)},[visible,reveal])
   useEffect(()=>{
     if(clock.done && !clock.still) finish()
   },[clock.done,clock.still,finish])
-  return <div className="sg-progress">
-    <progress value={visible} max={order.length}/><span>{visible}/{order.length}</span>
+  return <div className="sg-progress" data-complete={visible===order.length && !clock.still && (clock.playing || clock.done)}>
+    <progress aria-label={t('Các bước đã kết nối','Steps connected')} value={visible} max={order.length}/>
+    <span>{visible}/{order.length}</span>
     {!clock.still && <DemoControl {...clock}/>}
   </div>
 }
@@ -135,7 +137,8 @@ export default function TourCanvas({step,count,back,dismiss,forward,runs,record}
   const state:Tracker=result?{...initial,phase:'review',config}:initial
   const labels=supplierBlocks(config,t)
   const part=order[visible]
-  const heading = building ? t('Factory đang lắp ghép các bước','Watch the Factory assemble your agent')
+  const runTip = t('Nhấn Chạy để kiểm tra hai hợp đồng mẫu. Không gửi email.','Click Run to check two sample contracts. No email will be sent.')
+  const heading = building ? t('Đang tạo agent','Building your agent')
     : history ? t('Xem lại từng lần chạy','Revisit any run in Activity')
     : chat ? t('Chỉnh quy trình cùng Pip','Edit the workflow with Pip')
     : !testing ? t('Hỏi Pip ngay trên Canvas','Ask Pip about this workflow')
@@ -149,7 +152,7 @@ export default function TourCanvas({step,count,back,dismiss,forward,runs,record}
     : !testing ? t('Mở Pip để hỏi về một bước hoặc thay đổi cách lọc.','Open Pip to explain a step, add a filter or change the sort order.')
     : running ? t('Đang tạo bảng từ hai hợp đồng mẫu.','Preparing a sheet from two sample contracts.')
     : result ? t('Agent dừng để bạn kiểm tra trước khi soạn thư.','The agent pauses for your review before drafting reminders.')
-    : t('Nhấn Chạy để kiểm tra hai hợp đồng mẫu. Không gửi email.','Click Run to check two sample contracts. No email will be sent.')
+    : runTip
   const cta = building ? t('Xem Canvas','Show canvas') : history ? t('Xem agent','View agents') : chat ? t('Hoạt động','Activity')
     : !testing ? t('Mở Pip','Open Pip') : running ? t('Đang chạy…','Running…') : result ? t('Tiếp theo','Next') : t('Chạy','Run')
 
@@ -210,12 +213,16 @@ export default function TourCanvas({step,count,back,dismiss,forward,runs,record}
         {history ? <ActivityLog runs={runs}/> : chat ? <PipEditor applied={tool} apply={apply}/> : <Sheet edit={latest.edit}/>}
       </div>}
     </div>
-    <section className="sg-panel sg-dock">
+    <section className="sg-panel sg-dock" data-launch={building || (testing && !result)}>
       {count}
       <div className="sg-coach" aria-live="polite">
-        <h2 id="studio-guide-title">{heading}</h2>
-        <p>{tip}</p>
-        {building && <Assembly reveal={reveal} finish={forward}/>}
+        <div className="sg-instruction" key={step}>
+          <h2 id="studio-guide-title">{heading}</h2>
+          <p>{tip}</p>
+          {building && <Assembly reveal={reveal} finish={forward}/>}
+        </div>
+        {/* Reserve the wrapped Run hint before the graph is fitted to the available height. */}
+        {building && <p className="sg-run-space" aria-hidden>{runTip}</p>}
       </div>
       <div className="sg-buttons">
         {back}

@@ -8,6 +8,12 @@ test.use({storageState:{cookies:[],origins:[]}, contextOptions:{reducedMotion:'r
 
 const button=(page:Page,name:string)=>page.getByRole('button',{name,exact:true})
 const next=(page:Page)=>page.locator('.sg-next').click()
+// Resizing the graph at handoff makes React Flow fit the same nodes a second time.
+const canvasLayout=(page:Page)=>page.locator('.sg-stage').evaluate(stage=>
+  ['.sg-graph','.sg-dock','.sg-next'].map(selector=>{
+    const {x,y,width,height}=stage.querySelector(selector)!.getBoundingClientRect()
+    return [x,y,width,height].map(Math.round)
+  }))
 // Default assertion backoff reaches 1s, longer than an arrival cue.
 async function cue(page:Page,label:string) {
   await expect.poll(()=>page.locator('.studio-guide').getAttribute('data-cue'),{intervals:[60]}).toBe(label)
@@ -107,12 +113,15 @@ test('the user types the first row, Pip imitates, then Mirror offers a supplier 
   await expect(page.locator('.mp-suggestion')).toHaveCount(0)
   await expect(page.locator('.mp-suggestion li')).toHaveCount(3,{timeout:9000})
   await expect(page.locator('.mp-suggestion')).toContainText('Supplier Status Tracker')
+  await expect(page.locator('.cp-note')).toHaveText('Want me to automate these steps for you?')
   await button(page,'Approve build').click()
   await expect(page.locator('.sg-placer')).toBeVisible()
   await expect(page.locator('[data-node=ariba]')).toBeVisible()
   await expect(page.locator('[data-pending=send]')).toBeHidden()
+  const duringBuild=await canvasLayout(page)
   await expect(page.locator('[data-stop=canvas]')).toBeVisible({timeout:9500})
   await expect(page.locator('.sg-graph [data-node=send]')).toBeVisible()
+  expect(await canvasLayout(page)).toEqual(duringBuild)
   await page.keyboard.press('Escape')
   await expect(page.locator('.studio-guide')).toHaveCount(0)
   await expect(page).toHaveURL(/view=agents.*mode=2d/)
@@ -248,6 +257,8 @@ for (const width of [320,1280]) test('walkthrough at '+width+'px',async({page})=
   await next(page)
   await checkStop(page,'ideas')
   await expect(page.locator('.mp-suggestion li')).toHaveCount(3)
+  await expect(page.locator('.cp-note')).toHaveText('Want me to automate these steps for you?')
+  await expect(page.locator('.cp-note')).toBeInViewport({ratio:.98})
   await expect(guide).not.toContainText('Open agent')
   await page.reload()
   await checkStop(page,'ideas')
@@ -255,11 +266,13 @@ for (const width of [320,1280]) test('walkthrough at '+width+'px',async({page})=
   await expect(page).toHaveURL(/view=canvas.*example=supplier/)
   await expect(guide).toHaveAttribute('data-stop','build')
   await expect(guide.locator('.sg-bar')).toContainText('Supplier Status Tracker')
+  const duringBuild=await canvasLayout(page)
   await button(page,'Show canvas').click()
   await expect(guide).toHaveAttribute('data-stop','canvas')
   await expect(guide.locator('.supplier-tile[data-node]')).toHaveCount(13)
   await expect(guide.locator('.react-flow__edge')).toHaveCount(12)
   await expect(button(page,'Run')).toBeFocused()
+  expect(await canvasLayout(page)).toEqual(duringBuild)
   await page.keyboard.press('Enter')
   await expect(guide.locator('.sg-sheet')).toContainText('Awaiting review')
   await expect(guide.locator('.sg-sheet')).toContainText('Ready to sign')

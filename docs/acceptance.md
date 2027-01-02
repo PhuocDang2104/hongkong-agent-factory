@@ -1,5 +1,11 @@
 # Nghiệm thu ATOMS
 
+## Lời mời của Pip và thanh điều khiển Product Tour · 02/01/2027
+
+- Khi Mirror đề xuất quy trình, Pip hỏi người dùng có muốn tự động hóa các bước đó hay không. Người dùng vẫn chọn **Approve build** để tạo bản mẫu. Phần xem trước trong hướng dẫn cài tiện ích giữ nguyên lời giải thích.
+- Trong Chrome ở 1536 × 818 px, thanh điều khiển từng giảm từ 112 xuống 82 px, khiến Canvas tự phóng lại khi chuyển bước 4 sang 5. Sau khi sửa, thanh giữ chiều cao 82 px, nút giữ chiều rộng 158 px và vị trí các khối không đổi. Trên hai màn hình rộng 320 và 390 px, thanh giữ chiều cao 138 px khi tự chuyển bước.
+- Khi giảm chuyển động, kiểm tra **Show canvas** trên 16 kích thước cho mỗi ngôn ngữ Anh và Việt. Khi bật chuyển động, đo lại lúc tự chuyển bước. Kiểm tra cả bố cục ở 320 × 640 px và thao tác chạy bằng bàn phím. TypeScript, ESLint, 93 kiểm thử frontend và 10 ca Chrome với dữ liệu mẫu trên máy đều đạt.
+
 ## Nền Canvas trong Product Tour · 02/01/2027
 
 - Product Tour dùng chung màu nền và màu chấm với Canvas chỉnh sửa. Nền sáng là `#f6f7fa`, chấm `#d1d6e1`. Nền tối là `#121317`, chấm `#343741`. Giữ nguyên cách lưới thay đổi theo mức thu phóng.

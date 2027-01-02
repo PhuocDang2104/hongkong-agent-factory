@@ -12,7 +12,7 @@ const rowTime = 1940
 const reveal = 4600
 const end = reveal + 1600
 
-export function MirrorDemo() {
+export function MirrorDemo({askToBuild = false}: {askToBuild?: boolean}) {
   const {t} = useLanguage()
   const clock = useDemoClock(end)
   const {time, playing, done} = clock
@@ -26,8 +26,10 @@ export function MirrorDemo() {
     {icon:'sheet', text:t('Cập nhật bảng trạng thái nhà cung cấp.','Update the supplier status sheet.')},
     {icon:'gmail', text:t('Soạn thư nhắc để bạn duyệt sau 7 ngày.','Draft reminders after 7 days for your review.')},
   ] as const
-  const label = proposed ? t('Pip đề xuất một agent để bạn xem xét.','Pip suggests an agent you can review before building.')
-    : t('Khi bạn bật Mirror, Pip phát hiện những thao tác lặp lại.','With Mirror on, Pip spots repeated steps across your tabs.')
+  const label = !proposed
+    ? t('Khi bạn bật Mirror, Pip phát hiện những thao tác lặp lại.','With Mirror on, Pip spots repeated steps across your tabs.')
+    : askToBuild ? t('Để mình tự động hóa việc này cho bạn nhé?','Want me to automate these steps for you?')
+    : t('Pip đề xuất một agent để bạn xem xét.','Pip suggests an agent you can review before building.')
   return <div className="cp-story">
     <div className="cp-note" role="status">
       {proposed ? <Pip motion={playing?'working':'idle'}/> : <i className="cp-human"><UserRound/></i>}
